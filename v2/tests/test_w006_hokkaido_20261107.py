@@ -37,7 +37,7 @@ def _nos(c: Collected, key: str = "management_no") -> list[str | None]:
 
 
 def test_registry_all_pending_photo_and_modes():
-    assert len(HOKKAIDO) == 42  # 2026-11-07 の指摘で檜山 -2 と紋別 -5 を足した（もとは 39）。2026-11-17 T640 2 回目で北見の飼い主募集中 okhotsk-6 を足した
+    assert len(HOKKAIDO) == 50  # 2026-11-29 に飼い主さがしノート 8 件（リンクのみ・レシピなし）を足して 50。それまでの 42 の内訳: 2026-11-07 の指摘で檜山 -2 と紋別 -5 を足した（もとは 39）。2026-11-17 T640 2 回目で北見の飼い主募集中 okhotsk-6 を足した
     # 2026-11-20 の北海道の返事（文章・画像の転載は不可）で、全部 link_only・photo no になった（T630）。
     # レシピは許諾が変わったときのために残すので、レシピを持つ 33 件の顔ぶれは変わらない
     for slug, s in HOKKAIDO.items():

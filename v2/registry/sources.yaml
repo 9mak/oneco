@@ -880,11 +880,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
+  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
   kind: stray
   species: dog
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-1.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_chiba.py
     requires_js: false
@@ -901,11 +903,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
+  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
   kind: stray
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-2.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_chiba.py
     requires_js: false
@@ -922,11 +926,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
+  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
   kind: stray
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-3.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_chiba.py
     requires_js: false
@@ -943,11 +949,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
+  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
   kind: sheltered
   species: dog
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-4.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_chiba.py
     requires_js: false
@@ -964,11 +972,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
+  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
   kind: sheltered
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-5.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_chiba.py
     requires_js: false
@@ -985,11 +995,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
+  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-6.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_chiba.py
     requires_js: false
@@ -1329,6 +1341,348 @@ sources:
   enabled: true
   photo: "no"
   note: "飼い主が自分のペットを手放すための譲渡なのでリンクのみ（POLICY.md 方針 41）。2026-11-22 おまえさん決定。ページは「やむを得ず飼育することができなくなり、新しい飼い主を探している犬や猫の情報」の掲示板で、市民が掲載を依頼し、保健所は連絡先の仲介だけをする（保護された子の city_koshigaya-3・-4 とは混ぜない）。写真も文字も載せない。電話はページの「越谷市動物管理センター（048-969-8511）までお問合せください」の記載（T630）。"
+- slug: city_miyazaki-8
+  name: 宮崎市（市民が猫の新しい飼い主を探しています）
+  municipality: 宮崎市
+  prefecture: 宮崎県
+  phone: 0985-85-6011
+  address: null
+  url: https://www.city.miyazaki.miyazaki.jp/life/pet/protection/51367.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.miyazaki.miyazaki.jp/life/pet/protection/51367.html"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "宮崎市動物愛護センターが、飼えなくなった市民からの依頼で載せる猫の掲示板。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「市民の皆さんから寄せられた、猫の新しい飼い主の募集情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「宮崎市動物愛護センター(TEL: 0985-85-6011 )までお電話を」の記載。"
+- slug: city_miyazaki-9
+  name: 宮崎市（市民が犬の新しい飼い主を探しています）
+  municipality: 宮崎市
+  prefecture: 宮崎県
+  phone: 0985-85-6011
+  address: null
+  url: https://www.city.miyazaki.miyazaki.jp/life/pet/protection/84989.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.miyazaki.miyazaki.jp/life/pet/protection/84989.html"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "宮崎市動物愛護センターが、飼えなくなった市民からの依頼で載せる犬の掲示板。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「市民の皆さんから寄せられた、犬の新しい飼い主の募集情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「宮崎市動物愛護センター(TEL:0985-85-6011)までお電話を」の記載。"
+- slug: pref_yamaguchi-2
+  name: 山口県（猫の飼い主募集・健康福祉センター経由）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、インターネットを使えない飼い主が保健所（健康福祉センター）に登録した猫。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった猫の飼い主さんで、インターネットを利用できない方が、健康福祉センター（保健所）に登録された猫の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_yamaguchi-3
+  name: 山口県（犬の飼い主募集・健康福祉センター経由）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、インターネットを使えない飼い主が保健所（健康福祉センター）に登録した犬。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった犬の飼い主さんで、インターネットを利用できない方が、健康福祉センター（保健所）に登録された犬の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_yamaguchi-4
+  name: 山口県（猫の飼い主募集・インターネット利用）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、飼い主が動物愛護センターに登録した猫。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった猫の飼い主さんが新たな飼い主を募集するために動物愛護センターに登録された猫の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。ページの掲載に「庭に現れ鳴いているところを保護しました」「現在はケージで保護しています」とある。保護した人の掲載も含むが、飼い主（保護した人）のもとにいる子で、自治体は収容していない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_yamaguchi-5
+  name: 山口県（犬の飼い主募集・インターネット利用）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、飼い主が動物愛護センターに登録した犬。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった犬の飼い主さんが、新たな飼い主を募集するために動物愛護センターに登録された犬の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_saitama_center_honsho-3
+  name: 埼玉県（動物指導センター 本所 管内 新しい飼い主さがし掲示板）
+  municipality: 動物指導センター本所
+  prefecture: 埼玉県
+  phone: 048-536-2465
+  address: "埼玉県熊谷市板井123"
+  url: https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html"
+  verified_address_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "埼玉県動物指導センター本所管内（県北部・県西部）の「新しい飼い主さがし掲示板（飼い主さんからの直接譲渡）」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載動物は飼い主さんのもとで飼育されています。動物指導センターで動物を預かって掲載するものではありません。」とある（2026-11-29 に実ページを確認）。掲載の中には「保護猫の新しい飼い主さんをさがしています」という、個人が保護した猫の分も含まれるが、これも飼い主さんのもとで飼育されている猫で、センターは連絡先の仲介だけをする。入口のページ（…-1.html。本所・南支所への案内と掲載条件）は、この 2 ページへの案内なので別の掲載元にしない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページの「問合せ先：動物指導センター（熊谷市板井123、電話：048-536-2465）」の記載。"
+- slug: pref_saitama_center_minami-3
+  name: 埼玉県（動物指導センター 南支所 管内 新しい飼い主さがし掲示板）
+  municipality: 動物指導センター南支所
+  prefecture: 埼玉県
+  phone: 048-855-0484
+  address: "さいたま市桜区在家473"
+  url: https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html"
+  verified_address_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "埼玉県動物指導センター南支所管内（県南部・県東部）の「新しい飼い主さがし掲示板（飼い主さんからの直接譲渡）」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載動物は飼い主さんのもとで飼育されています。動物指導センターで動物を預かって掲載するものではありません。」とある（2026-11-29 に実ページを確認）。掲載の中には「保護猫の新しい飼い主さんをさがしています」という、個人が保護した猫の分も含まれるが、これも飼い主さんのもとで飼育されている猫で、センターは連絡先の仲介だけをする。入口のページ（…-1.html。本所・南支所への案内と掲載条件）は、この 2 ページへの案内なので別の掲載元にしない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページの「問合せ先：動物指導センター南支所（さいたま市桜区在家473、電話：048-855-0484）」の記載。"
+- slug: hokkaido_sorachi-5
+  name: 北海道 空知総合振興局（犬猫の飼い主さがしノート）
+  municipality: 北海道 空知総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0126-20-0045
+  address: "北海道岩見沢市8条西5丁目"
+  url: https://www.sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html"
+  verified_address_url: "https://www.sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "空知総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、譲りたい方が自宅で飼育している犬猫です（保健所にはいません）。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「空知総合振興局環境生活課（直通電話0126-20-0045）」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_ishikari-5
+  name: 北海道 石狩振興局（飼い主さがしノート）
+  municipality: 北海道 石狩振興局環境生活課
+  prefecture: 北海道
+  phone: 011-231-4111
+  address: "北海道札幌市中央区北3条西7丁目道庁別館"
+  url: https://www.ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html"
+  verified_address_url: "https://www.ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "石狩振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は譲りたい方が、現在自宅で飼養しています。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の総合案内（振興局の代表。担当課の直通ではない）の記載。"
+- slug: hokkaido_shiribeshi-4
+  name: 北海道 後志総合振興局（飼い主さがしノート）
+  municipality: 北海道 後志総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0136-23-1354
+  address: "北海道虻田郡倶知安町北1条東2丁目後志合同庁舎"
+  url: https://www.shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html"
+  verified_address_url: "https://www.shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "後志総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、現在、飼い主さんの元にいます。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの提出先「後志総合振興局 保健環境部 環境生活課 TEL：0136-23-1354」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_tokachi-3
+  name: 北海道 十勝総合振興局（飼い主さがしノート）
+  municipality: 北海道 十勝総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0155-26-9028
+  address: "北海道帯広市東3条南3丁目1番地"
+  url: https://www.tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html"
+  verified_address_url: "https://www.tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "十勝総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、現在、飼い主さんのもとにいます。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「連絡先：0155－26－9028」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_kushiro-3
+  name: 北海道 釧路総合振興局（飼い主さがしノート）
+  municipality: 北海道 釧路総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0154-43-9155
+  address: "北海道釧路市浦見2丁目2番54号"
+  url: https://www.kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html"
+  verified_address_url: "https://www.kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "釧路総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載中の犬猫は、飼い主さんの自宅で飼育されています。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページ末尾の問い合わせ先「TEL：0154-43-9155」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_oshima-4
+  name: 北海道 渡島総合振興局（飼い主さがしノート）
+  municipality: 北海道 渡島総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0138-47-9439
+  address: "北海道函館市美原4丁目6番16号渡島合同庁舎内"
+  url: https://www.oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html"
+  verified_address_url: "https://www.oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "渡島総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「犬猫が飼い主さんの自宅で新しい飼い主を待っています」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「渡島総合振興局環境生活課（0138-47-9439）」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_hiyama-3
+  name: 北海道 檜山振興局（犬猫の新しい飼い主さがしノート）
+  municipality: 北海道 檜山振興局保健環境部環境生活課
+  prefecture: 北海道
+  phone: 0139-52-6500
+  address: "北海道檜山郡江差町字陣屋町336-3"
+  url: https://www.hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html"
+  verified_address_url: "https://www.hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "檜山振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「事情があって飼育の継続が困難となった犬・猫を譲りたい方と、新たに飼い主となりたい方との情報交換を振興局が支援する仕組みです」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。ページの掲載に「野良猫が産んだ子猫です。保護していますが長くは飼えないため、新しい飼い主を探しています。」とある。保護した人の掲載も含むが、飼い主（保護した人）のもとにいる子で、自治体は収容していない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の総合案内（振興局の代表。担当課の直通ではない）の記載。"
+- slug: hokkaido_rumoi-3
+  name: 北海道 留萌振興局（犬猫の飼い主さがしノート）
+  municipality: 北海道 留萌振興局環境生活課自然環境係
+  prefecture: 北海道
+  phone: 0164-42-8404
+  address: "北海道留萌市住之江町2丁目1-2"
+  url: https://www.rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html"
+  verified_address_url: "https://www.rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "留萌振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、譲りたい方が現在自宅で飼養している犬猫です。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の総合案内（振興局の代表。担当課の直通ではない）の記載。"
+- slug: spec_toyohashi_aikuru-3
+  name: 豊橋市あいくる（飼い主募集掲示板・犬）
+  municipality: 豊橋市あいくる
+  prefecture: 愛知県
+  phone: null
+  address: null
+  url: https://toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=dog
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "豊橋市動物愛護センターの「飼い主探し案内板」（飼い主募集掲示板）の犬。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ず飼い続けられなくなった犬・猫の個人の譲渡活動を支援するため、依頼のあった情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。ページに出る連絡先は飼い主個人のもので、取り込まない。動物愛護センターの電話もこのページには無いので載せない。"
+- slug: spec_toyohashi_aikuru-4
+  name: 豊橋市あいくる（飼い主募集掲示板・猫）
+  municipality: 豊橋市あいくる
+  prefecture: 愛知県
+  phone: null
+  address: null
+  url: https://toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=cat
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "豊橋市動物愛護センターの「飼い主探し案内板」（飼い主募集掲示板）の猫。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ず飼い続けられなくなった犬・猫の個人の譲渡活動を支援するため、依頼のあった情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。ページに出る連絡先は飼い主個人のもので、取り込まない。動物愛護センターの電話もこのページには無いので載せない。"
+- slug: city_yamagata-4
+  name: 山形市動物愛護センター（市民が新しい飼い主を探している犬猫）
+  municipality: 山形市動物愛護センター（わんにゃんポート）
+  prefecture: 山形県
+  phone: 023-681-1210
+  address: null
+  url: https://www.city.yamagata-yamagata.lg.jp/kurashi/pet/1006550/1005144.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.yamagata-yamagata.lg.jp/kurashi/pet/1006550/1005144.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山形市動物愛護センターの「新しい飼い主探し掲示板【電子版】」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「新しい飼い主探し掲示板に掲載されている動物については、当センターで収容はしていないため、直接飼い主の方とやりとりをすることとなります」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページ末尾の「電話番号： 023-681-1210」（山形市動物愛護センター）の記載。"
+- slug: city_sendai-4
+  name: 仙台市アニパル（わんにゃん命のリレーノート）
+  municipality: 仙台市アニパル
+  prefecture: 宮城県
+  phone: 022-258-1626
+  address: "仙台市宮城野区扇町6-3-3"
+  url: https://www.city.sendai.jp/kurashi/shizen/petto/hogodobutsu/note/
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/wannyannote.html"
+  verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/wannyannote.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "仙台市動物管理センターの「わんにゃん命のリレーノート（新しい飼い主さがし）」。譲りたい方の飼育中の動物の掲示板。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載している動物は、譲りたい方が自宅で飼育中の動物です。」とある（2026-11-29 に実ページを確認）。ページには迷子で保護した動物を譲りたい方の分も含まれると書いてあるが、これも掲載者の自宅にいる動物。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は、入口の次のページ（…/hogodobutsu/wannyannote.html「「わんにゃん命のリレーノート」をご利用ください」）の動物管理センターの記載。"
+- slug: city_otaru-2
+  name: 小樽市保健所（小樽飼い主探しサポート）
+  municipality: 小樽市保健所
+  prefecture: 北海道
+  phone: 0134-22-3118
+  address: null
+  url: https://www.city.otaru.lg.jp/docs/2020101100124
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.otaru.lg.jp/docs/2020101100124"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "小樽市が、ボランティア運営の外部サイト「小樽飼い主探しサポート」での飼い主探しを案内するページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「サイトで飼い主を募集している動物は保健所に収容されているわけではなく、飼い主さんの元で新しい飼い主を探している動物です。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「保健所 生活衛生課 TEL ：0134-22-3118」の記載。"
+- slug: city_sapporo-5
+  name: 札幌市（飼い主さがしノート）
+  municipality: 札幌市
+  prefecture: 北海道
+  phone: 011-736-6134
+  address: "〒060-0022 札幌市中央区北22条西15丁目3-6"
+  url: https://www.city.sapporo.jp/s049/34246.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.sapporo.jp/s049/34246.html"
+  verified_address_url: "https://www.city.sapporo.jp/s049/34246.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "札幌市動物愛護管理センター（あいまる さっぽろ）の「飼い主さがしノート（市民による新しい飼い主さがし）」の概要（犬・猫・その他の各一覧への案内）。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「このノートで紹介されている動物たちは、「あいまる さっぽろ」ではなく、現在のご家庭で暮らしています。」とある（2026-11-29 に実ページを確認）。ページは迷子の動物を保護した方も利用できると書いてあるが、これも現在の家庭にいる動物。discover の入口（inuneko/note/note.html）は 301 でこのページへ移る。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の札幌市動物愛護管理センターの記載。"
 - slug: city_koshigaya_kojin
   name: 越谷市（個人保護犬猫）
   municipality: 越谷市
@@ -1344,7 +1698,7 @@ sources:
   recipe: recipes/city_koshigaya_kojin.yaml
   enabled: true
   photo: "no"
-  note: "2026-11-16 越谷市動物管理センターから、個人の方が保護している動物のページは個人の方からの依頼による掲載なので使用を控えてほしいと返事（T630）。栃木・岐阜と同じく安全側で、一覧は読まず（写真も文字も転記しない）リンクだけを載せる。リンクも控えてほしいと返事があれば外す。レシピは許諾が変わったときのために残す。"
+  note: "2026-11-16 越谷市動物管理センターから、個人の方が保護している動物のページは個人の方からの依頼による掲載なので使用を控えてほしいと返事（T630）。栃木・岐阜と同じく安全側で、一覧は読まず（写真も文字も転記しない）リンクだけを載せる。リンクも控えてほしいと返事があれば外す。レシピは許諾が変わったときのために残す。 2026-11-25 越谷市から、写真と文字の情報は控え、リンクだけなら載せてよいと返事（聞き直しへの答え。T630）。いまのリンクのみのまま。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_koshigaya_kojin.py
     requires_js: false
@@ -1360,11 +1714,13 @@ sources:
   url: https://www.city.saitama.lg.jp/008/004/003/004/p003138.html
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.saitama.lg.jp/008/004/003/004/p003138.html"
+  note: 2026-11-25 さいたま市動物愛護ふれあいセンターから、市のサーバーの画像を他のサイトから参照する形は市の運用上不適切なので、文字の情報とリンクだけにしてほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。
   kind: sheltered
   species: dog
   mode: recipe
   recipe: recipes/city_saitama-1.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_saitama.py
     requires_js: false
@@ -1385,7 +1741,8 @@ sources:
   mode: recipe
   recipe: recipes/city_saitama-2.yaml
   enabled: true
-  note: "2026-11-07 確認: 1 頭目だけ管理番号の p が div に包まれ、写真・属性が次の子の div の前半に入る作り（R08-58）で、管理番号だけの行になっていた。包みの外の兄弟も、次の子の始まりの手前まで 1 頭分として読む。"
+  photo: "no"
+  note: "2026-11-07 確認: 1 頭目だけ管理番号の p が div に包まれ、写真・属性が次の子の div の前半に入る作り（R08-58）で、管理番号だけの行になっていた。包みの外の兄弟も、次の子の始まりの手前まで 1 頭分として読む。 2026-11-25 さいたま市動物愛護ふれあいセンターから、市のサーバーの画像を他のサイトから参照する形は市の運用上不適切なので、文字の情報とリンクだけにしてほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_saitama.py
     requires_js: false
@@ -1483,11 +1840,13 @@ sources:
   url: https://www.city.higashiosaka.lg.jp/0000005910.html
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.higashiosaka.lg.jp/0000005910.html"
+  note: 2026-11-27 東大阪市動物指導センターから、写真は表示しないでほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。リンクは市の決まりに沿って市の広報の窓口へ別に知らせる。
   kind: sheltered
   species: mixed
   mode: recipe
   recipe: recipes/city_higashiosaka.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_higashiosaka.py
     requires_js: false
@@ -1712,11 +2071,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
   verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
+  note: 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。
   kind: adoption
   species: dog
   mode: recipe
   recipe: recipes/city_sendai-1.yaml
   enabled: true
+  photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
@@ -1733,11 +2094,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
   verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
+  note: 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。
   kind: adoption
   species: cat
   mode: recipe
   recipe: recipes/city_sendai-2.yaml
   enabled: true
+  photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
@@ -1759,13 +2122,14 @@ sources:
   mode: recipe
   recipe: recipes/city_sendai-3.yaml
   enabled: true
+  photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
-  note: 'T656 直し 2 回目（2026-11-21）。K26097 だけ掲載元が性別と毛色の欄を書き違えていた（性別「白茶」・毛色「避妊雌」）ので、性別の語が入っている欄を性別、入っていない欄を毛色にした。掲載元への連絡は判断待ち。'
+  note: 'T656 直し 2 回目（2026-11-21）。K26097 だけ掲載元が性別と毛色の欄を書き違えていた（性別「白茶」・毛色「避妊雌」）ので、性別の語が入っている欄を性別、入っていない欄を毛色にした。掲載元への連絡は判断待ち。 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。'
 - slug: city_miyazaki-1
   name: 宮崎市（保護犬・猫）
   municipality: 宮崎市
@@ -2157,12 +2521,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.gifu.lg.jp/page/1638.html"
   verified_address_url: "https://www.pref.gifu.lg.jp/page/1638.html"
-  note: "県のまとめページ。個体の収容先（保健所）は別のことがある"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある 2026-11-26 岐阜県 生活衛生課 動物愛護係から、写真の転載は控えてほしい、URL の掲載は可と返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。"
   kind: stray
   species: dog
   mode: recipe
   recipe: recipes/spec_pref_gifu.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/config/site_specs/pref_gifu.yaml
     requires_js: false
@@ -2221,12 +2586,13 @@ sources:
   url: https://www.pref.okayama.lg.jp/page/859555.html
   verified_at: '2026-11-13'
   verified_phone_url: "https://www.pref.okayama.lg.jp/page/859555.html"
-  note: "2026-11-11 から県のサイトが www.pref.okayama.jp から www.pref.okayama.lg.jp へ移り、旧 URL は同じパスへ 301 で飛ばすだけになった（収集は別サイトへの転送を取得不能にするので 11/11〜13 は failed）。2026-11-13 に新ドメインへ書き換え、ページの作りは同じでレシピのまま読めること（犬 3・猫 2）と、問い合わせ先の電話（全角の ０８６－７２４－９５１２）を確認"
+  note: "2026-11-11 から県のサイトが www.pref.okayama.jp から www.pref.okayama.lg.jp へ移り、旧 URL は同じパスへ 301 で飛ばすだけになった（収集は別サイトへの転送を取得不能にするので 11/11〜13 は failed）。2026-11-13 に新ドメインへ書き換え、ページの作りは同じでレシピのまま読めること（犬 3・猫 2）と、問い合わせ先の電話（全角の ０８６－７２４－９５１２）を確認 2026-11-26 岡山県動物愛護センターから、写真の表示は可と返事（条件なし。T655）。写真を出す。"
   kind: sheltered
   species: mixed
   mode: recipe
   recipe: recipes/pref_okayama.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_okayama.py
     requires_js: false
@@ -4333,12 +4699,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.fukushima.lg.jp/sec/21620a/maigo-dog-miharu.html"
   verified_address_url: "https://www.pref.fukushima.lg.jp/sec/21620a/maigo-dog-miharu.html"
-  note: "県のまとめページ。個体の収容先（保健所）は別のことがある"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。"
   kind: stray
   species: dog
   mode: recipe
   recipe: recipes/pref_fukushima-1.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_fukushima.py
     requires_js: false
@@ -4356,12 +4723,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.fukushima.lg.jp/sec/21620a/maigo-cat-miharu.html"
   verified_address_url: "https://www.pref.fukushima.lg.jp/sec/21620a/maigo-cat-miharu.html"
-  note: "県のまとめページ。個体の収容先（保健所）は別のことがある"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。"
   kind: stray
   species: cat
   mode: recipe
   recipe: recipes/pref_fukushima-2.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_fukushima.py
     requires_js: false
@@ -4378,11 +4746,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.fukushima.lg.jp/sec/21621a/maigo-dog-aizu.html"
   verified_address_url: "https://www.pref.fukushima.lg.jp/sec/21621a/maigo-dog-aizu.html"
+  note: 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
   kind: stray
   species: dog
   mode: recipe
   recipe: recipes/pref_fukushima-3.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_fukushima.py
     requires_js: false
@@ -4399,11 +4769,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.fukushima.lg.jp/sec/21622a/maigo-dog-soso.html"
   verified_address_url: "https://www.pref.fukushima.lg.jp/sec/21622a/maigo-dog-soso.html"
+  note: 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
   kind: stray
   species: dog
   mode: recipe
   recipe: recipes/pref_fukushima-4.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_fukushima.py
     requires_js: false
@@ -4420,11 +4792,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.fukushima.lg.jp/sec/21622a/maigo-dog-soso.html"
   verified_address_url: "https://www.pref.fukushima.lg.jp/sec/21622a/maigo-dog-soso.html"
+  note: 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
   kind: stray
   species: cat
   mode: recipe
   recipe: recipes/pref_fukushima-5.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_fukushima.py
     requires_js: false
@@ -4441,12 +4815,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://wannyapia.akita.jp/pages/protective-dogs"
   verified_address_url: "https://wannyapia.akita.jp/pages/protective-dogs"
+  note: 2026-11-26 秋田県動物愛護センターから、写真の表示は可と返事（11/21 の追伸への返事。T630）。同じ返事で、このサイトは一時閉鎖中で、当面は県のサイトの代わりのページ（pref_akita-2・3）を使うよう案内があった。
   kind: adoption
   species: dog
   mode: recipe
   recipe: recipes/spec_wannyapia_akita-1.yaml
   enabled: true
-  photo: pending
+  photo: ok
   legacy:
     adapter_file: src/data_collector/config/site_specs/wannyapia_akita.yaml
     requires_js: false
@@ -4463,12 +4838,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://wannyapia.akita.jp/pages/protective-dogs"
   verified_address_url: "https://wannyapia.akita.jp/pages/protective-dogs"
+  note: 2026-11-26 秋田県動物愛護センターから、写真の表示は可と返事（11/21 の追伸への返事。T630）。同じ返事で、このサイトは一時閉鎖中で、当面は県のサイトの代わりのページ（pref_akita-2・3）を使うよう案内があった。
   kind: adoption
   species: mixed
   mode: recipe
   recipe: recipes/spec_wannyapia_akita-2.yaml
   enabled: true
-  photo: pending
+  photo: ok
   legacy:
     adapter_file: src/data_collector/config/site_specs/wannyapia_akita.yaml
     requires_js: false
@@ -4856,10 +5232,11 @@ sources:
   verified_address_url: "https://www.pref.nagano.lg.jp/dobutsuaigo/joto/inu-neko/inu.html"
   kind: adoption
   species: dog
-  mode: recipe
+  mode: link_only
   recipe: recipes/nagano_hello_animal-1.yaml
   enabled: true
-  note: "2026-11-07 確認: 0 頭の日は h3「現在、飼い主募集中の犬はいません」の雛形が 1 つ残り、以前はそれを 1 頭の犬として載せていた（11/04〜11/07 に公開されていた）。雛形の行は捨て、同じ文を 0 頭の根拠にする。子のいる日（〜11/03 のやまと）は h3 が名前になりこの文は出ない。文面が変わった日は根拠が無いので読めなかった扱い。"
+  photo: "no"
+  note: "2026-11-07 確認: 0 頭の日は h3「現在、飼い主募集中の犬はいません」の雛形が 1 つ残り、以前はそれを 1 頭の犬として載せていた（11/04〜11/07 に公開されていた）。雛形の行は捨て、同じ文を 0 頭の根拠にする。子のいる日（〜11/03 のやまと）は h3 が名前になりこの文は出ない。文面が変わった日は根拠が無いので読めなかった扱い。 2026-11-26 長野県動物愛護センターから、リンクは申請不要で可、個別の情報の転載は控えてほしいと返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/nagano_hello_animal.py
     requires_js: false
@@ -4878,10 +5255,11 @@ sources:
   verified_address_url: "https://www.pref.nagano.lg.jp/dobutsuaigo/joto/inu-neko/inu.html"
   kind: adoption
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/nagano_hello_animal-2.yaml
   enabled: true
-  note: "2026-11-07 追加: 犬ページ（nagano_hello_animal-1）と同じ雛形が 0 頭の日に出ると推定して同じ防ぎを入れた。猫ページの 0 頭の日の実物は未確認（2026-11-07 に Wayback の 2019-08〜2025-05 の 16 版を調べたが、猫が 0 頭の日は無かった）。empty_text の文は犬の文からの類推なので、猫が 0 頭になった日に文面が違えば 0 頭と確認できず failed で通知される（誤った 0 頭は載らない）。"
+  photo: "no"
+  note: "2026-11-07 追加: 犬ページ（nagano_hello_animal-1）と同じ雛形が 0 頭の日に出ると推定して同じ防ぎを入れた。猫ページの 0 頭の日の実物は未確認（2026-11-07 に Wayback の 2019-08〜2025-05 の 16 版を調べたが、猫が 0 頭の日は無かった）。empty_text の文は犬の文からの類推なので、猫が 0 頭になった日に文面が違えば 0 頭と確認できず failed で通知される（誤った 0 頭は載らない）。 2026-11-26 長野県動物愛護センターから、リンクは申請不要で可、個別の情報の転載は控えてほしいと返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/nagano_hello_animal.py
     requires_js: false
@@ -4974,12 +5352,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081689/index.html"
   verified_address_url: "https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081689/index.html"
-  note: "県のまとめページ。個体の収容先（保健所）は別のことがある"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある 2026-11-25 静岡県 衛生課から、示した表示方法なら写真の表示は可と返事（T655）。写真を出す。リンクは県の決まりに沿って県の広報の窓口へ別に知らせる。"
   kind: stray
   species: dog
   mode: recipe
   recipe: recipes/pref_shizuoka.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_shizuoka.py
     requires_js: false
@@ -5207,11 +5586,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.kagoshima.lg.jp/kenkofukushi/hokenjo/seiei-jueki/kurashi/dobutsu/kainushi/joho/inu.html"
   verified_address_url: "https://www.city.kagoshima.lg.jp/kenkofukushi/hokenjo/seiei-jueki/kurashi/dobutsu/kainushi/joho/inu.html"
+  note: 2026-11-26 鹿児島市 動物愛護管理係から、示した表示方法なら情報と写真を載せてよいと返事（T655）。写真を出す。
   kind: sheltered
   species: dog
   mode: recipe
   recipe: recipes/city_kagoshima-1.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_kagoshima.py
     requires_js: false
@@ -5228,11 +5609,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.kagoshima.lg.jp/kenkofukushi/hokenjo/seiei-jueki/kurashi/dobutsu/kainushi/joho/inu.html"
   verified_address_url: "https://www.city.kagoshima.lg.jp/kenkofukushi/hokenjo/seiei-jueki/kurashi/dobutsu/kainushi/joho/inu.html"
+  note: 2026-11-26 鹿児島市 動物愛護管理係から、示した表示方法なら情報と写真を載せてよいと返事（T655）。写真を出す。
   kind: sheltered
   species: cat
   mode: recipe
   recipe: recipes/city_kagoshima-2.yaml
   enabled: true
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_kagoshima.py
     requires_js: false
@@ -5251,10 +5634,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/morioka/hoken/1012494.html"
   kind: adoption    # 2026-10-05: 取れる行は全部【譲渡】新しい飼い主さんを募集しています の節（迷子が載った日は混ざる。T517）
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_kennan.yaml
   enabled: true
-  note: "ハブ pref_iwate から分割（2026-09-29）。2026-11-07 確認: 県央保健所のページで、レオン（26030）だけ公式が「雑種：雑種」（項目名が種類でない）「特徴；」（セミコロン）と書き、品種と備考が空になっていた。両方の書き方を読む"
+  photo: "no"
+  note: "ハブ pref_iwate から分割（2026-09-29）。2026-11-07 確認: 県央保健所のページで、レオン（26030）だけ公式が「雑種：雑種」（項目名が種類でない）「特徴；」（セミコロン）と書き、品種と備考が空になっていた。両方の書き方を読む 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5271,10 +5655,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/morioka/hoken/1012494.html"
   kind: stray
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_kennan-2.yaml
   enabled: true
-  note: "pref_iwate_kennan と同じページの「元の飼主さんを探しています（迷子犬猫情報）」の節だけ（2026-11-07 W006 監査で分けた。迷子の柴犬 26040 が載っていなかった）。0 頭の日の実物は未観測なので、節ごと消える日を empty_absent で 0 頭と読む（本文の枠があり迷子の節の見出し・写真・保護日時の p が無い日だけ。大船渡と同じ作り）"
+  photo: "no"
+  note: "pref_iwate_kennan と同じページの「元の飼主さんを探しています（迷子犬猫情報）」の節だけ（2026-11-07 W006 監査で分けた。迷子の柴犬 26040 が載っていなかった）。0 頭の日の実物は未観測なので、節ごと消える日を empty_absent で 0 頭と読む（本文の枠があり迷子の節の見出し・写真・保護日時の p が無い日だけ。大船渡と同じ作り） 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
 - slug: pref_iwate_chubu
   name: 岩手県（中部保健所 譲渡犬猫）
   municipality: 中部保健所
@@ -5285,10 +5670,11 @@ sources:
   kind: adoption    # 2026-10-04: レシピは【譲渡】の節だけを拾う（10/2 の T512 対応）ので里親募集
 
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_chubu.yaml
   enabled: true
-  note: "ハブ pref_iwate から分割（2026-09-29）。2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない） 2026-11-20 T656 久慈と同じ作り（h2【譲渡】の直後）なので、決定の見出しの下の子を載せない読み方を先に足した（今の実ページには無い）。"
+  photo: "no"
+  note: "ハブ pref_iwate から分割（2026-09-29）。2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない） 2026-11-20 T656 久慈と同じ作り（h2【譲渡】の直後）なので、決定の見出しの下の子を載せない読み方を先に足した（今の実ページには無い）。 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5305,10 +5691,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/kennan/hoken/1065388/doubutsu/1013511.html"
   kind: adoption    # 2026-10-05: 取れる行は全部【譲渡】新しい飼い主さんを募集しています の節（迷子が載った日は混ざる。T517）
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_oshu.yaml
   enabled: true
-  note: "ハブ pref_iwate から分割（2026-09-29）。ページは保護猫のみ（犬セクション無し）。管理番号 R8-6-5 形式は 9/30 に対応済み（2026-10-04 確認）。2026-11-07 確認: R8-9-2 と R8-9-3 が同じ写真を使い、写真から作る ID が重なって R8-9-3（ホシちゃん）が「同じ ID の行が既にある」で載っていなかった。管理番号が違う衝突は、衝突した行だけ管理番号から ID を作る（載っている子の ID は変えない） 2026-11-20 T656 見出し「【決定】譲渡が決まりました！」の下の 2 頭（R8-9-4 ソラくん・R8-9-5 リクちゃん）が載っていた。決まった子は見出しで外す。"
+  photo: "no"
+  note: "ハブ pref_iwate から分割（2026-09-29）。ページは保護猫のみ（犬セクション無し）。管理番号 R8-6-5 形式は 9/30 に対応済み（2026-10-04 確認）。2026-11-07 確認: R8-9-2 と R8-9-3 が同じ写真を使い、写真から作る ID が重なって R8-9-3（ホシちゃん）が「同じ ID の行が既にある」で載っていなかった。管理番号が違う衝突は、衝突した行だけ管理番号から ID を作る（載っている子の ID は変えない） 2026-11-20 T656 見出し「【決定】譲渡が決まりました！」の下の 2 頭（R8-9-4 ソラくん・R8-9-5 リクちゃん）が載っていた。決まった子は見出しで外す。 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5325,10 +5712,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/kennan/ichi_hoken/doubutsu/index.html"
   kind: stray       # 2026-10-05 T517: 迷子ページ「保護動物情報」だけ（譲渡ページは -2 に分けた）
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_ichinoseki.yaml
   enabled: true
-  note: ハブ pref_iwate から分割（2026-09-29）。2026-10-05 に迷子（この slug）と譲渡（-2）を分けた。元の slug を迷子に残したのは迷子の犬が 9/29 から載っていて ID を引き継ぐため
+  photo: "no"
+  note: ハブ pref_iwate から分割（2026-09-29）。2026-10-05 に迷子（この slug）と譲渡（-2）を分けた。元の slug を迷子に残したのは迷子の犬が 9/29 から載っていて ID を引き継ぐため 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5345,10 +5733,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/kennan/ichi_hoken/doubutsu/index.html"
   kind: adoption
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_ichinoseki-2.yaml
   enabled: true
-  note: pref_iwate_ichinoseki から譲渡ページ「譲渡動物情報」だけを分けた slug（2026-10-05 T517）。譲渡の猫（蘭丸）は 10/5 から載っていて、ここで ID が新しくなる
+  photo: "no"
+  note: pref_iwate_ichinoseki から譲渡ページ「譲渡動物情報」だけを分けた slug（2026-10-05 T517）。譲渡の猫（蘭丸）は 10/5 から載っていて、ここで ID が新しくなる 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
 - slug: pref_iwate_ofunato
   name: 岩手県（大船渡保健所 譲渡）
   municipality: 大船渡保健所
@@ -5361,10 +5750,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/engan/ofuna_hoken/1014212/1014213.html"
   kind: adoption    # 2026-10-05 T517: 【譲渡】の節だけ（迷子の節「元の飼い主を探しています」は -2 に分けた）
   species: mixed    # 2026-10-07 T520: 猫固定をやめる（Wayback 2024-04 の譲渡に柴犬 231203 がいて、猫として載っていた）。種別はレシピの動物種の欄と品種・毛色から決める
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_ofunato.yaml
   enabled: true
-  note: ハブ pref_iwate から分割（2026-09-29）。2026-10-05 に譲渡（この slug）と迷子（-2）を分けた。元の slug を譲渡に残したのは譲渡の猫 9 頭の ID を引き継ぐため。2026-09-29時点は猫のみ
+  photo: "no"
+  note: ハブ pref_iwate から分割（2026-09-29）。2026-10-05 に譲渡（この slug）と迷子（-2）を分けた。元の slug を譲渡に残したのは譲渡の猫 9 頭の ID を引き継ぐため。2026-09-29時点は猫のみ 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5381,10 +5771,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/engan/ofuna_hoken/1014212/1014213.html"
   kind: stray
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_ofunato-2.yaml
   enabled: true
-  note: pref_iwate_ofunato と同じページの「元の飼い主を探しています」の節だけ（2026-10-05 T517）。節に動物種の欄が無いので species は cat 固定（犬が載る日は未確認。2026-11-07 W006 子のいない日は県のページから迷子の節ごと消え 0 頭の文言も出ないので、empty_absent（本文の h1 があり迷子の節の見出し・写真が無い日）で 0 頭と読む（10/20 から 19 日 failed が続いていた））
+  photo: "no"
+  note: pref_iwate_ofunato と同じページの「元の飼い主を探しています」の節だけ（2026-10-05 T517）。節に動物種の欄が無いので species は cat 固定（犬が載る日は未確認。2026-11-07 W006 子のいない日は県のページから迷子の節ごと消え 0 頭の文言も出ないので、empty_absent（本文の h1 があり迷子の節の見出し・写真が無い日）で 0 頭と読む（10/20 から 19 日 failed が続いていた）） 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
 - slug: pref_iwate_kamaishi
   name: 岩手県（釜石保健所 保護犬猫）
   municipality: 釜石保健所
@@ -5396,10 +5787,11 @@ sources:
   verified_phone_url: "https://www.pref.iwate.jp/engan/hoken/1014120/1014123.html"
   kind: adoption    # 2026-10-05: 取れる行は全部【譲渡】新しい飼い主さんを募集しています の節（迷子が載った日は混ざる。T517）
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_kamaishi.yaml
   enabled: true
-  note: ハブ pref_iwate から分割（2026-09-29）
+  photo: "no"
+  note: ハブ pref_iwate から分割（2026-09-29） 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5416,10 +5808,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/engan/miya_hoken/hogodoubutsu/1014161.html"
   kind: adoption    # 2026-10-05: 取れる行は全部【譲渡】新しい飼い主さんを募集しています の節（迷子が載った日は混ざる。T517）
   species: mixed    # 2026-11-07: 猫固定をやめ、各子の「動物種：」で決める（ページには犬の子の譲渡報告もあり、犬が載る日がある）
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_miyako.yaml
   enabled: true
-  note: "ハブ pref_iwate から分割（2026-09-29）。2026-11-07 W006 監査: 迷子の節【保護】は pref_iwate_miyako-2 に分けた。備考に「右側のわんや君は譲渡が決まりました」とある子（てんや君）を譲渡済みと誤って捨てていたのを、見出し（【御報告】）で見るように直した。てんや君（2026-9-067C）の写真 tenyawanya.jpg には譲渡が決まったわんや君も写り、備考にも「右側のわんや君は譲渡が決まりました」とある（掲載元のとおり。color「てんや君はキジ白」も掲載元の文のとおりで名前が入る）。迷子猫 2026-10-074C の ID は pref_iwate_miyako の 122dfcc3a900 から pref_iwate_miyako-2 の e330cfccea14 に変わった（節を分けたため）"
+  photo: "no"
+  note: "ハブ pref_iwate から分割（2026-09-29）。2026-11-07 W006 監査: 迷子の節【保護】は pref_iwate_miyako-2 に分けた。備考に「右側のわんや君は譲渡が決まりました」とある子（てんや君）を譲渡済みと誤って捨てていたのを、見出し（【御報告】）で見るように直した。てんや君（2026-9-067C）の写真 tenyawanya.jpg には譲渡が決まったわんや君も写り、備考にも「右側のわんや君は譲渡が決まりました」とある（掲載元のとおり。color「てんや君はキジ白」も掲載元の文のとおりで名前が入る）。迷子猫 2026-10-074C の ID は pref_iwate_miyako の 122dfcc3a900 から pref_iwate_miyako-2 の e330cfccea14 に変わった（節を分けたため） 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5436,10 +5829,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/engan/miya_hoken/hogodoubutsu/1014161.html"
   kind: stray
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_miyako-2.yaml
   enabled: true
-  note: "pref_iwate_miyako と同じページの h2「【保護】元の飼い主さんを捜しています。」の節だけ（2026-11-07 W006 監査で分けた。保護猫 2026-10-074C が譲渡（adoption）として載っていた）。0 頭の日の実物は未観測なので、節ごと消える日を empty_absent で 0 頭と読む"
+  photo: "no"
+  note: "pref_iwate_miyako と同じページの h2「【保護】元の飼い主さんを捜しています。」の節だけ（2026-11-07 W006 監査で分けた。保護猫 2026-10-074C が譲渡（adoption）として載っていた）。0 頭の日の実物は未観測なので、節ごと消える日を empty_absent で 0 頭と読む 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
 - slug: pref_iwate_kuji
   name: 岩手県（久慈保健所 保護猫）
   municipality: 久慈保健所
@@ -5451,10 +5845,11 @@ sources:
   verified_phone_url: "https://www.pref.iwate.jp/kenpoku/hoken/1014738.html"
   kind: adoption    # 2026-10-05: 取れる行は全部【譲渡】新しい飼い主さんを募集しています の節（迷子が載った日は混ざる。T517）
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_kuji.yaml
   enabled: true
-  note: ハブ pref_iwate から分割（2026-09-29）。2026-09-29時点は猫のみ 2026-11-20 T656 見出し「【譲渡】新しい飼い主さんが決定しました」の下の 3 頭（さら・我愛羅(ガーラ)・グリード）が載っていた。決まった子は見出しで外す。
+  photo: "no"
+  note: ハブ pref_iwate から分割（2026-09-29）。2026-09-29時点は猫のみ 2026-11-20 T656 見出し「【譲渡】新しい飼い主さんが決定しました」の下の 3 頭（さら・我愛羅(ガーラ)・グリード）が載っていた。決まった子は見出しで外す。 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -5471,10 +5866,11 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/kenpoku/nino_hoken/1085646/index.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_ninohe.yaml
   enabled: true
-  note: "ハブ pref_iwate から分割（2026-09-29）。既知の反証未了: 2026-09-29時点0頭のためレシピの行セレクタ・ラベルは他保健所の構造から類推した未検証の暫定形（レシピ内コメント参照）"
+  photo: "no"
+  note: "ハブ pref_iwate から分割（2026-09-29）。既知の反証未了: 2026-09-29時点0頭のためレシピの行セレクタ・ラベルは他保健所の構造から類推した未検証の暫定形（レシピ内コメント参照） 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_iwate.py
     requires_js: false
@@ -6895,7 +7291,8 @@ sources:
   mode: recipe
   recipe: recipes/city_tottori-1.yaml
   enabled: true
-  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集の URL（city.tottori.lg.jp/www/contents/1521109167501/index.html）は 404（サイト移転）で、市サイトの「ペット（犬・猫）」から辿った。鳥取市保健所が収容した迷い犬猫の公示（表1 犬・表2 猫・表3 その他の動物）と、保健所以外で保護されている犬猫等（表4〜6）。写真は無く収容日に年が無い（猫は備考の「収容猫TC53」から管理番号）。鳥取県の迷子動物情報（pref_tottori。中部・西部）とは別ページ（東部）。"
+  photo: "no"
+  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集の URL（city.tottori.lg.jp/www/contents/1521109167501/index.html）は 404（サイト移転）で、市サイトの「ペット（犬・猫）」から辿った。鳥取市保健所が収容した迷い犬猫の公示（表1 犬・表2 猫・表3 その他の動物）と、保健所以外で保護されている犬猫等（表4〜6）。写真は無く収容日に年が無い（猫は備考の「収容猫TC53」から管理番号）。鳥取県の迷子動物情報（pref_tottori。中部・西部）とは別ページ（東部）。 2026-11-25 鳥取市保健所 生活安全課から、写真は表示しないでほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。"
 - slug: city_tottori-2
   name: 鳥取市（収容犬猫の譲渡情報）
   municipality: 鳥取市
@@ -6911,7 +7308,8 @@ sources:
   mode: recipe
   recipe: recipes/city_tottori-2.yaml
   enabled: true
-  note: "環境省リンク集から追加（2026-10-05 T519）。鳥取市保健所が保護収容した犬猫の譲渡（里親募集）。2026-10-07 の実ページは犬 5 頭・猫 13 頭の 18 頭。【トライアル中】【交渉中】【預かり中】の子も載せ（おまえさん方針 2026-10-07）、【譲渡決定】【譲渡済】を捨てる。【治療のため募集一時停止】の子は 2026-11-24 から載せない（POLICY.md 方針 22。掲載元が再開して印が変われば戻る）。犬猫は管理番号の語（TD・TC）で決め、管理番号がまだ無い子は種別なし。0 頭の日は thead に空白行だけが残る作り（同じページの表3 と鳥取市 -1 の 0 頭の日と同じ）と推定しており、tottori-2 自体の 0 頭の日は Wayback（2026-03・05・07 の 3 版は全部動物がいた）に無く未確認。表が消えた日は読めなかったとして通知に載る。同じ市の「飼養犬猫の譲渡情報（飼い主等からの直接譲渡）」page/5050 は市民が飼っている猫を譲りたい個人の掲載で、保健所の収容動物ではないため台帳に入れていない。"
+  photo: "no"
+  note: "環境省リンク集から追加（2026-10-05 T519）。鳥取市保健所が保護収容した犬猫の譲渡（里親募集）。2026-10-07 の実ページは犬 5 頭・猫 13 頭の 18 頭。【トライアル中】【交渉中】【預かり中】の子も載せ（おまえさん方針 2026-10-07）、【譲渡決定】【譲渡済】を捨てる。【治療のため募集一時停止】の子は 2026-11-24 から、【募集停止中】（「◎希望者多数のため…」の文が続く）の子は 2026-11-29 から載せない（POLICY.md 方針 22。掲載元が再開して印が変われば戻る）。犬猫は管理番号の語（TD・TC）で決め、管理番号がまだ無い子は種別なし。0 頭の日は thead に空白行だけが残る作り（同じページの表3 と鳥取市 -1 の 0 頭の日と同じ）と推定しており、tottori-2 自体の 0 頭の日は Wayback（2026-03・05・07 の 3 版は全部動物がいた）に無く未確認。表が消えた日は読めなかったとして通知に載る。同じ市の「飼養犬猫の譲渡情報（飼い主等からの直接譲渡）」page/5050 は市民が飼っている猫を譲りたい個人の掲載で、保健所の収容動物ではないため台帳に入れていない。 2026-11-25 鳥取市保健所 生活安全課から、写真は表示しないでほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。"
 - slug: city_tottori-3
   name: 鳥取市（収容犬猫の譲渡情報・その他の動物）
   municipality: 鳥取市
@@ -6927,7 +7325,8 @@ sources:
   mode: recipe
   recipe: recipes/city_tottori-3.yaml
   enabled: true
-  note: "環境省リンク集から追加（2026-10-05 T519）。city_tottori-2 と同じページの【その他の動物】表3（犬猫以外の譲渡）。列が別なので別 slug。2026-10-05 は空白行のみ（0 頭）。載った日の読み方は未確認。"
+  photo: "no"
+  note: "環境省リンク集から追加（2026-10-05 T519）。city_tottori-2 と同じページの【その他の動物】表3（犬猫以外の譲渡）。列が別なので別 slug。2026-10-05 は空白行のみ（0 頭）。載った日の読み方は未確認。 2026-11-25 鳥取市保健所 生活安全課から、写真は表示しないでほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。"
 - slug: city_kure-1
   name: 呉市動物愛護センター（譲渡対象の犬・猫）
   municipality: 呉市
@@ -7351,10 +7750,11 @@ sources:
   verified_address_url: "https://www.city.akita.lg.jp/kurashi/pet/1005364/1015484.html"
   kind: stray
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_akita-1.yaml
   enabled: true
-  note: 環境省リンク集から追加（2026-10-05 T519）。秋田市保健所が捕獲・抑留した犬と、拾得者の依頼で引き取った猫の公示（1 頭 = 1 つの表。犬と猫の節は h3 見出しで分ける）。2026-10-07 時点は犬 1 頭（通年番号 3）・猫 0 頭を実ページで確認。表の作りは日で 4 種類あり（2020・2022〜2023・2025-10・今日。項目名と値の並びが違う）、Wayback の犬・猫が載った日の 5 版（2020-05・2022-05・2022-12・2023-06・2025-10）を同じレシピで読めることを確認済み。写真は 2025-10 の日にだけ付いていた。0 頭の文言は今日の「…0頭です」のほか、2025-10〜2026-05 の「現在、犬／猫の情報はありません。」と古い作りの雛形「該当なし」も置いてある（犬の 0 頭の文が猫のいる日にも出るため、猫の表が読めなくなった日が 0 頭に見える欠点は残る）。譲渡は別（ワンニャピアあきた spec_wannyapia_akita-1・2）
+  photo: "no"
+  note: 環境省リンク集から追加（2026-10-05 T519）。秋田市保健所が捕獲・抑留した犬と、拾得者の依頼で引き取った猫の公示（1 頭 = 1 つの表。犬と猫の節は h3 見出しで分ける）。2026-10-07 時点は犬 1 頭（通年番号 3）・猫 0 頭を実ページで確認。表の作りは日で 4 種類あり（2020・2022〜2023・2025-10・今日。項目名と値の並びが違う）、Wayback の犬・猫が載った日の 5 版（2020-05・2022-05・2022-12・2023-06・2025-10）を同じレシピで読めることを確認済み。写真は 2025-10 の日にだけ付いていた。0 頭の文言は今日の「…0頭です」のほか、2025-10〜2026-05 の「現在、犬／猫の情報はありません。」と古い作りの雛形「該当なし」も置いてある（犬の 0 頭の文が猫のいる日にも出るため、猫の表が読めなくなった日が 0 頭に見える欠点は残る）。譲渡は別（ワンニャピアあきた spec_wannyapia_akita-1・2） 2026-11-26 秋田市保健所 衛生検査課から、リンクを張ることだけ可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
 - slug: city_akita-2
   name: 秋田市保健所（飼い主が探している迷子の犬猫）
   municipality: 秋田市保健所
@@ -7367,10 +7767,11 @@ sources:
   verified_address_url: "https://www.city.akita.lg.jp/kurashi/pet/1005364/1015484.html"
   kind: lost
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_akita-2.yaml
   enabled: true
-  note: 環境省リンク集から追加（2026-10-05 T519）。飼い主から届出のあった紛失犬・紛失猫（届出から 3 か月で削除）。飼い主の氏名・連絡先は載らない（連絡は保健所衛生検査課）。写真が付く子と付かない子がある。2026-10-07 時点は犬 1・猫 6 の 7 件を実ページで確認。項目名と値の区切りが日で 4 種類あり（2022〜2024 は「、」区切り・名前の項目あり／2025-11 以降は「・」区切り）、Wayback 2022-12・2024-05・2025-11・2026-05 を同じレシピで読めることを確認済み。0 件の日は犬の表が「届出番号　R8-」と項目名だけの雛形になる（番号に数字が無く落ちる）が、0 頭の文言は未確認
+  photo: "no"
+  note: 環境省リンク集から追加（2026-10-05 T519）。飼い主から届出のあった紛失犬・紛失猫（届出から 3 か月で削除）。飼い主の氏名・連絡先は載らない（連絡は保健所衛生検査課）。写真が付く子と付かない子がある。2026-10-07 時点は犬 1・猫 6 の 7 件を実ページで確認。項目名と値の区切りが日で 4 種類あり（2022〜2024 は「、」区切り・名前の項目あり／2025-11 以降は「・」区切り）、Wayback 2022-12・2024-05・2025-11・2026-05 を同じレシピで読めることを確認済み。0 件の日は犬の表が「届出番号　R8-」と項目名だけの雛形になる（番号に数字が無く落ちる）が、0 頭の文言は未確認 2026-11-26 秋田市保健所 衛生検査課から、リンクを張ることだけ可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
 - slug: city_akita-3
   name: 秋田市保健所（市民が保護している犬猫）
   municipality: 秋田市保健所
@@ -7383,10 +7784,11 @@ sources:
   verified_address_url: "https://www.city.akita.lg.jp/kurashi/pet/1005364/1015484.html"
   kind: stray
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_akita-3.yaml
   enabled: true
-  note: 環境省リンク集から追加（2026-10-05 T519）。迷子の犬猫を自宅などで保護している市民からの届出を保健所が載せたもの（保健所の収容は city_akita-1 の別ページ）。届出から 3 か月で削除。保護者の連絡先は載らない。2026-10-07 時点は犬 0・猫 5 件を実ページで確認。表の項目名が日で 3 種類あり（2022〜2024-07 の「首輪、大きさ、毛色」／2025-04〜2026-03 の「毛色、毛長、大きさ、首輪、人慣れ」／今日の「大きさ、毛色」）、Wayback 2022-06〜2026-06 の 11 版を項目名ごとに読めることを確認済み（読めない作りは項目が空になり、別の列の値は入らない）。猫の 0 件の日の文言は保存に無く未確認（犬の「保護されている犬の情報はありません」は猫がいる日にも出るので 0 頭の印にしていない）
+  photo: "no"
+  note: 環境省リンク集から追加（2026-10-05 T519）。迷子の犬猫を自宅などで保護している市民からの届出を保健所が載せたもの（保健所の収容は city_akita-1 の別ページ）。届出から 3 か月で削除。保護者の連絡先は載らない。2026-10-07 時点は犬 0・猫 5 件を実ページで確認。表の項目名が日で 3 種類あり（2022〜2024-07 の「首輪、大きさ、毛色」／2025-04〜2026-03 の「毛色、毛長、大きさ、首輪、人慣れ」／今日の「大きさ、毛色」）、Wayback 2022-06〜2026-06 の 11 版を項目名ごとに読めることを確認済み（読めない作りは項目が空になり、別の列の値は入らない）。猫の 0 件の日の文言は保存に無く未確認（犬の「保護されている犬の情報はありません」は猫がいる日にも出るので 0 頭の印にしていない） 2026-11-26 秋田市保健所 衛生検査課から、リンクを張ることだけ可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。
 - slug: pref_akita-1
   name: 秋田県（収容犬情報・動物愛護センターと各保健所）
   municipality: 秋田県動物愛護センター
@@ -7414,9 +7816,9 @@ sources:
   species: dog
   mode: recipe
   recipe: recipes/pref_akita-2.yaml
-  photo: pending
+  photo: ok
   enabled: true
-  note: "ワンニャピアあきた（spec_wannyapia_akita-1）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」（点検・整備のため一時停止。再開日の記載なし）になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡犬を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。spec_wannyapia_akita-1・2 は再開を検知できるようそのまま残す。実ページ（2026-11-27 更新日 11/25）は 1 頭（個体No.18）。1 頭 = 1 つの表（caption に個体No.・th に名前・年齢・性別・毛色・体重・備考）。電話は同ページの問い合わせ欄、所在地は同ページから案内される「秋田県動物愛護センターについて」（pages/archive/41009）で確認。写真の扱いは県に確かめていないので photo: pending。0 頭の日の書き方は未確認で、保存も Wayback も無いので empty_text は書かない（0 個の日は読めなかった扱いで通知）。募集を終えた子の表示は 2026-11-27 時点のページに無い（出たら方針 21・22 で足す）"
+  note: "2026-11-26 秋田県動物愛護センターから、写真の表示は可と返事があった。同じ返事で、当面の情報紹介はこの代わりのページを参照して行うようにと、このページの指定があった（T630）。写真を出す。 ワンニャピアあきた（spec_wannyapia_akita-1）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」（点検・整備のため一時停止。再開日の記載なし）になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡犬を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。spec_wannyapia_akita-1・2 は再開を検知できるようそのまま残す。実ページ（2026-11-27 更新日 11/25）は 1 頭（個体No.18）。1 頭 = 1 つの表（caption に個体No.・th に名前・年齢・性別・毛色・体重・備考）。電話は同ページの問い合わせ欄、所在地は同ページから案内される「秋田県動物愛護センターについて」（pages/archive/41009）で確認。0 頭の日の書き方は未確認で、保存も Wayback も無いので empty_text は書かない（0 個の日は読めなかった扱いで通知）。募集を終えた子の表示は 2026-11-27 時点のページに無い（出たら方針 21・22 で足す）"
 - slug: pref_akita-3
   name: 秋田県動物愛護センター（譲渡猫）
   municipality: 秋田県動物愛護センター
@@ -7431,9 +7833,9 @@ sources:
   species: cat
   mode: recipe
   recipe: recipes/pref_akita-3.yaml
-  photo: pending
+  photo: ok
   enabled: true
-  note: "ワンニャピアあきた（spec_wannyapia_akita-2）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡猫を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。作りは譲渡犬（pref_akita-2）と同じ。実ページ（2026-11-27 更新日 11/25）は 12 頭。写真は photo: pending。0 頭の日の書き方は未確認で empty_text は書かない"
+  note: "2026-11-26 秋田県動物愛護センターから、写真の表示は可と返事があった。同じ返事で、当面の情報紹介はこの代わりのページを参照して行うようにと、このページの指定があった（T630）。写真を出す。 ワンニャピアあきた（spec_wannyapia_akita-2）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡猫を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。作りは譲渡犬（pref_akita-2）と同じ。実ページ（2026-11-27 更新日 11/25）は 12 頭。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: city_yamagata-1
   name: 山形市動物愛護センター（保護・収容の犬猫）
   municipality: 山形市動物愛護センター（わんにゃんポート）
@@ -7979,7 +8381,7 @@ sources:
   mode: recipe
   enabled: true
   photo: "no"
-  note: 環境省リンク集から追加（2026-10-05 T519）。静岡市動物愛護センターの「迷い犬情報」（迷子の犬の飼い主を探すページ。一定期間で削除される）。T519 は 0 頭の日の文言が無く犬が載った日の形も分からず link_only にしたが、Wayback の保存版（2024-06-25・2025-02-19 に犬が 1 頭ずつ、2024-07・2024-11・2026-07 は 0 頭）で形が分かり recipe にした（T519v G5）。犬は h2「迷い犬情報1」+ 写真 + 保護年月日・保護場所・犬種・性別・毛色・首輪。0 頭の日の文言は日によって違う（文言なしの日もある）ので、犬の見出しが 1 つも無いことで 0 頭と確定する。静岡市は譲渡の個体一覧を載せていない（子猫は動物愛護館へ問い合わせ、「ポッチとニャンチの愛の伝言板」は館内掲示）。県の保護犬猫は pref_shizuoka（別の窓口）。2026-10-07 は 0 頭。
+  note: 環境省リンク集から追加（2026-10-05 T519）。静岡市動物愛護センターの「迷い犬情報」（迷子の犬の飼い主を探すページ。一定期間で削除される）。T519 は 0 頭の日の文言が無く犬が載った日の形も分からず link_only にしたが、Wayback の保存版（2024-06-25・2025-02-19 に犬が 1 頭ずつ、2024-07・2024-11・2026-07 は 0 頭）で形が分かり recipe にした（T519v G5）。犬は h2「迷い犬情報1」+ 写真 + 保護年月日・保護場所・犬種・性別・毛色・首輪。0 頭の日の文言は日によって違う（文言なしの日もある）ので、犬の見出しが 1 つも無いことで 0 頭と確定する。静岡市は譲渡の個体一覧を載せていない（子猫は動物愛護館へ問い合わせ、「ポッチとニャンチの愛の伝言板」は館内掲示）。県の保護犬猫は pref_shizuoka（別の窓口）。2026-10-07 は 0 頭。2026-11-25 の版から h2 が無い書き方（h1 の下に写真の p と ul。項目名は「犬種」でなく「種類」）になり、以前のレシピはその日の犬 1 頭を 0 頭と出していた。1 頭 = 保護年月日の ul で読み、0 頭は犬の ul・犬の写真・犬の見出しが 1 つも無いことで確定するように直した（T656。POLICY.md 方針 52）。
   recipe: recipes/city_shizuoka-1.yaml
 - slug: city_ichinomiya-1
   name: 一宮市（保護収容した犬・猫）
@@ -8171,7 +8573,7 @@ sources:
   recipe: recipes/city_kurume-1.yaml
   enabled: true
   photo: "no"
-  note: 2026-11-18 久留米市動物愛護センターから、写真等の転載はしないでほしい、所在地と電話番号の記載と市のホームページへのリンクの設置は問題ないと返事（T630）。栃木・岐阜・甲府と同じく安全側で、一覧は読まず（写真も文字も転記しない）リンクだけを載せる。レシピは許諾が変わったときのために残す。以下は読んでいた時の記録。環境省リンク集から追加（2026-11-07 W006）。リンク先は市の「保護犬・猫の情報」で、飼い主のお迎えを待つ迷い犬・猫（まだ里親募集ではない）。子のいる日は h3「保護犬猫番号…・保護日…」の下に写真と基本情報が並ぶ（Wayback 2020-10・2021-07・2023-11・2024-05 の 4 版で確認）。0 頭の日は「現在お迎えを待っている犬・猫はいません。」（2026-11-07 時点・更新日 2026-10-20）で、この文は子のいる 4 版に無い。種別は動物種の欄が無い日があるため決めない。写真の規約は未確認（掲載元の利用条件を未確認のため写真は出さない）。
+  note: 2026-11-18 久留米市動物愛護センターから、写真等の転載はしないでほしい、所在地と電話番号の記載と市のホームページへのリンクの設置は問題ないと返事（T630）。栃木・岐阜・甲府と同じく安全側で、一覧は読まず（写真も文字も転記しない）リンクだけを載せる。レシピは許諾が変わったときのために残す。以下は読んでいた時の記録。環境省リンク集から追加（2026-11-07 W006）。リンク先は市の「保護犬・猫の情報」で、飼い主のお迎えを待つ迷い犬・猫（まだ里親募集ではない）。子のいる日は h3「保護犬猫番号…・保護日…」の下に写真と基本情報が並ぶ（Wayback 2020-10・2021-07・2023-11・2024-05 の 4 版で確認）。0 頭の日は「現在お迎えを待っている犬・猫はいません。」（2026-11-07 時点・更新日 2026-10-20）で、この文は子のいる 4 版に無い。種別は動物種の欄が無い日があるため決めない。写真の規約は未確認（掲載元の利用条件を未確認のため写真は出さない）。 2026-11-26 久留米市から、文字の転載も控えてリンクの設置だけにしてほしいと返事（T630）。いまのリンクのみのまま。
 - slug: city_kurume-2
   name: 久留米市（犬・猫の譲渡）
   municipality: 久留米市動物愛護センター
@@ -8188,7 +8590,7 @@ sources:
   recipe: recipes/city_kurume-2.yaml
   enabled: true
   photo: "no"
-  note: 2026-11-18 久留米市動物愛護センターから、写真等の転載はしないでほしい、所在地と電話番号の記載と市のホームページへのリンクの設置は問題ないと返事（T630）。栃木・岐阜・甲府と同じく安全側で、一覧は読まず（写真も文字も転記しない）リンクだけを載せる。レシピは許諾が変わったときのために残す。以下は読んでいた時の記録。環境省リンク集から追加（2026-11-07 W006）。動物愛護センターが保護して新しい飼い主を募集している犬・猫（2026-11-07 時点は猫のみ）。h3「譲渡犬猫番号…」の下に写真と基本情報。きょうだいは 1 つの h3 に番号が並ぶので 1 件として載せ、番号は載っているまま（J8014、J8015 など）。「新しい飼い主さんが決まりました」の子は載せない。J8010 は人ならし中で正式な募集前と本文にある（備考には載せていない。元ページで確認）。0 頭の日は「現在、譲渡対象の犬猫はおりません。」（Wayback 2026-03-11）。写真の規約は未確認（写真は出さない）。
+  note: 2026-11-18 久留米市動物愛護センターから、写真等の転載はしないでほしい、所在地と電話番号の記載と市のホームページへのリンクの設置は問題ないと返事（T630）。栃木・岐阜・甲府と同じく安全側で、一覧は読まず（写真も文字も転記しない）リンクだけを載せる。レシピは許諾が変わったときのために残す。以下は読んでいた時の記録。環境省リンク集から追加（2026-11-07 W006）。動物愛護センターが保護して新しい飼い主を募集している犬・猫（2026-11-07 時点は猫のみ）。h3「譲渡犬猫番号…」の下に写真と基本情報。きょうだいは 1 つの h3 に番号が並ぶので 1 件として載せ、番号は載っているまま（J8014、J8015 など）。「新しい飼い主さんが決まりました」の子は載せない。J8010 は人ならし中で正式な募集前と本文にある（備考には載せていない。元ページで確認）。0 頭の日は「現在、譲渡対象の犬猫はおりません。」（Wayback 2026-03-11）。写真の規約は未確認（写真は出さない）。 2026-11-26 久留米市から、文字の転載も控えてリンクの設置だけにしてほしいと返事（T630）。いまのリンクのみのまま。
 - slug: hokkaido_sorachi-1
   name: 北海道 空知総合振興局（飼い主募集の犬・猫）
   municipality: 北海道 空知総合振興局環境生活課
@@ -8978,10 +9380,11 @@ sources:
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/transferdogs.html"
   kind: adoption
   species: dog
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-7.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補犬。既存の千葉市の 6 ページ（迷子・市民保護）とは別のページ。「お見合いが決まりました！」の子は、譲渡が決まったのではなく見学の約束が入った状態なので載せて note に出す（トライアル中と同じ扱い）。0 頭の日の文言は未確認で、0 頭は「枠はあるが動物の見出しも種類の行も無い」ことで決める。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）。
+  photo: "no"
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補犬。既存の千葉市の 6 ページ（迷子・市民保護）とは別のページ。「お見合いが決まりました！」の子は、譲渡が決まったのではなく見学の約束が入った状態なので載せて note に出す（トライアル中と同じ扱い）。0 頭の日の文言は未確認で、0 頭は「枠はあるが動物の見出しも種類の行も無い」ことで決める。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）。 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
 - slug: city_chiba-8
   name: 千葉市（譲渡猫）
   municipality: 千葉市
@@ -8994,10 +9397,11 @@ sources:
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/transferdogs.html"
   kind: adoption
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-8.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補猫（子猫・成猫の 2 節）。city_chiba-7（譲渡犬）と同じ扱い。
+  photo: "no"
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補猫（子猫・成猫の 2 節）。city_chiba-7（譲渡犬）と同じ扱い。 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
 - slug: pref_fukushima-6
   name: 福島県動物愛護センター本所（譲渡猫）
   municipality: 福島県動物愛護センター本所
@@ -9013,7 +9417,8 @@ sources:
   mode: recipe
   recipe: recipes/pref_fukushima-6.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。福島県動物愛護センター（ハピまるふくしま）本所の譲渡猫。既存の福島県の 5 ページ（pref_fukushima-1〜5）は迷子だけだった。一覧表の 1 行（ニックネーム・写真・種類・毛色・性別・推定年齢）を 1 頭として読む。2026-11-17 時点で 19 頭。写真の規約は既存の福島県の迷子ページと同じ（無断転載禁止のみ）。
+  photo: ok
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。福島県動物愛護センター（ハピまるふくしま）本所の譲渡猫。既存の福島県の 5 ページ（pref_fukushima-1〜5）は迷子だけだった。一覧表の 1 行（ニックネーム・写真・種類・毛色・性別・推定年齢）を 1 頭として読む。2026-11-17 時点で 19 頭。写真の規約は既存の福島県の迷子ページと同じ（無断転載禁止のみ）。 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
 - slug: pref_fukushima-7
   name: 福島県動物愛護センター本所（譲渡犬）
   municipality: 福島県動物愛護センター本所
@@ -9029,7 +9434,8 @@ sources:
   mode: recipe
   recipe: recipes/pref_fukushima-7.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。本所の譲渡犬（pref_fukushima-6 と同じ作り）。2026-11-17 時点で 2 頭。
+  photo: ok
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。本所の譲渡犬（pref_fukushima-6 と同じ作り）。2026-11-17 時点で 2 頭。 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
 - slug: pref_fukushima-8
   name: 福島県動物愛護センター会津支所（譲渡犬）
   municipality: 福島県動物愛護センター会津支所
@@ -9045,7 +9451,8 @@ sources:
   mode: recipe
   recipe: recipes/pref_fukushima-8.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。会津支所の譲渡犬。1 頭 1 表（管理番号・ニックネーム・種類・性別・推定年齢・性格等）。2026-11-17 時点で 1 頭（ラグナ）。
+  photo: ok
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。会津支所の譲渡犬。1 頭 1 表（管理番号・ニックネーム・種類・性別・推定年齢・性格等）。2026-11-17 時点で 1 頭（ラグナ）。 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
 - slug: pref_fukushima-9
   name: 福島県動物愛護センター相双支所（譲渡猫）
   municipality: 福島県動物愛護センター相双支所
@@ -9061,7 +9468,8 @@ sources:
   mode: recipe
   recipe: recipes/pref_fukushima-9.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。相双支所の譲渡猫。1 頭 1 表。2026-11-17 時点で 7 頭。
+  photo: ok
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。相双支所の譲渡猫。1 頭 1 表。2026-11-17 時点で 7 頭。 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
 - slug: pref_fukushima-10
   name: 福島県動物愛護センター会津支所（譲渡猫）
   municipality: 福島県動物愛護センター会津支所
@@ -9077,7 +9485,8 @@ sources:
   mode: recipe
   recipe: recipes/pref_fukushima-10.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。会津支所の譲渡猫（仕様書の 4 ページには無かったが、同じ県の譲渡ページとして足した）。2026-11-17 時点は 0 頭（「〇現在、譲渡猫情報はありません。」）。猫が載った日の表の作りは未確認で、犬（-8）と同じと推測している。
+  photo: ok
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。会津支所の譲渡猫（仕様書の 4 ページには無かったが、同じ県の譲渡ページとして足した）。2026-11-17 時点は 0 頭（「〇現在、譲渡猫情報はありません。」）。2026-11-29 は 4 頭で、表に thead が無く表ごとに別の div に入る作りだった（以前のレシピは thead のある表だけを読み、この日を 0 頭と出していた。T656 で直した。会津支所の犬 -8・相双支所 -9・-11 も同じ形に直した）。 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
 - slug: pref_fukushima-11
   name: 福島県動物愛護センター相双支所（譲渡犬）
   municipality: 福島県動物愛護センター相双支所
@@ -9093,7 +9502,8 @@ sources:
   mode: recipe
   recipe: recipes/pref_fukushima-11.yaml
   enabled: true
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。相双支所の譲渡犬（仕様書の 4 ページには無かったが、同じ県の譲渡ページとして足した）。2026-11-17 時点は 0 頭（セルが空の雛形の表だけで、0 頭の文言は無い）。犬が載った日の表の作りは未確認で、猫（-9）と同じと推測している。
+  photo: ok
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。相双支所の譲渡犬（仕様書の 4 ページには無かったが、同じ県の譲渡ページとして足した）。2026-11-17 時点は 0 頭（セルが空の雛形の表だけで、0 頭の文言は無い）。犬が載った日の表の作りは未確認で、猫（-9）と同じと推測している。 2026-11-25 福島県 食品生活衛生課から、写真の表示は可、リンクも手続きなしで可と返事（T655）。写真を出す。
 - slug: pref_hiroshima-3
   name: 広島県動物愛護センター（譲渡犬）
   municipality: 広島県動物愛護センター
@@ -9335,7 +9745,8 @@ sources:
   mode: recipe
   recipe: recipes/city_higashiosaka-2.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目）。東大阪市動物指導センターが新しい飼い主を募集している犬。既存の東大阪市のページ（city_higashiosaka。保護収容動物）とは別。ページの節は「募集中の犬(動物指導センター)」「募集中の犬(譲渡ボランティア)」（どちらもセンターが保護・収容した犬）と「犬の出会い広場」（市民間の仲介）で、出会い広場は載せない（おまえさん決定）。仕様は 1 つ目の節だけだったが、2 つ目の節も同じセンターの犬なので読む。2026-11-17 時点はセンター・ボランティアとも 0 頭（Wayback 2023-06〜2026-05 の 5 版も同じ）で、今日載っている犬 1（TD24-1）は出会い広場なので読まない。子のいる日の版が見つからないので、今日のページに HTML コメントで残っている個体のブロックの作りに合わせて読み方を決めた。子のいる日の実ページは未観測（作りが違えば 0 頭の文が出ない日に failed になる）。0 頭は「現在、譲渡対象犬の情報はありません」「現在、ボランティア犬の情報はありません」の両方が出た日だけ。写真の規約は既存の東大阪市のページと同じ（無断転載禁止のみ）。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目）。東大阪市動物指導センターが新しい飼い主を募集している犬。既存の東大阪市のページ（city_higashiosaka。保護収容動物）とは別。ページの節は「募集中の犬(動物指導センター)」「募集中の犬(譲渡ボランティア)」（どちらもセンターが保護・収容した犬）と「犬の出会い広場」（市民間の仲介）で、出会い広場は載せない（おまえさん決定）。仕様は 1 つ目の節だけだったが、2 つ目の節も同じセンターの犬なので読む。2026-11-17 時点はセンター・ボランティアとも 0 頭（Wayback 2023-06〜2026-05 の 5 版も同じ）で、今日載っている犬 1（TD24-1）は出会い広場なので読まない。子のいる日の版が見つからないので、今日のページに HTML コメントで残っている個体のブロックの作りに合わせて読み方を決めた。子のいる日の実ページは未観測（作りが違えば 0 頭の文が出ない日に failed になる）。0 頭は「現在、譲渡対象犬の情報はありません」「現在、ボランティア犬の情報はありません」の両方が出た日だけ。写真の規約は既存の東大阪市のページと同じ（無断転載禁止のみ）。 2026-11-27 東大阪市動物指導センターから、写真は表示しないでほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。リンクは市の決まりに沿って市の広報の窓口へ別に知らせる。'
 - slug: city_higashiosaka-3
   name: 東大阪市（新しい飼い主を探している猫）
   municipality: 東大阪市
@@ -9350,7 +9761,8 @@ sources:
   mode: recipe
   recipe: recipes/city_higashiosaka-3.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目）。東大阪市動物指導センターが新しい飼い主を募集している猫。city_higashiosaka-2（犬）と同じ作り。ページの節は「募集中の猫(動物指導センター)」と「猫の出会い広場」（市民間の仲介。載せない）。2026-11-17 時点はセンター 0 頭（「現在、譲渡対象猫はいません。」。Wayback 2025-03 も同じ）で、載っている猫数頭は出会い広場なので読まない。子のいる日の版が見つからないので、今日のページに HTML コメントで残っている個体のブロックの作りに合わせた。子のいる日の実ページは未観測（作りが違えば 0 頭の文が出ない日に failed になる）。写真の規約は既存の東大阪市のページと同じ（無断転載禁止のみ）。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目）。東大阪市動物指導センターが新しい飼い主を募集している猫。city_higashiosaka-2（犬）と同じ作り。ページの節は「募集中の猫(動物指導センター)」と「猫の出会い広場」（市民間の仲介。載せない）。2026-11-17 時点はセンター 0 頭（「現在、譲渡対象猫はいません。」。Wayback 2025-03 も同じ）で、載っている猫数頭は出会い広場なので読まない。子のいる日の版が見つからないので、今日のページに HTML コメントで残っている個体のブロックの作りに合わせた。子のいる日の実ページは未観測（作りが違えば 0 頭の文が出ない日に failed になる）。写真の規約は既存の東大阪市のページと同じ（無断転載禁止のみ）。 2026-11-27 東大阪市動物指導センターから、写真は表示しないでほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。リンクは市の決まりに沿って市の広報の窓口へ別に知らせる。'
 - slug: kochi_apc-2
   name: 高知県中央・中村小動物管理センター（迷子情報）
   municipality: 高知県中央・中村小動物管理センター
@@ -9479,8 +9891,8 @@ sources:
   species: mixed
   mode: recipe
   recipe: recipes/city_machida-5.yaml
-  enabled: false
-  note: '2026-11-18 朝に HTTP 404（迷子のペットのページの一覧からもリンクが消えた。11/17 の取得時は猫 1 頭）。初日から毎晩 failed にしないため止める。ページが戻ったら enabled: true にする（#130 reviewer F-01）。要確認の棚卸しで追加（2026-11-17 W006 T640 2 回目）。町田市保健所が法令に基づいて収容している動物（迷子の犬と、瀕死の状態で見つかった犬・猫・いえうさぎ・にわとり・あひる）のお知らせ。保護情報（city_machida-1。hogo.html）とは別の子（2026-11-17 時点の猫 1 頭は 11/11 に町田市能ヶ谷4丁目で保護。保護情報の猫 2 頭は保護日 2025-09・2025-11 で場所も違う）。最終的には東京都動物愛護相談センターに移送される。写真は今の版には無い（2022-12 の版にはあった）。収容期間の日付は書き写しで保護日時と合わない日があるので取らない。0 頭の日は「…移送された動物の情報はありません。」（Wayback 2022-08）。'
+  enabled: true
+  note: '2026-11-18 朝に HTTP 404（迷子のペットのページの一覧からもリンクが消えた。11/17 の取得時は猫 1 頭）。初日から毎晩 failed にしないため止めていた（#130 reviewer F-01）が、2026-11-29 にページが戻った（HTTP 200・更新日 2026-11-20。「現在の収容状況」の下が「現在、収容動物はありません。」で 0 頭）ので enabled: true に戻した。今の 0 頭の文は以前の文（「…移送された動物の情報はありません」）と違うので、レシピの empty_text に足した。要確認の棚卸しで追加（2026-11-17 W006 T640 2 回目）。町田市保健所が法令に基づいて収容している動物（迷子の犬と、瀕死の状態で見つかった犬・猫・いえうさぎ・にわとり・あひる）のお知らせ。保護情報（city_machida-1。hogo.html）とは別の子（2026-11-17 時点の猫 1 頭は 11/11 に町田市能ヶ谷4丁目で保護。保護情報の猫 2 頭は保護日 2025-09・2025-11 で場所も違う）。最終的には東京都動物愛護相談センターに移送される。写真は今の版には無い（2022-12 の版にはあった）。収容期間の日付は書き写しで保護日時と合わない日があるので取らない。0 頭の日は「…移送された動物の情報はありません。」（Wayback 2022-08）。'
 - slug: pref_yamanashi-7
   name: 山梨県（譲渡対象の犬）
   municipality: 山梨県
@@ -9800,7 +10212,8 @@ sources:
   mode: recipe
   recipe: recipes/city_saitama-3.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。さいたま市動物愛護ふれあいセンターの譲渡猫の紹介（保護猫の city_saitama-2 とは別のページ）。2026-11-18 時点で 19 頭（「子猫はおりますが掲載していません」の注記があり、子猫は載っていない）。「トライアル中！」（2 頭）は載せて note に出し、「飼い主さんが決まりました」の子は載せない。写真は既存の city_saitama-1・-2 と同じ（未指定＝pending。確認が取れるまで出さない）。手書きの HTML で書き方が頭ごとに違い、譲渡No.18（てつ）だけは写真の並びが崩れていて写真が付かない。作りは日で変わる（Wayback 2025 年は表・2026-03 から div の並び）ので、読めない作りの日は 0 頭と言わず failed で通知する。0 頭の日の版は Wayback に無い（保存の 4 版はどれも猫がいる日）ので、枠はあるが名前の欄・譲渡No・写真のリンクが無い日だけ 0 頭にする。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。さいたま市動物愛護ふれあいセンターの譲渡猫の紹介（保護猫の city_saitama-2 とは別のページ）。2026-11-18 時点で 19 頭（「子猫はおりますが掲載していません」の注記があり、子猫は載っていない）。「トライアル中！」（2 頭）は載せて note に出し、「飼い主さんが決まりました」の子は載せない。写真は既存の city_saitama-1・-2 と同じ（未指定＝pending。確認が取れるまで出さない）。手書きの HTML で書き方が頭ごとに違い、譲渡No.18（てつ）だけは写真の並びが崩れていて写真が付かない。作りは日で変わる（Wayback 2025 年は表・2026-03 から div の並び）ので、読めない作りの日は 0 頭と言わず failed で通知する。0 頭の日の版は Wayback に無い（保存の 4 版はどれも猫がいる日）ので、枠はあるが名前の欄・譲渡No・写真のリンクが無い日だけ 0 頭にする。 2026-11-25 さいたま市動物愛護ふれあいセンターから、市のサーバーの画像を他のサイトから参照する形は市の運用上不適切なので、文字の情報とリンクだけにしてほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。'
 - slug: city_saitama-4
   name: さいたま市（譲渡犬）
   municipality: さいたま市
@@ -9815,7 +10228,8 @@ sources:
   mode: recipe
   recipe: recipes/city_saitama-4.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。さいたま市動物愛護ふれあいセンターの譲渡犬の紹介（保護犬の city_saitama-1 とは別のページ）。仕様の親ページ p007933 は「犬・猫の譲渡について」の手続きの案内で犬の一覧は無く、犬の一覧はこのページ。2026-11-18 時点で 3 頭（うち 1 頭はトライアル中）。トライアル中・トライアル予定ありは載せて note に出し、「飼い主さんが決まりました」の子は載せない。写真は既存の city_saitama-1・-2 と同じ（未指定＝pending。確認が取れるまで出さない）。0 頭の日は「現在、掲載可能な譲渡対象犬はいません。」（Wayback 2024-04 の版で確認。犬のいる日 2024-11・2025-03・2026-11 には出ない）。2024-11・2025-03 は見出し・写真・名前が 1 つの p の別の作りで、今のレシピでは読めない（2024-11 は failed で通知。2025-03 は今の作りの 1 頭だけ読み、古い作りの頭は取り違えを避けて読まない。動物が載っているので 0 頭とは言わない）。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。さいたま市動物愛護ふれあいセンターの譲渡犬の紹介（保護犬の city_saitama-1 とは別のページ）。仕様の親ページ p007933 は「犬・猫の譲渡について」の手続きの案内で犬の一覧は無く、犬の一覧はこのページ。2026-11-18 時点で 3 頭（うち 1 頭はトライアル中）。トライアル中・トライアル予定ありは載せて note に出し、「飼い主さんが決まりました」の子は載せない。写真は既存の city_saitama-1・-2 と同じ（未指定＝pending。確認が取れるまで出さない）。0 頭の日は「現在、掲載可能な譲渡対象犬はいません。」（Wayback 2024-04 の版で確認。犬のいる日 2024-11・2025-03・2026-11 には出ない）。2024-11・2025-03 は見出し・写真・名前が 1 つの p の別の作りで、今のレシピでは読めない（2024-11 は failed で通知。2025-03 は今の作りの 1 頭だけ読み、古い作りの頭は取り違えを避けて読まない。動物が載っているので 0 頭とは言わない）。 2026-11-25 さいたま市動物愛護ふれあいセンターから、市のサーバーの画像を他のサイトから参照する形は市の運用上不適切なので、文字の情報とリンクだけにしてほしいと返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。'
 - slug: city_maebashi-4
   name: 前橋市（飼い主を募集している猫）
   municipality: 前橋市
@@ -9862,10 +10276,11 @@ sources:
   verified_address_url: "https://www.city.akita.lg.jp/kurashi/pet/1005363/1012582.html"
   kind: adoption
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_akita-4.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。「犬・猫の譲渡制度」に登録されている動物のご案内（秋田市保健所の収容動物。公示の city_akita-1・迷子の -2・市民保護の -3 とは別のページ）。2026-11-18 時点で犬 0・猫 5（所有者不明の仔猫として収容した子など）。「犬・ねこの飼い主紹介制度」（1012580。飼い主からの譲渡）は載せない。写真は既存の city_akita-1〜3 と同じ（未指定＝pending。確認が取れるまで出さない）。犬の節の 0 頭の文は猫がいる日にも出るので、犬・猫の両方の節の 0 頭の文がそろった日だけ 0 頭にする（Wayback 2026-03 の犬猫とも「…はいません。」の日で確認。猫のいる日の版 2025-11・2026-11 には猫の文が出ない）。2021-04・2023-03・2025-11 は動物の見出しが h3・欄のラベルが無い別の作りで、今のレシピでは読めず failed で通知される。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。「犬・猫の譲渡制度」に登録されている動物のご案内（秋田市保健所の収容動物。公示の city_akita-1・迷子の -2・市民保護の -3 とは別のページ）。2026-11-18 時点で犬 0・猫 5（所有者不明の仔猫として収容した子など）。「犬・ねこの飼い主紹介制度」（1012580。飼い主からの譲渡）は載せない。写真は既存の city_akita-1〜3 と同じ（未指定＝pending。確認が取れるまで出さない）。犬の節の 0 頭の文は猫がいる日にも出るので、犬・猫の両方の節の 0 頭の文がそろった日だけ 0 頭にする（Wayback 2026-03 の犬猫とも「…はいません。」の日で確認。猫のいる日の版 2025-11・2026-11 には猫の文が出ない）。2021-04・2023-03・2025-11 は動物の見出しが h3・欄のラベルが無い別の作りで、今のレシピでは読めず failed で通知される。 2026-11-26 秋田市保健所 衛生検査課から、リンクを張ることだけ可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。'
 - slug: city_chiba-9
   name: 千葉市（育成中の子猫）
   municipality: 千葉市
@@ -9878,10 +10293,11 @@ sources:
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/koneko-jyouto.html"
   kind: adoption
   species: cat
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_chiba-9.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。千葉市動物保護指導センターの「育成中の子猫を譲渡します」（お見合い会・受け渡しの日程つきの譲渡候補子猫。譲渡猫の city_chiba-8 とは別のページ）。2026-11-18 時点で 2 頭（26102201・26092501。名前の欄は無い）。既存の transfercats.html（city_chiba-8）の 18 頭に同じ子（管理番号・写真）はいないことを 2026-11-17 の保存ページと 2026-11-18 の実ページで確かめた。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）で photo: ok。0 頭の日（お見合い会の無い期間）は、h2「対象の子猫」の下に h4 が &nbsp;・欄が全部空の雛形が 1 つ残る（Wayback 2025-02・2026-03 で確認）ので、枠はあるが数字の入った h4 も子猫の写真も無い日を 0 頭にする。2024-07 の版は見出しが「24060603　お見合いが決まりました！」（写真なし）で、お見合いが決まった子は載せて note に出す（city_chiba-7・-8 と同じ）。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。千葉市動物保護指導センターの「育成中の子猫を譲渡します」（お見合い会・受け渡しの日程つきの譲渡候補子猫。譲渡猫の city_chiba-8 とは別のページ）。2026-11-18 時点で 2 頭（26102201・26092501。名前の欄は無い）。既存の transfercats.html（city_chiba-8）の 18 頭に同じ子（管理番号・写真）はいないことを 2026-11-17 の保存ページと 2026-11-18 の実ページで確かめた。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）で photo: ok。0 頭の日（お見合い会の無い期間）は、h2「対象の子猫」の下に h4 が &nbsp;・欄が全部空の雛形が 1 つ残る（Wayback 2025-02・2026-03 で確認）ので、枠はあるが数字の入った h4 も子猫の写真も無い日を 0 頭にする。2024-07 の版は見出しが「24060603　お見合いが決まりました！」（写真なし）で、お見合いが決まった子は載せて note に出す（city_chiba-7・-8 と同じ）。 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。'
 - slug: pref_iwate_chubu-2
   name: 岩手県（中部保健所 保護犬猫・迷子）
   municipality: 中部保健所
@@ -9894,7 +10310,8 @@ sources:
   verified_address_url: "https://www.pref.iwate.jp/kennan/hana_hoken/1013542/1020659.html"
   kind: stray
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/pref_iwate_chubu-2.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。pref_iwate_chubu（譲渡）は索引から同じページ（1020659）も開くが、rows が【譲渡】の節だけなので、迷子の子が載っていなかった。県の他の保健所（県央 pref_iwate_kennan-2・大船渡・宮古）に合わせて迷子の節を別 slug にした。2026-11-18 時点で 4 頭（犬 2・猫 2。収容期限は R8年11月18〜26日）。収容期限を過ぎた行も、ページが外すまで載せる（期限で絞らない）。電話・所在地はページ末尾の問い合わせ先（花巻保健福祉環境センター・中部保健所）。写真は既存の pref_iwate_chubu と同じ（未指定＝pending。確認が取れるまで出さない）。見出しは日で変わる（2022・2024-04 は h3【保護】、2025-10 は h2【保護】で動物種の欄が無い）が、どの版も同じ行（見出しの次の p.imageright の次の p）として読める（Wayback 5 版で確認）。0 頭の日（2020-11・2026-02）は 0 頭の文が出ず案内の p だけになるので、枠（h1）はあるが写真も管理番号の p も無い日を 0 頭にする。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。pref_iwate_chubu（譲渡）は索引から同じページ（1020659）も開くが、rows が【譲渡】の節だけなので、迷子の子が載っていなかった。県の他の保健所（県央 pref_iwate_kennan-2・大船渡・宮古）に合わせて迷子の節を別 slug にした。2026-11-18 時点で 4 頭（犬 2・猫 2。収容期限は R8年11月18〜26日）。収容期限を過ぎた行も、ページが外すまで載せる（期限で絞らない）。電話・所在地はページ末尾の問い合わせ先（花巻保健福祉環境センター・中部保健所）。写真は既存の pref_iwate_chubu と同じ（未指定＝pending。確認が取れるまで出さない）。見出しは日で変わる（2022・2024-04 は h3【保護】、2025-10 は h2【保護】で動物種の欄が無い）が、どの版も同じ行（見出しの次の p.imageright の次の p）として読める（Wayback 5 版で確認）。0 頭の日（2020-11・2026-02）は 0 頭の文が出ず案内の p だけになるので、枠（h1）はあるが写真も管理番号の p も無い日を 0 頭にする。 2026-11-26 岩手県 県民くらしの安全課から、県内の保健所に共通の扱いとして、保護動物の情報の転用は不可（写真を含む）、保健所のページへのリンクと保健所の電話・所在地は可と返事（T655）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。'

@@ -375,7 +375,7 @@ def test_higashiosaka_registry():
         s = SOURCES[slug]
         assert s.mode == "recipe" and s.enabled and s.kind == "adoption" and s.prefecture == "大阪府", slug
         assert s.species == species and s.phone == "072-963-6211" and s.recipe_path.exists(), slug
-        assert s.photo == "pending", slug  # 東大阪市の規約は無断転載禁止のみ（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
+        assert s.photo == "no", slug  # 2026-11-27 東大阪市の「写真は表示しないでほしい」で no（文字とリンクは残す。方針 10）
 
 
 def test_higashiosaka_today_is_zero_and_never_reads_the_matching_board():

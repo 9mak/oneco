@@ -36,7 +36,8 @@ def _fixture(name: str) -> str:
 @pytest.mark.parametrize("slug", list(URL))
 def test_new_sources_are_adoption_recipes_with_photos_held(slug: str) -> None:
     s = SOURCES[slug]
-    assert (s.mode, s.enabled, s.kind, s.photo) == ("recipe", True, "adoption", "pending")
+    # photo は 2026-11-26 の秋田県動物愛護センターの可の返事で ok になった（test_registry_w006_t655_replies_1129）
+    assert (s.mode, s.enabled, s.kind, s.photo) == ("recipe", True, "adoption", "ok")
     assert s.url == URL[slug]
     assert s.phone == "018-827-5051"
     assert s.address == "〒010-1211 秋田県秋田市雄和椿川字奥椿岱1番地"
@@ -61,7 +62,8 @@ def test_note_says_why_added_and_to_stop_when_wannyapia_returns(slug: str) -> No
 def test_wannyapia_entries_are_left_as_they_were() -> None:
     for slug in ("spec_wannyapia_akita-1", "spec_wannyapia_akita-2"):
         s = SOURCES[slug]
-        assert (s.mode, s.enabled, s.photo) == ("recipe", True, "pending")
+        # photo は 2026-11-26 の可の返事で ok（読み方・URL・enabled は変えていない）
+        assert (s.mode, s.enabled, s.photo) == ("recipe", True, "ok")
         assert s.url.startswith("https://wannyapia.akita.jp/pages/protective-")
 
 

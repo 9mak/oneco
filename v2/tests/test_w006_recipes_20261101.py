@@ -14,6 +14,7 @@ fixture は 2026-10-24〜11-01 に保存した実ページから script・style 
 - 群馬県 東部・前橋市: 0 頭の文言が empty_text に当たっていなかった
 """
 
+import dataclasses
 import json
 import re
 from pathlib import Path
@@ -29,7 +30,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"pref_iwate_ichinoseki"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 
 def _fx(name: str) -> str:
