@@ -311,7 +311,7 @@ def date_in_values(animals: list[dict]) -> list[str]:
 
 
 _DEFAULT_IMAGE = "img@src"
-_IMAGE_EXTRA_KEYS = ("exclude", "scope", "stop_at", "match_field", "strip_query")
+_IMAGE_EXTRA_KEYS = ("exclude", "allow", "scope", "stop_at", "match_field", "strip_query")
 _STEP_MODIFIERS = ("skip_errors", "rendered", "max")
 _DEADLINE_WORD = re.compile(r"期限|掲載期間|公示期間|deadline", re.I)
 

@@ -48,7 +48,7 @@ MAX_FORM_SET = 20
 RENDER_KEYS = {"wait_for", "wait_ms"}
 RENDER_JSON_KEYS = {"match", "path", "follow", "max", "render"}
 ROW_FILTER_KEYS = {"text_has_any", "text_lacks", "min_text_length", "field_lacks", "field_has_any", "field_required", "field_not_past"}
-IMAGE_KEYS = {"selector", "exclude", "scope", "stop_at", "strip_query", "match_field"}
+IMAGE_KEYS = {"selector", "exclude", "allow", "scope", "stop_at", "strip_query", "match_field"}
 FIELD_SPEC_KEYS = {
     "selector", "attr", "label", "regex", "default", "index", "header", "header_row", "from", "join", "sep",
     "if_header", "unless_header", "prefix",
@@ -452,6 +452,8 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
                 c.selector("image.selector", d["selector"], with_attr=True)
             if "exclude" in d:
                 c.str_list("image.exclude", d["exclude"])
+            if "allow" in d:
+                c.str_list("image.allow", d["allow"])
             for k in ("scope", "stop_at"):
                 if d.get(k) is not None:
                     c.selector(f"image.{k}", d[k])
