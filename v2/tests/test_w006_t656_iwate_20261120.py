@@ -5,6 +5,7 @@
 見出しで決まった子かを決める（宮古 pref_iwate_miyako の「【御報告】」と同じ読み方。行の文では決まった子の備考に「決定」とは書かれない）。
 """
 
+import dataclasses
 from pathlib import Path
 
 from collector.fetch import FakeFetcher
@@ -13,7 +14,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"pref_iwate_chubu", "pref_iwate_kuji", "pref_iwate_miyako", "pref_iwate_oshu"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 KUJI = "w006_pref_iwate_kuji_20261120.html"
 OSHU = "w006_pref_iwate_oshu_20261120.html"
 

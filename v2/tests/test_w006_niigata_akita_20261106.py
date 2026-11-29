@@ -5,6 +5,7 @@
 秋田市（city_akita-2）: 犬の節の「現在、紛失した犬の情報はありません。」は猫のいる日にも出る。犬と猫の両方の文が揃った日だけ 0 頭にする。
 """
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"city_akita-2"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 NIIGATA_OLD = "t631_pref_niigata_children_20261022.html"
 NIIGATA_NEW = "t631_pref_niigata_children_20261106.html"
