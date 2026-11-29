@@ -93,6 +93,40 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: kyoto_ani_love-3
+  name: 京都動物愛護センター（飼い主さん募集の犬）
+  municipality: 京都動物愛護センター
+  prefecture: 京都府
+  phone: 075-671-0336
+  address: 〒601-8103 京都市南区上鳥羽仏現寺町11番地（京都動物愛護センター）
+  url: https://kyoto-ani-love.com/recruit-animal/dog/
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://kyoto-ani-love.com/recruit-animal/dog/"
+  verified_address_url: "https://kyoto-ani-love.com/recruit-animal/dog/"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/kyoto_ani_love-3.yaml
+  photo: pending
+  enabled: true
+  note: "京都市と京都府が共同で運営する京都動物愛護センターの「飼い主さんを募集している犬猫について」（犬）。台帳には同じセンターの迷子 2 ページ（kyoto_ani_love-1・2。/lost-animal/）と京都府の保健所の迷子 5 ページ（pref_kyoto-1〜5）だけで、里親募集のページが無かった（2026-11-29 POLICY.md 方針 13）。2026-11-29 は 11 頭のうち 5 頭が「新しい飼い主さんが決まりました」で、残る 6 頭を載せる（決まった子は方針 21 で載せない）。見出しの「（検討中の方がおられます）」「（支所で飼育管理中）」は名前から外して note に残す。電話・所在地は同ページのお問い合わせ先の欄。写真は規約でも自治体からも可と確認できていないので photo: pending（POLICY.md 方針 1）。0 頭の日の書き方は未確認で empty_text は書かない（行が取れない日は読めなかった扱いで通知）"
+- slug: kyoto_ani_love-4
+  name: 京都動物愛護センター（飼い主さん募集の猫）
+  municipality: 京都動物愛護センター
+  prefecture: 京都府
+  phone: 075-671-0336
+  address: 〒601-8103 京都市南区上鳥羽仏現寺町11番地（京都動物愛護センター）
+  url: https://kyoto-ani-love.com/recruit-animal/cat/
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://kyoto-ani-love.com/recruit-animal/cat/"
+  verified_address_url: "https://kyoto-ani-love.com/recruit-animal/cat/"
+  kind: adoption
+  species: cat
+  mode: recipe
+  recipe: recipes/kyoto_ani_love-4.yaml
+  photo: pending
+  enabled: true
+  note: "京都動物愛護センターの「飼い主さんを募集している犬猫について」（猫）。作りは犬（kyoto_ani_love-3）と同じ。2026-11-29 は 6 件のうち「おから」が「新しい飼い主さんが決まりました！」で、残る 5 件を載せる。「子猫たち」は掲載元が写真 1 枚・性別「オス・メス」で 1 件にまとめた掲載（備考に「子猫については入れ替わりが早いため SNS にて紹介」）で、方針 24 のとおりまとめたまま 1 件で載せる（写真は 2024 年 2 月のもの）。写真は確認できていないので photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: pref_kyoto-1
   name: 京都府 山城北保健所（迷子犬）
   municipality: 京都府 山城北保健所
