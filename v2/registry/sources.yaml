@@ -3161,6 +3161,23 @@ sources:
     pdf: false
     list_link_pattern: a[href*='/lost/'][href$='.html']
     pdf_link_pattern: null
+- slug: spec_sapca-2
+  name: 滋賀県動物保護管理協会（譲渡候補の犬・猫）
+  municipality: 滋賀県動物保護管理協会
+  prefecture: 滋賀県
+  phone: 0748-75-6522
+  address: 滋賀県湖南市岩根136-98
+  url: https://www.sapca.jp/handover
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.sapca.jp/handover"
+  verified_address_url: "https://www.sapca.jp/handover"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/spec_sapca-2.yaml
+  photo: pending
+  enabled: true
+  note: "滋賀県動物保護管理協会の「譲渡候補およびお見合い中の犬・猫」（飼い主を募集している犬・猫の一覧）。台帳には同じサイトの迷い犬猫（spec_sapca。/lost）と大津市の迷子（city_otsu）だけで、里親募集のページが無かった（2026-11-29 POLICY.md 方針 13）。迷い犬猫と同じ作りで、一覧の各 li から個体ページ（/handover/<番号>.html）を辿る。犬猫は一覧の画像（detail_dog.gif・detail_cat.gif）で分かれるが個体ページには印が無く、案内文の違い（犬「犬の大きさ・年齢ごとの譲渡待ち状況は…」・猫「子猫・成猫別の譲渡待ち状況は…」）で決める（2026-11-29 の 18 件で一覧の印と一致）。2026-11-29 は一覧 18 件のうち 2 件が「譲渡が決まりました」で、残る 16 件（犬 4・猫 12）を載せる（決まった子は方針 21 で載せない。トライアル中・検討中は決まっていないので載せ、note に出す）。電話・所在地は同ページ下の欄の協会の TEL・住所（迷い犬猫 spec_sapca の電話はトップページの迷い犬猫の枠のもので別の番号）。一覧が空の日の書き方は未確認で（Wayback の 2016〜2026 の版のうち見た 4 版はどれも子のいる日）empty_text は書かない。残った子が全部決まった日は個体ページの済みの枠で 0 頭と確定する。写真は規約にも自治体の返事にも根拠が無いので photo: pending（方針 1）"
 - slug: city_kumamoto-1
   name: 熊本市（迷子犬一覧）
   municipality: 熊本市

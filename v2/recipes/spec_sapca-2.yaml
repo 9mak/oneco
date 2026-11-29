@@ -1,0 +1,33 @@
+# 滋賀県動物保護管理協会 譲渡候補およびお見合い中の犬・猫 https://www.sapca.jp/handover
+# 一覧 ul.list の各 li a[href*='/handover/'] を個体ページ方式（follow_all）で 1 頭 = 1 ページとして辿る（迷い犬猫 spec_sapca と同じ作り）。
+# 個体ページは table.dogcat（名前・種類・性別・毛色・体格・年齢・備考）と、写真の下の状態の p（「飼い主候補さんと 只今トライアル中」など。枠 div.flexslider の中）。
+#   名前の欄は「№123　くるみ」「No38（ゴンタ）」の 2 通りで、管理番号と名前に分ける。
+# 犬猫は個体ページに印が無く、一覧の画像（detail_dog.gif / detail_cat.gif）と同じ内容の案内文が犬猫で違う:
+#   犬「犬の大きさ・年齢ごとの譲渡待ち状況は協会までお問い合わせ下さい。」 猫「子猫・成猫別の譲渡待ち状況は…」（2026-11-29 の 18 件で一覧の印と一致）。
+#   案内文が変われば種別なし（その他）で載る。
+# 決まった子（一覧の li.sumi・個体ページの枠 div.sumidetail・「譲渡が決まりました」。2019・2023 の版の一覧は「引き取り先が見つかりました」）は載せない（POLICY.md 方針 21）。トライアル中・検討中は決まっていないので載せ、note に出す。
+# 一覧に残るのが決まった子だけの日は、全行除外になり rows: body では 0 頭の根拠が取れないので、済みの個体ページの枠を根拠にする（迷い犬猫 spec_sapca と同じ。
+#   済みのページは table.dogcat が div.sumidetail の直下、まだいる子のページは class の無い div の直下。2026-11-29 の実ページ 18 件で確認）。
+# 一覧が空の日の書き方は未確認（保存・Wayback の確認は台帳の note）。empty_text は書かず、一覧が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+steps:
+  - follow_all: "ul.list li a[href*='/handover/']@href"
+    skip_errors: true
+rows: "body"
+empty_container: "div.sumidetail > table.dogcat"
+row_filter:
+  field_lacks: {status: ["決まりました", "見つかりました"]}
+image: "img[src*='/wp-content/uploads/']@src"
+fields:
+  management_no: {label: "名前", regex: "(?:№|No)\\.?\\s*(\\d+)"}
+  name: {label: "名前", regex: "^(?:(?:№|No)\\.?\\s*\\d+\\s*)?[（(]?([^（()）]+?)[)）]?$"}
+  breed: {label: "種類"}
+  sex: {label: "性別"}
+  color: {label: "毛色"}
+  size: {label: "体格"}
+  age: {label: "年齢"}
+  note: {join: [{selector: "div.flexslider p"}, {label: "備考"}], sep: " "}
+  species: {selector: "div.handover-doc", regex: "^(犬の大きさ|子猫・成猫別)"}
+  status: {selector: "div.flexslider p", regex: "(決まりました|見つかりました)"}   # 除外判定用（animals には出ない）
+species:
+  from: field
+  map: {"犬の大きさ": dog, "子猫・成猫別": cat}
