@@ -163,14 +163,14 @@ def test_dog_zero_sentence_is_on_the_zero_day_only():
         assert "現在、掲載可能な譲渡対象犬はいません" not in _fx(name), name
 
 
-def test_dog_layout_of_2024_and_2025_is_not_zero():
-    # 見出し・写真・名前が 1 つの p に入る作り（2024-11・2025-03）は今のレシピでは読めない。犬は載っているので 0 頭とは言わない（failed で通知）
-    assert _run(DOG, _fx("w006_city_saitama-4_wb20241102.html")).status == "failed"
-    # 2025-03 は 1 頭（ニナ・譲渡No.7）だけ今の作り（見出しの p・写真の p・名前の p が別）で、あとの 6 頭は古い作り。作りが混ざる日は今の作りの頭だけ読む
-    # （古い作りの p は前の頭の見出しの印を取り違えるので、行にしない）
+def test_dog_layout_of_2024_and_2025_is_read_not_zero():
+    # 見出し・写真・名前が 1 つの p に入る作り（2024-11・2025-03）も、その p の中の「譲渡No」を見出しとして読む（2026-11-29。以前は failed／今の作りの 1 頭だけ読んでいた。
+    # 作りの混ざった日の全頭は tests/test_w006_saitama_mixed_layout_1129.py）
+    c1 = _run(DOG, _fx("w006_city_saitama-4_wb20241102.html"))
+    assert c1.status == "ok" and [a["name"] for a in c1.result.animals] == ["むくじろう"]
     c = _run(DOG, _fx("w006_city_saitama-4_wb20250325.html"))
-    assert c.status == "ok" and [a["name"] for a in c.result.animals] == ["ニナ"]
-    assert c.result.animals[0]["image_url"] == IMG + "jyoutokensyoukai_d/img/111_s.jpg"
+    assert c.status == "ok" and [a["name"] for a in c.result.animals] == ["むくじろう", "ミント", "ソラ", "ニナ"]
+    assert next(a for a in c.result.animals if a["name"] == "ニナ")["image_url"] == IMG + "jyoutokensyoukai_d/img/111_s.jpg"
 
 
 def test_decided_dog_is_not_listed_and_dog_that_cannot_be_read_is_not_zero():

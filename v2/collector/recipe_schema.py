@@ -51,7 +51,7 @@ ROW_FILTER_KEYS = {"text_has_any", "text_lacks", "min_text_length", "field_lacks
 IMAGE_KEYS = {"selector", "exclude", "scope", "stop_at", "strip_query", "match_field"}
 FIELD_SPEC_KEYS = {
     "selector", "attr", "label", "regex", "default", "index", "header", "header_row", "from", "join", "sep",
-    "if_header", "unless_header", "prefix",
+    "if_header", "unless_header", "prefix", "after_prev_row", "own",
 }
 SPECIES_KEYS = {"from", "selector", "map", "allow_other", "infer"}
 PDF_KEYS = {"mode", "header_row", "header_has", "columns", "fold_blank_key", "join_ja_lines"}

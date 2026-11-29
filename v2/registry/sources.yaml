@@ -1256,6 +1256,348 @@ sources:
   enabled: true
   photo: "no"
   note: "飼い主が自分のペットを手放すための譲渡なのでリンクのみ（POLICY.md 方針 41）。2026-11-22 おまえさん決定。ページは「やむを得ず飼育することができなくなり、新しい飼い主を探している犬や猫の情報」の掲示板で、市民が掲載を依頼し、保健所は連絡先の仲介だけをする（保護された子の city_koshigaya-3・-4 とは混ぜない）。写真も文字も載せない。電話はページの「越谷市動物管理センター（048-969-8511）までお問合せください」の記載（T630）。"
+- slug: city_miyazaki-8
+  name: 宮崎市（市民が猫の新しい飼い主を探しています）
+  municipality: 宮崎市
+  prefecture: 宮崎県
+  phone: 0985-85-6011
+  address: null
+  url: https://www.city.miyazaki.miyazaki.jp/life/pet/protection/51367.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.miyazaki.miyazaki.jp/life/pet/protection/51367.html"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "宮崎市動物愛護センターが、飼えなくなった市民からの依頼で載せる猫の掲示板。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「市民の皆さんから寄せられた、猫の新しい飼い主の募集情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「宮崎市動物愛護センター(TEL: 0985-85-6011 )までお電話を」の記載。"
+- slug: city_miyazaki-9
+  name: 宮崎市（市民が犬の新しい飼い主を探しています）
+  municipality: 宮崎市
+  prefecture: 宮崎県
+  phone: 0985-85-6011
+  address: null
+  url: https://www.city.miyazaki.miyazaki.jp/life/pet/protection/84989.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.miyazaki.miyazaki.jp/life/pet/protection/84989.html"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "宮崎市動物愛護センターが、飼えなくなった市民からの依頼で載せる犬の掲示板。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「市民の皆さんから寄せられた、犬の新しい飼い主の募集情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「宮崎市動物愛護センター(TEL:0985-85-6011)までお電話を」の記載。"
+- slug: pref_yamaguchi-2
+  name: 山口県（猫の飼い主募集・健康福祉センター経由）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、インターネットを使えない飼い主が保健所（健康福祉センター）に登録した猫。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった猫の飼い主さんで、インターネットを利用できない方が、健康福祉センター（保健所）に登録された猫の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_yamaguchi-3
+  name: 山口県（犬の飼い主募集・健康福祉センター経由）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、インターネットを使えない飼い主が保健所（健康福祉センター）に登録した犬。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった犬の飼い主さんで、インターネットを利用できない方が、健康福祉センター（保健所）に登録された犬の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_yamaguchi-4
+  name: 山口県（猫の飼い主募集・インターネット利用）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、飼い主が動物愛護センターに登録した猫。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった猫の飼い主さんが新たな飼い主を募集するために動物愛護センターに登録された猫の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。ページの掲載に「庭に現れ鳴いているところを保護しました」「現在はケージで保護しています」とある。保護した人の掲載も含むが、飼い主（保護した人）のもとにいる子で、自治体は収容していない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_yamaguchi-5
+  name: 山口県（犬の飼い主募集・インターネット利用）
+  municipality: 山口県動物愛護センター
+  prefecture: 山口県
+  phone: 083-973-8315
+  address: "〒754-0891 山口市陶10943-12（山口県動物愛護センター）"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山口県の「新たな飼い主探し掲示板」のうち、飼い主が動物愛護センターに登録した犬。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ない理由で飼育を続けることができなくなった犬の飼い主さんが、新たな飼い主を募集するために動物愛護センターに登録された犬の情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は動物愛護センターのもの（ページ下の施設案内の記載）。掲載ごとに出る各健康福祉センターの番号と、個人の連絡先は取り込まない。"
+- slug: pref_saitama_center_honsho-3
+  name: 埼玉県（動物指導センター 本所 管内 新しい飼い主さがし掲示板）
+  municipality: 動物指導センター本所
+  prefecture: 埼玉県
+  phone: 048-536-2465
+  address: "埼玉県熊谷市板井123"
+  url: https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html"
+  verified_address_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "埼玉県動物指導センター本所管内（県北部・県西部）の「新しい飼い主さがし掲示板（飼い主さんからの直接譲渡）」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載動物は飼い主さんのもとで飼育されています。動物指導センターで動物を預かって掲載するものではありません。」とある（2026-11-29 に実ページを確認）。掲載の中には「保護猫の新しい飼い主さんをさがしています」という、個人が保護した猫の分も含まれるが、これも飼い主さんのもとで飼育されている猫で、センターは連絡先の仲介だけをする。入口のページ（…-1.html。本所・南支所への案内と掲載条件）は、この 2 ページへの案内なので別の掲載元にしない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページの「問合せ先：動物指導センター（熊谷市板井123、電話：048-536-2465）」の記載。"
+- slug: pref_saitama_center_minami-3
+  name: 埼玉県（動物指導センター 南支所 管内 新しい飼い主さがし掲示板）
+  municipality: 動物指導センター南支所
+  prefecture: 埼玉県
+  phone: 048-855-0484
+  address: "さいたま市桜区在家473"
+  url: https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html"
+  verified_address_url: "https://www.pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "埼玉県動物指導センター南支所管内（県南部・県東部）の「新しい飼い主さがし掲示板（飼い主さんからの直接譲渡）」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載動物は飼い主さんのもとで飼育されています。動物指導センターで動物を預かって掲載するものではありません。」とある（2026-11-29 に実ページを確認）。掲載の中には「保護猫の新しい飼い主さんをさがしています」という、個人が保護した猫の分も含まれるが、これも飼い主さんのもとで飼育されている猫で、センターは連絡先の仲介だけをする。入口のページ（…-1.html。本所・南支所への案内と掲載条件）は、この 2 ページへの案内なので別の掲載元にしない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページの「問合せ先：動物指導センター南支所（さいたま市桜区在家473、電話：048-855-0484）」の記載。"
+- slug: hokkaido_sorachi-5
+  name: 北海道 空知総合振興局（犬猫の飼い主さがしノート）
+  municipality: 北海道 空知総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0126-20-0045
+  address: "北海道岩見沢市8条西5丁目"
+  url: https://www.sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html"
+  verified_address_url: "https://www.sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "空知総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、譲りたい方が自宅で飼育している犬猫です（保健所にはいません）。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「空知総合振興局環境生活課（直通電話0126-20-0045）」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_ishikari-5
+  name: 北海道 石狩振興局（飼い主さがしノート）
+  municipality: 北海道 石狩振興局環境生活課
+  prefecture: 北海道
+  phone: 011-231-4111
+  address: "北海道札幌市中央区北3条西7丁目道庁別館"
+  url: https://www.ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html"
+  verified_address_url: "https://www.ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "石狩振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は譲りたい方が、現在自宅で飼養しています。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の総合案内（振興局の代表。担当課の直通ではない）の記載。"
+- slug: hokkaido_shiribeshi-4
+  name: 北海道 後志総合振興局（飼い主さがしノート）
+  municipality: 北海道 後志総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0136-23-1354
+  address: "北海道虻田郡倶知安町北1条東2丁目後志合同庁舎"
+  url: https://www.shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html"
+  verified_address_url: "https://www.shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "後志総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、現在、飼い主さんの元にいます。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの提出先「後志総合振興局 保健環境部 環境生活課 TEL：0136-23-1354」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_tokachi-3
+  name: 北海道 十勝総合振興局（飼い主さがしノート）
+  municipality: 北海道 十勝総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0155-26-9028
+  address: "北海道帯広市東3条南3丁目1番地"
+  url: https://www.tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html"
+  verified_address_url: "https://www.tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "十勝総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、現在、飼い主さんのもとにいます。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「連絡先：0155－26－9028」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_kushiro-3
+  name: 北海道 釧路総合振興局（飼い主さがしノート）
+  municipality: 北海道 釧路総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0154-43-9155
+  address: "北海道釧路市浦見2丁目2番54号"
+  url: https://www.kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html"
+  verified_address_url: "https://www.kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "釧路総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載中の犬猫は、飼い主さんの自宅で飼育されています。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページ末尾の問い合わせ先「TEL：0154-43-9155」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_oshima-4
+  name: 北海道 渡島総合振興局（飼い主さがしノート）
+  municipality: 北海道 渡島総合振興局環境生活課
+  prefecture: 北海道
+  phone: 0138-47-9439
+  address: "北海道函館市美原4丁目6番16号渡島合同庁舎内"
+  url: https://www.oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html"
+  verified_address_url: "https://www.oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "渡島総合振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「犬猫が飼い主さんの自宅で新しい飼い主を待っています」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「渡島総合振興局環境生活課（0138-47-9439）」の記載。所在地はページ末尾の庁舎の記載。"
+- slug: hokkaido_hiyama-3
+  name: 北海道 檜山振興局（犬猫の新しい飼い主さがしノート）
+  municipality: 北海道 檜山振興局保健環境部環境生活課
+  prefecture: 北海道
+  phone: 0139-52-6500
+  address: "北海道檜山郡江差町字陣屋町336-3"
+  url: https://www.hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html"
+  verified_address_url: "https://www.hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "檜山振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「事情があって飼育の継続が困難となった犬・猫を譲りたい方と、新たに飼い主となりたい方との情報交換を振興局が支援する仕組みです」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。ページの掲載に「野良猫が産んだ子猫です。保護していますが長くは飼えないため、新しい飼い主を探しています。」とある。保護した人の掲載も含むが、飼い主（保護した人）のもとにいる子で、自治体は収容していない。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の総合案内（振興局の代表。担当課の直通ではない）の記載。"
+- slug: hokkaido_rumoi-3
+  name: 北海道 留萌振興局（犬猫の飼い主さがしノート）
+  municipality: 北海道 留萌振興局環境生活課自然環境係
+  prefecture: 北海道
+  phone: 0164-42-8404
+  address: "北海道留萌市住之江町2丁目1-2"
+  url: https://www.rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html"
+  verified_address_url: "https://www.rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "留萌振興局の「飼い主さがしノート」（振興局が、譲りたい方と新しい飼い主になりたい方の情報交換を支援する仕組み）。保健所が収容した子を載せる別ページ（同じ振興局の既存の掲載元）とは別のページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載されている犬猫は、譲りたい方が現在自宅で飼養している犬猫です。」とある（2026-11-29 に実ページを確認）。リンクのみなので、2026-11-20 の道（自然環境課）の返事のうち「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない。文章や画像の転載・複製・再利用は不可（T630）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の総合案内（振興局の代表。担当課の直通ではない）の記載。"
+- slug: spec_toyohashi_aikuru-3
+  name: 豊橋市あいくる（飼い主募集掲示板・犬）
+  municipality: 豊橋市あいくる
+  prefecture: 愛知県
+  phone: null
+  address: null
+  url: https://toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=dog
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "豊橋市動物愛護センターの「飼い主探し案内板」（飼い主募集掲示板）の犬。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ず飼い続けられなくなった犬・猫の個人の譲渡活動を支援するため、依頼のあった情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。ページに出る連絡先は飼い主個人のもので、取り込まない。動物愛護センターの電話もこのページには無いので載せない。"
+- slug: spec_toyohashi_aikuru-4
+  name: 豊橋市あいくる（飼い主募集掲示板・猫）
+  municipality: 豊橋市あいくる
+  prefecture: 愛知県
+  phone: null
+  address: null
+  url: https://toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=cat
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "豊橋市動物愛護センターの「飼い主探し案内板」（飼い主募集掲示板）の猫。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「やむを得ず飼い続けられなくなった犬・猫の個人の譲渡活動を支援するため、依頼のあった情報を掲載しています。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。ページに出る連絡先は飼い主個人のもので、取り込まない。動物愛護センターの電話もこのページには無いので載せない。"
+- slug: city_yamagata-4
+  name: 山形市動物愛護センター（市民が新しい飼い主を探している犬猫）
+  municipality: 山形市動物愛護センター（わんにゃんポート）
+  prefecture: 山形県
+  phone: 023-681-1210
+  address: null
+  url: https://www.city.yamagata-yamagata.lg.jp/kurashi/pet/1006550/1005144.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.yamagata-yamagata.lg.jp/kurashi/pet/1006550/1005144.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "山形市動物愛護センターの「新しい飼い主探し掲示板【電子版】」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「新しい飼い主探し掲示板に掲載されている動物については、当センターで収容はしていないため、直接飼い主の方とやりとりをすることとなります」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページ末尾の「電話番号： 023-681-1210」（山形市動物愛護センター）の記載。"
+- slug: city_sendai-4
+  name: 仙台市アニパル（わんにゃん命のリレーノート）
+  municipality: 仙台市アニパル
+  prefecture: 宮城県
+  phone: 022-258-1626
+  address: "仙台市宮城野区扇町6-3-3"
+  url: https://www.city.sendai.jp/kurashi/shizen/petto/hogodobutsu/note/
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/wannyannote.html"
+  verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/wannyannote.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "仙台市動物管理センターの「わんにゃん命のリレーノート（新しい飼い主さがし）」。譲りたい方の飼育中の動物の掲示板。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「掲載している動物は、譲りたい方が自宅で飼育中の動物です。」とある（2026-11-29 に実ページを確認）。ページには迷子で保護した動物を譲りたい方の分も含まれると書いてあるが、これも掲載者の自宅にいる動物。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地は、入口の次のページ（…/hogodobutsu/wannyannote.html「「わんにゃん命のリレーノート」をご利用ください」）の動物管理センターの記載。"
+- slug: city_otaru-2
+  name: 小樽市保健所（小樽飼い主探しサポート）
+  municipality: 小樽市保健所
+  prefecture: 北海道
+  phone: 0134-22-3118
+  address: null
+  url: https://www.city.otaru.lg.jp/docs/2020101100124
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.otaru.lg.jp/docs/2020101100124"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "小樽市が、ボランティア運営の外部サイト「小樽飼い主探しサポート」での飼い主探しを案内するページ。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「サイトで飼い主を募集している動物は保健所に収容されているわけではなく、飼い主さんの元で新しい飼い主を探している動物です。」とある（2026-11-29 に実ページを確認）。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話はページの「保健所 生活衛生課 TEL ：0134-22-3118」の記載。"
+- slug: city_sapporo-5
+  name: 札幌市（飼い主さがしノート）
+  municipality: 札幌市
+  prefecture: 北海道
+  phone: 011-736-6134
+  address: "〒060-0022 札幌市中央区北22条西15丁目3-6"
+  url: https://www.city.sapporo.jp/s049/34246.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.sapporo.jp/s049/34246.html"
+  verified_address_url: "https://www.city.sapporo.jp/s049/34246.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  enabled: true
+  photo: "no"
+  note: "札幌市動物愛護管理センター（あいまる さっぽろ）の「飼い主さがしノート（市民による新しい飼い主さがし）」の概要（犬・猫・その他の各一覧への案内）。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「このノートで紹介されている動物たちは、「あいまる さっぽろ」ではなく、現在のご家庭で暮らしています。」とある（2026-11-29 に実ページを確認）。ページは迷子の動物を保護した方も利用できると書いてあるが、これも現在の家庭にいる動物。discover の入口（inuneko/note/note.html）は 301 でこのページへ移る。保護された子とは混ぜず、写真も文字も載せない。2026-11-17 の「載せない」の決定は方針 41 が置き換えた。電話・所在地はページ末尾の札幌市動物愛護管理センターの記載。"
 - slug: city_koshigaya_kojin
   name: 越谷市（個人保護犬猫）
   municipality: 越谷市
@@ -3195,6 +3537,57 @@ sources:
     pdf: false
     list_link_pattern: a[href*='/doubutuaigo/kiji']
     pdf_link_pattern: null
+- slug: city_kumamoto-3
+  name: 熊本市（飼い主が探している犬）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/doubutuaigo/list03635.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.kumamoto.jp/doubutuaigo/list03635.html"
+  verified_address_url: "https://www.city.kumamoto.jp/doubutuaigo/list03635.html"
+  kind: lost
+  species: dog
+  mode: recipe
+  recipe: recipes/city_kumamoto-3.yaml
+  enabled: true
+  photo: pending
+  note: '掲載漏れの棚卸しで追加（2026-11-29 W006）。熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」の不明犬のページ（2026-11-29 は 0 頭）。保護中の迷子（city_kumamoto-1・-2 は list03612・list03615）とは別のページ。親の list03634 は 3 ページの合算なので足さない。保護中の迷子と同じ CMS で、一覧の記事（kijiNNNNNNNN）を辿る。記事の「不明情報」の表が 1 頭分で、1 つの記事に 2 頭いる日もある。熊本市から写真の可の返事がまだ無く、規約でも可と言えないので、確認が取れるまで写真を出さない（photo は pending）。電話と所在地は 3 ページのフッターに書いてあるもの。'
+- slug: city_kumamoto-4
+  name: 熊本市（飼い主が探している猫）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/doubutuaigo/list03636.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.kumamoto.jp/doubutuaigo/list03636.html"
+  verified_address_url: "https://www.city.kumamoto.jp/doubutuaigo/list03636.html"
+  kind: lost
+  species: cat
+  mode: recipe
+  recipe: recipes/city_kumamoto-4.yaml
+  enabled: true
+  photo: pending
+  note: '掲載漏れの棚卸しで追加（2026-11-29 W006）。熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」の不明猫のページ（2026-11-29 は 4 記事・5 頭）。保護中の迷子（city_kumamoto-1・-2 は list03612・list03615）とは別のページ。親の list03634 は 3 ページの合算なので足さない。保護中の迷子と同じ CMS で、一覧の記事（kijiNNNNNNNN）を辿る。記事の「不明情報」の表が 1 頭分で、1 つの記事に 2 頭いる日もある。熊本市から写真の可の返事がまだ無く、規約でも可と言えないので、確認が取れるまで写真を出さない（photo は pending）。電話と所在地は 3 ページのフッターに書いてあるもの。'
+- slug: city_kumamoto-5
+  name: 熊本市（飼い主が探しているその他の動物）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/doubutuaigo/list03637.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.kumamoto.jp/doubutuaigo/list03637.html"
+  verified_address_url: "https://www.city.kumamoto.jp/doubutuaigo/list03637.html"
+  kind: lost
+  species: mixed
+  mode: recipe
+  recipe: recipes/city_kumamoto-5.yaml
+  enabled: true
+  photo: pending
+  note: '掲載漏れの棚卸しで追加（2026-11-29 W006）。熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」の不明動物（犬・猫以外）のページ（2026-11-29 は 0 頭）。保護中の迷子（city_kumamoto-1・-2 は list03612・list03615）とは別のページ。親の list03634 は 3 ページの合算なので足さない。保護中の迷子と同じ CMS で、一覧の記事（kijiNNNNNNNN）を辿る。記事の「不明情報」の表が 1 頭分で、1 つの記事に 2 頭いる日もある。熊本市から写真の可の返事がまだ無く、規約でも可と言えないので、確認が取れるまで写真を出さない（photo は pending）。電話と所在地は 3 ページのフッターに書いてあるもの。'
 - slug: kumamoto_doubutuaigo-1
   name: 熊本県動物愛護センター（センター譲渡犬）
   municipality: 熊本県動物愛護センター
