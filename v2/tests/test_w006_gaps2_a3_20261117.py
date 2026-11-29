@@ -122,8 +122,8 @@ MCH = "city_machida-5"
 
 def test_machida_registry():
     s = SOURCES[MCH]
-    # 2026-11-18 朝に syuyou.html が HTTP 404（市のナビからもリンクが消えた）。初日から毎晩 failed にしないため、戻るまで止める（#130 reviewer F-01）
-    assert s.mode == "recipe" and not s.enabled and s.kind == "sheltered" and s.prefecture == "東京都" and s.species == "mixed"
+    # 2026-11-18 朝に syuyou.html が HTTP 404（市のナビからもリンクが消えた）で止めていたが、2026-11-29 にページが戻ったので有効に戻した（T656）
+    assert s.mode == "recipe" and s.enabled and s.kind == "sheltered" and s.prefecture == "東京都" and s.species == "mixed"
     registry = yaml.safe_load((ROOT / "registry" / "sources.yaml").read_text(encoding="utf-8"))
     entry = next(e for e in registry["sources"] if e["slug"] == MCH)
     assert "404" in entry["note"]
