@@ -58,7 +58,12 @@ HOKEN_EMPTY = [k for k in HOKEN if k not in ("satte", "kumagaya", "honjo")]
 
 # --- 台帳 -------------------------------------------------------------------------------------------------------
 def test_registry_has_26_saitama_pages_with_unique_slugs_and_urls():
-    srcs = [s for s in load_sources(ROOT / "registry" / "sources.yaml") if s.slug.startswith("pref_saitama") and s.mode == "recipe"]   # 2026-11-29: 飼い主の手放しの掲示板 2 件（-3）はリンクのみで別（test_registry_w006_owner_boards_1129）
+    # 2026-11-29: pref_saitama* は 28 件。飼い主の手放しの掲示板 2 件（-3）だけがリンクのみで、残り 26 件が recipe
+    # （test_registry_w006_owner_boards_1129）。誤って link_only になったページがあればここで気づく
+    allp = [s for s in load_sources(ROOT / "registry" / "sources.yaml") if s.slug.startswith("pref_saitama")]
+    assert len(allp) == 28
+    assert sorted(s.slug for s in allp if s.mode == "link_only") == ["pref_saitama_center_honsho-3", "pref_saitama_center_minami-3"]
+    srcs = [s for s in allp if s.mode == "recipe"]
     assert len(srcs) == 26
     assert len({s.slug for s in srcs}) == 26 and len({s.url for s in srcs}) == 26
     assert all(s.mode == "recipe" and s.enabled and s.phone and s.prefecture == "埼玉県" for s in srcs)
