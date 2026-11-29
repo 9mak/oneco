@@ -2843,6 +2843,42 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: tokyo_jouto-1
+  name: 東京都動物愛護相談センター（譲渡動物情報・犬）
+  municipality: 東京都
+  prefecture: 東京都
+  phone: 03-3302-3507
+  address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
+  contact_scope: operator
+  url: https://shuyojoho.metro.tokyo.lg.jp/generals
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/generals"
+  verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/generals"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/tokyo_jouto-1.yaml
+  photo: pending
+  enabled: true
+  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（犬のタブ）。里親募集の掲載元が 1 つも無かった東京都に足した（2026-11-29 POLICY.md 方針 13。収容動物情報の shuyojoho_tokyo-1・2 と同じサイトでパスが違い、管理番号の系列も別）。2026-11-29 の犬は 0 頭（「現在、犬の譲渡動物情報はありません。」。2026-10 より前の版は「現在、譲渡動物情報はありません。」）。この文は Wayback の犬タブ 9 版のうち 0 頭の 8 版にだけ出て、犬のいた 2024-04-21 の版には出ない。八王子市・町田市のページは収容した動物を都の多摩支所へ移すと案内するだけで、市の一覧は無い。個体ページの問い合わせ先の見出し（本所・多摩支所）は location に出す。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）"
+- slug: tokyo_jouto-2
+  name: 東京都動物愛護相談センター（譲渡動物情報・猫・その他）
+  municipality: 東京都
+  prefecture: 東京都
+  phone: 03-3302-3507
+  address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
+  contact_scope: operator
+  url: https://shuyojoho.metro.tokyo.lg.jp/generals/cat
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/generals/cat"
+  verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/generals/cat"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/tokyo_jouto-2.yaml
+  photo: pending
+  enabled: true
+  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（猫・その他のタブ）。作りは犬のタブ（tokyo_jouto-1）と同じ。2026-11-29 は猫 8 頭（本所 2・多摩支所 6）。「猫・その他」なので個体ページの動物名で種別を決め、犬猫以外は「その他」で載せる（shuyojoho_tokyo-2 と同じ）。0 頭の日の書き方は未確認（Wayback の猫タブ 9 版はどれも猫のいる日）で empty_text は書かない。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）"
 - slug: city_utsunomiya
   name: 宇都宮市（迷子犬・負傷猫）
   municipality: 宇都宮市

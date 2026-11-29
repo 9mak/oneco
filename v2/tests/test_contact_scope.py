@@ -31,6 +31,8 @@ OPERATOR_SLUGS = sorted([
     "kochi_apc-2", "pref_tottori-2", "pref_tottori-3",
     # 掲載漏れの棚卸し 3 回目（2026-11-18 W006 T640）: 高知県アニマルステーション（市民の掲示板）の迷子 4 区分
     "kochi_apc-3", "kochi_apc-4", "kochi_apc-5", "kochi_apc-6",
+    # 掲載漏れの棚卸し 4 回目（2026-11-29 W006 T640）: 東京都の譲渡動物情報。個体ごとの管理支所（本所・多摩支所）の問い合わせ先が違うので、台帳の電話・所在地は運営（センター）の窓口
+    "tokyo_jouto-1", "tokyo_jouto-2",
 ])
 
 
