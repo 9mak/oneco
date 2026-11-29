@@ -58,7 +58,7 @@ HOKEN_EMPTY = [k for k in HOKEN if k not in ("satte", "kumagaya", "honjo")]
 
 # --- 台帳 -------------------------------------------------------------------------------------------------------
 def test_registry_has_26_saitama_pages_with_unique_slugs_and_urls():
-    srcs = [s for s in load_sources(ROOT / "registry" / "sources.yaml") if s.slug.startswith("pref_saitama")]
+    srcs = [s for s in load_sources(ROOT / "registry" / "sources.yaml") if s.slug.startswith("pref_saitama") and s.mode == "recipe"]   # 2026-11-29: 飼い主の手放しの掲示板 2 件（-3）はリンクのみで別（test_registry_w006_owner_boards_1129）
     assert len(srcs) == 26
     assert len({s.slug for s in srcs}) == 26 and len({s.url for s in srcs}) == 26
     assert all(s.mode == "recipe" and s.enabled and s.phone and s.prefecture == "埼玉県" for s in srcs)
