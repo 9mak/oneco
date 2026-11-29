@@ -145,12 +145,21 @@ def test_no_private_contact_in_the_output() -> None:
     res = _collect("tokyo_jouto-2", _cat_pages()).result
     assert res is not None
     for a in res.animals:
-        assert "@" not in (a["note"] or "") and "03-3302" not in (a["note"] or "")
+        assert "@" not in (
+            a["note"] or ""
+        )  # 子ごとの問い合わせ先（施設の電話）は note に出る。メールは出ない
 
 
 def test_discover_known_mentions_the_new_slugs() -> None:
     known = yaml.safe_load((ROOT / "registry" / "discover_known.yaml").read_text(encoding="utf-8"))
     for dom in ("hokeniryo.metro.tokyo.lg.jp", "shuyojoho.metro.tokyo.lg.jp"):
-        assert {"tokyo_jouto-1", "tokyo_jouto-2"} <= set(known["domains"][dom]["slugs"]), (
-            dom
-        )
+        assert {"tokyo_jouto-1", "tokyo_jouto-2"} <= set(known["domains"][dom]["slugs"]), dom
+
+
+def test_note_keeps_each_cats_own_contact_of_the_branch() -> None:
+    # 台帳の電話は本所。多摩支所の子は、子のページの問い合わせ先の枠（管理支所と電話）を note に残す
+    res = _collect("tokyo_jouto-2", _cat_pages()).result
+    assert res is not None
+    by = {a["management_no"]: a for a in res.animals}
+    assert "多摩支所" in by["26N6"]["note"] and "042-581-7435" in by["26N6"]["note"]
+    assert "本所" in by["26ネ24"]["note"] and "03-3302-3507" in by["26ネ24"]["note"]

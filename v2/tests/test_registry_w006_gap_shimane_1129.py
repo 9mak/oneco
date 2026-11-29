@@ -271,3 +271,17 @@ def test_masuda_shelter_tables_on_the_same_page_are_not_read_as_adoption() -> No
     )
     c = _collect("pref_shimane-7", html.replace("</main>", shelter + "</main>", 1))
     assert c.status == "empty", c.error
+
+
+def test_unnan_row_written_with_th_only_is_not_read_as_zero() -> None:
+    # 出雲の一覧表は動物の行が th だけで書かれている。雲南が同じ書き方に変わった日、動物の行が td でなくても 0 頭と確定しない
+    html = _fx("pref_shimane-4_zero_20261129")
+    row = "<tr><th>雲犬26-001</th><th>雑種</th><th></th><th>オス</th><th>3歳</th><th>中</th><th>元気</th></tr>"
+    assert "</tbody>" in html
+    c = _collect("pref_shimane-4", html.replace("</tbody>", row + "</tbody>", 1))
+    assert c.status != "empty"
+
+
+def test_unnan_zero_day_and_dog_day_still_hold() -> None:
+    assert _collect("pref_shimane-4", _fx("pref_shimane-4_zero_20261129")).status == "empty"
+    assert _collect("pref_shimane-4", _fx("pref_shimane-4_wb20250207")).status == "ok"

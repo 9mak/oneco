@@ -18,5 +18,5 @@ fields:
   color: {label: "毛色"}
   size: {label: "体重"}
   age: {label: "推定年齢"}
-  note: {label: "その他"}
+  note: {join: [{label: "その他"}, {selector: "div.contact_box h3"}, {selector: "div.contact_box p.tel"}], sep: " "}   # 末尾に子ごとの問い合わせ先（本所・多摩支所と電話）。台帳の電話は本所
 empty_text: ["現在、犬の譲渡動物情報はありません", "現在、譲渡動物情報はありません"]

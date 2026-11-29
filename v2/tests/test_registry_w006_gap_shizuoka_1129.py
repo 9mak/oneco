@@ -89,3 +89,19 @@ def test_no_animals_is_not_decided_as_zero() -> None:
     html = _html().replace('li class="imglink"', 'li class="imglinkx"')
     c = _collect(html)
     assert c.status not in {"empty", "ok"}
+
+
+def test_a_cat_in_the_training_section_is_not_listed_for_adoption() -> None:
+    # 「現在トレーニング中の犬猫」の節の子は、まだ譲渡候補ではない。見出しの「犬猫」で猫・犬の里親募集に入れない
+    html = _html()
+    marker = "現在、トレーニング中の動物はいません。"
+    assert marker in html
+    train = (
+        '<ul class="objectlink"><li class="imglink"><a href="https://www.youtube.com/watch?v=t" target="_blank">'
+        '<img alt="トラ（外部リンク・新しいウィンドウで開きます）" src="../../../../_res/projects/default_project/_page_/001/081/733/tora.jpg"></a></li>'
+        '<li><a href="https://www.youtube.com/watch?v=t">トラちゃん（動画）</a></li></ul>'
+    )
+    res = _collect(html.replace(marker, marker + train, 1)).result
+    assert res is not None
+    assert [a["name"] for a in res.animals] == ["すみれ", "あずき", "なぎ", "きなこ", "しずく"]
+    assert not any(a["species"] is None for a in res.animals)
