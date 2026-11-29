@@ -1644,13 +1644,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
   verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
-  note: 2026-11-25 仙台市動物管理センターから、写真の表示は可（CC BY に沿って表示する条件つき）と返事（T655）。写真を出す。
+  note: 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。
   kind: adoption
   species: dog
   mode: recipe
   recipe: recipes/city_sendai-1.yaml
   enabled: true
-  photo: ok
+  photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
@@ -1667,13 +1667,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
   verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
-  note: 2026-11-25 仙台市動物管理センターから、写真の表示は可（CC BY に沿って表示する条件つき）と返事（T655）。写真を出す。
+  note: 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。
   kind: adoption
   species: cat
   mode: recipe
   recipe: recipes/city_sendai-2.yaml
   enabled: true
-  photo: ok
+  photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
@@ -1695,14 +1695,14 @@ sources:
   mode: recipe
   recipe: recipes/city_sendai-3.yaml
   enabled: true
-  photo: ok
+  photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
-  note: 'T656 直し 2 回目（2026-11-21）。K26097 だけ掲載元が性別と毛色の欄を書き違えていた（性別「白茶」・毛色「避妊雌」）ので、性別の語が入っている欄を性別、入っていない欄を毛色にした。掲載元への連絡は判断待ち。 2026-11-25 仙台市動物管理センターから、写真の表示は可（CC BY に沿って表示する条件つき）と返事（T655）。写真を出す。'
+  note: 'T656 直し 2 回目（2026-11-21）。K26097 だけ掲載元が性別と毛色の欄を書き違えていた（性別「白茶」・毛色「避妊雌」）ので、性別の語が入っている欄を性別、入っていない欄を毛色にした。掲載元への連絡は判断待ち。 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。'
 - slug: city_miyazaki-1
   name: 宮崎市（保護犬・猫）
   municipality: 宮崎市
@@ -7153,7 +7153,7 @@ sources:
   recipe: recipes/pref_akita-2.yaml
   photo: ok
   enabled: true
-  note: "ワンニャピアあきた（spec_wannyapia_akita-1）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」（点検・整備のため一時停止。再開日の記載なし）になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡犬を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。spec_wannyapia_akita-1・2 は再開を検知できるようそのまま残す。実ページ（2026-11-27 更新日 11/25）は 1 頭（個体No.18）。1 頭 = 1 つの表（caption に個体No.・th に名前・年齢・性別・毛色・体重・備考）。電話は同ページの問い合わせ欄、所在地は同ページから案内される「秋田県動物愛護センターについて」（pages/archive/41009）で確認。写真の扱いは県に確かめていないので photo: pending。0 頭の日の書き方は未確認で、保存も Wayback も無いので empty_text は書かない（0 個の日は読めなかった扱いで通知）。募集を終えた子の表示は 2026-11-27 時点のページに無い（出たら方針 21・22 で足す） 2026-11-26 秋田県動物愛護センターから、ワンニャピアあきたの写真の表示は可と返事があり、当面はこの代わりのページを使うよう案内があった（T630）。写真を出す。"
+  note: "2026-11-26 秋田県動物愛護センターから、写真の表示は可と返事があった。同じ返事で、当面の情報紹介はこの代わりのページを参照して行うようにと、このページの指定があった（T630）。写真を出す。 ワンニャピアあきた（spec_wannyapia_akita-1）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」（点検・整備のため一時停止。再開日の記載なし）になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡犬を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。spec_wannyapia_akita-1・2 は再開を検知できるようそのまま残す。実ページ（2026-11-27 更新日 11/25）は 1 頭（個体No.18）。1 頭 = 1 つの表（caption に個体No.・th に名前・年齢・性別・毛色・体重・備考）。電話は同ページの問い合わせ欄、所在地は同ページから案内される「秋田県動物愛護センターについて」（pages/archive/41009）で確認。0 頭の日の書き方は未確認で、保存も Wayback も無いので empty_text は書かない（0 個の日は読めなかった扱いで通知）。募集を終えた子の表示は 2026-11-27 時点のページに無い（出たら方針 21・22 で足す）"
 - slug: pref_akita-3
   name: 秋田県動物愛護センター（譲渡猫）
   municipality: 秋田県動物愛護センター
@@ -7170,7 +7170,7 @@ sources:
   recipe: recipes/pref_akita-3.yaml
   photo: ok
   enabled: true
-  note: "ワンニャピアあきた（spec_wannyapia_akita-2）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡猫を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。作りは譲渡犬（pref_akita-2）と同じ。実ページ（2026-11-27 更新日 11/25）は 12 頭。写真は photo: pending。0 頭の日の書き方は未確認で empty_text は書かない 2026-11-26 秋田県動物愛護センターから、ワンニャピアあきたの写真の表示は可と返事があり、当面はこの代わりのページを使うよう案内があった（T630）。写真を出す。"
+  note: "2026-11-26 秋田県動物愛護センターから、写真の表示は可と返事があった。同じ返事で、当面の情報紹介はこの代わりのページを参照して行うようにと、このページの指定があった（T630）。写真を出す。 ワンニャピアあきた（spec_wannyapia_akita-2）が 2026-11-26 から全ページ「サイト公開停止のお知らせ」になったので、その代わりに県のサイト（美の国あきたネット）の「譲渡猫を探す」を足した（2026-11-27 おまえさんの決定。2026-11-27 W006）。ワンニャピアあきたが再開したら、同じ子が二重に載らないよう、この掲載元（pref_akita-2・3）を enabled: false にする。作りは譲渡犬（pref_akita-2）と同じ。実ページ（2026-11-27 更新日 11/25）は 12 頭。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: city_yamagata-1
   name: 山形市動物愛護センター（保護・収容の犬猫）
   municipality: 山形市動物愛護センター（わんにゃんポート）

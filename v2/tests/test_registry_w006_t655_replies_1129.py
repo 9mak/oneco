@@ -1,9 +1,12 @@
 """W006 T630・T655（写真の表示のお伺いへの返事 2026-11-25〜27）を台帳に入れる。
 
 可（写真を出す）:
-  仙台市 3 ページ（11/25。CC BY に沿って表示する条件つき）・静岡県（11/25）・福島県 11 ページ（11/25。リンクも手続きなし）・
-  岡山県（11/26）・鹿児島市 2 ページ（11/26）・
-  秋田県動物愛護センター（11/26。ワンニャピアあきたの 2 ページと、その代わりの県のサイトの 2 ページ）。
+  静岡県（11/25）・福島県 11 ページ（11/25。リンクも手続きなし）・岡山県（11/26）・鹿児島市 2 ページ（11/26）・
+  秋田県動物愛護センター（11/26。ワンニャピアあきたの 2 ページと、センターが当面の情報紹介に使うよう指定した県のサイトの
+  代わりの 2 ページ）。
+条件つきの可で、条件を満たすまで写真を出さない（pending のまま）:
+  仙台市 3 ページ（11/25。CC BY に基づいて掲載する条件。今のサイトの子のページには CC BY のライセンスの表示〔名称と URI〕が
+  無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで出さない）。
 写真だけ不可（写真を外し、文字とリンクは残す。POLICY.md 方針 10）:
   鳥取市 3 掲載元（11/25）・さいたま市 4 ページ（11/25）・岐阜県（11/26）・東大阪市 3 ページ（11/27）。
 リンクのみ（写真も文字も載せない。レシピは許諾が変わったときのために残す）:
@@ -27,10 +30,9 @@ SOURCES = {s.slug: s for s in load_sources(REGISTRY)}
 RAW = yaml.safe_load(REGISTRY.read_text(encoding="utf-8"))["sources"]
 NOTES = {d["slug"]: d.get("note") or "" for d in RAW}
 
+SENDAI = ["city_sendai-1", "city_sendai-2", "city_sendai-3"]
+
 OK = {
-    "city_sendai-1": "2026-11-25",
-    "city_sendai-2": "2026-11-25",
-    "city_sendai-3": "2026-11-25",
     "pref_shizuoka": "2026-11-25",
     **{f"pref_fukushima-{i}": "2026-11-25" for i in range(1, 12)},
     "pref_okayama": "2026-11-26",
@@ -87,7 +89,7 @@ ALREADY_LINK_ONLY = {
     "city_kurume-2": "2026-11-26",
 }
 
-TOUCHED = set(OK) | set(PHOTO_NO) | set(LINK_ONLY) | set(ALREADY_LINK_ONLY)
+TOUCHED = set(OK) | set(PHOTO_NO) | set(LINK_ONLY) | set(ALREADY_LINK_ONLY) | set(SENDAI)
 
 
 class _NoFetch:
@@ -138,3 +140,22 @@ def test_iwate_hub_and_other_akita_pref_page_are_untouched() -> None:
     # 岩手県のハブ（もとからリンクのみ）と、返事の範囲に入らない秋田県の収容犬情報は変えない
     assert SOURCES["pref_iwate"].mode == "link_only"
     assert SOURCES["pref_akita-1"].photo == "pending"
+
+
+@pytest.mark.parametrize("slug", SENDAI)
+def test_sendai_stays_pending_until_the_cc_by_condition_is_met(slug: str) -> None:
+    # 条件つきの可（CC BY に基づいて掲載）。今の子のページは「掲載元」の名前とリンクだけで、ライセンスの表示が無い
+    s = SOURCES[slug]
+    assert (s.mode, s.enabled, s.photo) == ("recipe", True, "pending")
+    note = NOTES[slug]
+    assert "2026-11-25" in note and "CC BY" in note and "pending" in note
+
+
+@pytest.mark.parametrize("slug", ["pref_akita-2", "pref_akita-3"])
+def test_akita_pref_note_starts_with_the_center_reply(slug: str) -> None:
+    # 根拠（センターの可と、このページを当面の情報紹介に使うようにという指定）を note の頭に 1 つにまとめ、
+    # 足したときの「photo: pending」の文は残さない
+    note = NOTES[slug]
+    assert note.startswith("2026-11-26 秋田県動物愛護センターから")
+    assert "代わりのページ" in note and "指定" in note
+    assert "photo: pending" not in note
