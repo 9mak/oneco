@@ -4,7 +4,6 @@ from dataclasses import replace
 from pathlib import Path
 
 from bs4 import BeautifulSoup
-
 from collector.extract import empty_hits
 from collector.fetch import FakeFetcher
 from collector.recipe import Doc, Recipe
