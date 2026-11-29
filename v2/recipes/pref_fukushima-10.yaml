@@ -1,19 +1,22 @@
 # 福島県動物愛護センター会津支所の譲渡猫情報（joto-cat-aizu.html）。会津支所の譲渡犬（pref_fukushima-8）と同じテンプレート。
 # 2026-11-17 は 0 頭: h2「現在飼い主さんを募集している猫」の下に「〇現在、譲渡猫情報はありません。」と、セルが空の雛形の表（thead なし）が残る。
-# 猫が載った日の読み方は未確認（Wayback に版があれば tests/test_w006_gaps_fukushima_20261117.py で確かめる）。犬（-8）と同じ表の作りと推測して書いている。
+# 2026-11-29 は 4 頭（「〇現在、譲渡猫の情報が4件あります。」）: 1 頭 1 表で、thead は無く（1 行目の 2 つ目のセルに管理番号とニックネームが p 2 つ）、表ごとに別の div.detail_free に入る
+# （見出しの h2 とも別の div）。以前の rows は thead のある表だけを読み、0 頭の根拠は h2 の後ろの兄弟だけを見たので、この日が 0 頭になっていた（T656。POLICY.md 方針 52）。
+# 会津支所の譲渡犬（-8）・相双支所（-9・-11）も同じ穴があったので同じ形にした。
 # 0 頭は文言でなく「表の中に写真が無い」ことで決める。子のいる日に行の読み方が崩れても写真は残るので 0 頭にならず「読めなかった」になる。
-rows: "div#main_body table:has(> thead)"  # soupsieve 4 の strict で :has() の中に子孫セレクタを書けない（#129 CI）
+rows: "div#main_body table"   # thead の有無・表が見出しと同じ div にあるかに縛らない（2026-11-29 の会津支所の猫は thead なしで、表ごとに別の div）。雛形・子のいない表は row_filter と「動物とみなす条件」で落ちる
 row_filter:
   text_has_any: ["管理番号"]
 image: "img@src"
 fields:
-  management_no: {selector: "thead th:nth-of-type(2) p:nth-of-type(1)"}
-  name: {selector: "thead th:nth-of-type(2) p:nth-of-type(2)"}
+  management_no: {selector: "tr:first-child > :nth-child(2) p:nth-of-type(1)"}
+  name: {selector: "tr:first-child > :nth-child(2) p:nth-of-type(2)"}
   breed: {label: "種類"}
+  color: {label: "毛色"}   # 今のページは「毛色／毛の長さ」の行
   sex: {label: "性別"}
   age: {label: "推定年月"}
   note: {label: "性格"}
 empty_absent:
   page: "div#main_body h2:-soup-contains('現在飼い主さんを募集している猫')"
   # 表の形に縛らない（#129 reviewer F-01・F-03。pref_fukushima-8 と同じ）。子の写真は募集の見出しより後ろで、リンクの外にある。
-  none: "div#main_body h2:-soup-contains('現在飼い主さんを募集している猫') ~ * img:not(a img)"
+  none: "div#main_body table img:not(a img), div#main_body h2:-soup-contains('現在飼い主さんを募集している猫') ~ * img:not(a img)"
