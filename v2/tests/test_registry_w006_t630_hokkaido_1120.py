@@ -48,7 +48,7 @@ class _NoFetch:
 
 
 def test_every_pref_page_is_in_scope():
-    assert len(PREF) == 42
+    assert len(PREF) == 50   # 42 + 2026-11-29 の飼い主さがしノート 8 件（test_registry_w006_owner_boards_1129。どれも同じ返事の範囲でリンクのみ）
     # hokkaido_ で始まる掲載元は全部が道のサイトで、道のサイトの掲載元は全部が hokkaido_
     assert PREF == sorted(k for k in SOURCES if k.startswith("hokkaido_"))
 
