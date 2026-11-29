@@ -49,6 +49,57 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: pref_mie-1
+  name: 三重県動物愛護推進センター あすまいる（譲渡対象の犬）
+  municipality: 三重県動物愛護推進センター
+  prefecture: 三重県
+  phone: 059-253-1238
+  address: 〒514-1254 津市森町2438-2
+  url: http://www.pref.mie.lg.jp/ASMILE/70463044506_00001.htm
+  verified_at: '2026-11-29'
+  verified_phone_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00001.htm"
+  verified_address_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00001.htm"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/pref_mie-1.yaml
+  photo: pending
+  enabled: true
+  note: "三重県の動物愛護推進センター（あすまいる）の「犬の譲渡」（譲渡対象犬）。里親募集の掲載元が 1 つも無かった三重県に足した（2026-11-29 POLICY.md 方針 13）。環境省リンク集の三重県のページ（三重県動物愛護管理センター mie-dakc の迷い犬情報。台帳は mie_dakc）の「犬の譲渡」「猫の譲渡」は、2017-05 から譲渡事業をあすまいるが実施すると案内するだけで、実際の一覧は県のサイト内のこのページ。四日市市（city_yokkaichi_pdf）のページは保護動物の公示で、譲渡の一覧は無い。2026-11-29 は 8 頭（1 頭は「※ただいま譲渡に向け調整中です。」で、決まっていないので載せる）。色の欄が無い子は色を出さない。0 頭の日の書き方は未確認で empty_text は書かない。電話・所在地は同ページの「本ページに関する問い合わせ先」。県のサイトに「各ページの記載記事、写真の無断転載を禁じます」とあり、写真は自治体から可の返事も無いので photo: pending（方針 1）"
+- slug: pref_mie-2
+  name: 三重県動物愛護推進センター あすまいる（譲渡対象の猫）
+  municipality: 三重県動物愛護推進センター
+  prefecture: 三重県
+  phone: 059-253-1238
+  address: 〒514-1254 津市森町2438-2
+  url: http://www.pref.mie.lg.jp/ASMILE/70463044506_00002.htm
+  verified_at: '2026-11-29'
+  verified_phone_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00002.htm"
+  verified_address_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00002.htm"
+  kind: adoption
+  species: cat
+  mode: recipe
+  recipe: recipes/pref_mie-2.yaml
+  photo: pending
+  enabled: true
+  note: "三重県の動物愛護推進センター（あすまいる）の「猫の譲渡」（譲渡対象猫）。作りは犬（pref_mie-1）と同じ。2026-11-29 は 15 件のうち 8 件が「※新しい飼い主さんが見つかりました」で、残る 7 件（募集中 3・トライアル中 3・譲渡に向け調整中 1）を載せる（決まった子は方針 21 で載せない）。0 頭の日の書き方は未確認で empty_text は書かない。写真は県のサイトの「写真の無断転載を禁じます」の注記があり、自治体から可の返事も無いので photo: pending（方針 1）"
+- slug: pref_mie-3
+  name: 三重県動物愛護推進センター あすまいる（保健所にいる譲渡対象の犬・猫）
+  municipality: 三重県動物愛護推進センター
+  prefecture: 三重県
+  phone: 059-253-1238
+  address: 〒514-1254 津市森町2438-2
+  url: http://www.pref.mie.lg.jp/douaigo/HP/m0306100035.htm
+  verified_at: '2026-11-29'
+  verified_phone_url: "http://www.pref.mie.lg.jp/douaigo/HP/m0306100035.htm"
+  verified_address_url: "http://www.pref.mie.lg.jp/douaigo/HP/m0306100035.htm"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_mie-3.yaml
+  photo: pending
+  enabled: true
+  note: "あすまいるの「保健所にいる譲渡対象犬・猫の情報」（保健所で飼養管理中で、あすまいるにはいない譲渡対象の犬・猫。犬・猫のページ pref_mie-1・2 の上に「保健所にいる譲渡対象犬・猫の情報はこちら」のリンクがある）。2026-11-29 は 0 頭（「現在、掲載可能な情報はありません。」）。この文は 2026-07 の版（「ただいま、掲載可能な情報はありません。」）にも出て、動物のいた 2024-05・2025-01 の版には出ない（共通の「掲載可能な情報はありません」で判定）。動物のいた日は犬猫の別を書かず（名前も無い）、種別なしで載る。決まった子は「※県内のボランティア団体へ譲渡しました」と書かれる（載せない）。写真は pref_mie-1 と同じく photo: pending（方針 1）"
 - slug: kyoto_ani_love-1
   name: 京都市ペットラブ（迷子犬）
   municipality: 京都市ペットラブ

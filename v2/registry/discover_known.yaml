@@ -27,6 +27,7 @@ domains:
   # --- 台帳にあってリンク集に無いドメイン（2026-10-05 時点 9 件。専用サイトで、リンク集は自治体のページを指している）
   pref.nara.lg.jp: {status: covered, slugs: [pref_nara-1, pref_nara-2, pref_nara-3], note: "リンク集は旧ドメイン（pref.nara.jp）を指す。奈良県が 2026-10 に移った先で、台帳はこちらの URL で載せている"}
   pref.okayama.lg.jp: {status: covered, slugs: [pref_okayama], note: "リンク集は旧ドメイン（pref.okayama.jp）を指す。岡山県が 2026-11-11 に移った先で、台帳はこちらの URL で載せている"}
+  pref.mie.lg.jp: {status: covered, slugs: [pref_mie-1, pref_mie-2, pref_mie-3], note: "リンク集は三重県動物愛護管理センター（mie-dakc.server-shared.com）を指し、その「犬の譲渡」「猫の譲渡」が案内する県のサイト内の三重県動物愛護推進センター（あすまいる）のページ。譲渡対象の犬・猫と、保健所にいる譲渡対象犬・猫。2026-11-29 追加（POLICY.md 方針 13）"}
   city.kofu.lg.jp: {status: covered, slugs: [city_kofu-1, city_kofu-2], note: "リンク集は旧ドメイン（city.kofu.yamanashi.jp）を指す。甲府市が 2026-10 に移った先で、台帳はこちらの URL で載せている"}
   aigo-ishikawa.jp: {status: covered, slugs: [pref_ishikawa], note: "リンク集は石川県（pref.ishikawa.lg.jp）を指し、そこから案内される委託先サイト"}
   sorachi.pref.hokkaido.lg.jp: {status: covered, name: 空知総合振興局, slugs: [hokkaido_sorachi-1, hokkaido_sorachi-2, hokkaido_sorachi-3, hokkaido_sorachi-4], note: "リンク集は北海道（pref.hokkaido.lg.jp）を指し、そこから案内される振興局・保健所のページ。2026-11-07 W006 で足した（子が載っているページと、0 頭の文で 0 頭と読めるページはレシピ、他は link_only。0 頭の根拠は各レシピのコメント）"}
