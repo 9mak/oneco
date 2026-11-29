@@ -251,3 +251,26 @@ def test_no_animal_pages_or_cards_come_from_them(built: tuple[Path, dict[str, An
     assert not list((dist / "animals").glob("*/index.html")) if (dist / "animals").exists() else True
     top = (dist / "index.html").read_text(encoding="utf-8")
     assert 'class="card' not in top
+
+
+# --- reviewer の minor（2026-11-29） ------------------------------------------------------------------------------
+
+MIXED_WITH_FINDERS = ["pref_yamaguchi-4", "hokkaido_hiyama-3"]   # 実ページに保護した人の掲載が混ざる
+FINDER_PHRASE = "保護した人の掲載も含むが、飼い主（保護した人）のもとにいる子で、自治体は収容していない"
+
+
+@pytest.mark.parametrize("slug", MIXED_WITH_FINDERS)
+def test_note_says_finders_listings_are_included(slug: str) -> None:
+    assert FINDER_PHRASE in str(RAW[slug]["note"])
+
+
+def test_note_does_not_claim_it_for_pages_without_finders() -> None:
+    for slug in ("pref_yamaguchi-2", "pref_yamaguchi-3", "pref_yamaguchi-5"):
+        assert FINDER_PHRASE not in str(RAW[slug]["note"]), slug
+
+
+@pytest.mark.parametrize("slug", [s for s in NEW if s.startswith("hokkaido_")])
+def test_hokkaido_note_states_the_scope_of_the_reply(slug: str) -> None:
+    n = str(RAW[slug]["note"])
+    assert "「リンクは問題ない」の範囲。この掲示板のページは名指しで聞いたものではない" in n
+    assert "2026-11-20" in n and "T630" in n and "転載" in n
