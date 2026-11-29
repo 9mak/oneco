@@ -23,7 +23,8 @@ jobs:
   pytest:
     name: v2 / pytest
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 試験は 11/29 に約 4,900 本・CI で 9〜15 分になり、15 分の上限に当たって取り消される回が出た。余裕を持たせる
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
