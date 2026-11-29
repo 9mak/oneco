@@ -2071,13 +2071,15 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
   verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
-  note: 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。
+  note: 2026-11-25 仙台市動物管理センターから返事。写真の表示は CC BY に基づく条件つきで可（業務に支障が出たら速やかに掲載をやめる。T630・T655）。2026-11-30 に子のページと情報源の一覧に出典と CC BY 4.0 の表示を入れて写真を出す（T660）。
   kind: adoption
   species: dog
   mode: recipe
   recipe: recipes/city_sendai-1.yaml
   enabled: true
-  photo: pending
+  photo: ok
+  license: cc-by-4.0
+  attribution: 仙台市
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
@@ -2094,13 +2096,15 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
   verified_address_url: "https://www.city.sendai.jp/dobutsu/kurashi/shizen/petto/hogodobutsu/joho/inu.html"
-  note: 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。
+  note: 2026-11-25 仙台市動物管理センターから返事。写真の表示は CC BY に基づく条件つきで可（業務に支障が出たら速やかに掲載をやめる。T630・T655）。2026-11-30 に子のページと情報源の一覧に出典と CC BY 4.0 の表示を入れて写真を出す（T660）。
   kind: adoption
   species: cat
   mode: recipe
   recipe: recipes/city_sendai-2.yaml
   enabled: true
-  photo: pending
+  photo: ok
+  license: cc-by-4.0
+  attribution: 仙台市
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
@@ -2122,14 +2126,16 @@ sources:
   mode: recipe
   recipe: recipes/city_sendai-3.yaml
   enabled: true
-  photo: pending
+  photo: ok
+  license: cc-by-4.0
+  attribution: 仙台市
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_sendai.py
     requires_js: false
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
-  note: 'T656 直し 2 回目（2026-11-21）。K26097 だけ掲載元が性別と毛色の欄を書き違えていた（性別「白茶」・毛色「避妊雌」）ので、性別の語が入っている欄を性別、入っていない欄を毛色にした。掲載元への連絡は判断待ち。 2026-11-25 仙台市動物管理センターから、写真の表示は CC BY に基づいて掲載する条件つきで可と返事（業務に支障が出たら速やかに掲載をやめる。T630・T655）。今のサイトの子のページには CC BY のライセンスの表示（名称と URI）が無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで pending。'
+  note: 'T656 直し 2 回目（2026-11-21）。K26097 だけ掲載元が性別と毛色の欄を書き違えていた（性別「白茶」・毛色「避妊雌」）ので、性別の語が入っている欄を性別、入っていない欄を毛色にした。掲載元への連絡は判断待ち。 2026-11-25 仙台市動物管理センターから返事。写真の表示は CC BY に基づく条件つきで可（業務に支障が出たら速やかに掲載をやめる。T630・T655）。2026-11-30 に子のページと情報源の一覧に出典と CC BY 4.0 の表示を入れて写真を出す（T660）。'
 - slug: city_miyazaki-1
   name: 宮崎市（保護犬・猫）
   municipality: 宮崎市
