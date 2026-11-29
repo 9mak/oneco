@@ -2294,6 +2294,91 @@ sources:
   enabled: true
   photo: ok
   note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-10-07 T521 ゲート（judgeB2 F-01）。2023〜2026-02 は収容した子をこの表のページに載せていた。pref_shimane（現行一覧から 1 頭 1 ページ）と別に、表の作りに戻る日に備えて読む。2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
+- slug: pref_shimane-3
+  name: 島根県 松江保健所（譲渡動物情報）
+  municipality: 島根県 松江保健所
+  prefecture: 島根県
+  phone: 0852-61-8875
+  address: 〒690-0011 島根県松江市東津田町1741-3（いきいきプラザ島根３階）
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/jyouto/jyotodobutujyoho.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/jyouto/jyotodobutujyoho.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/jyouto/jyotodobutujyoho.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-3.yaml
+  photo: pending
+  enabled: true
+  note: "松江保健所（松江市・島根県共同設置）の「譲渡動物情報」（保健所にいる譲渡犬・猫の表）。里親募集の掲載元が 1 つも無かった島根県に足した（2026-11-29 POLICY.md 方針 13。台帳の pref_shimane・pref_shimane-2 は同じ保健所の収容動物）。島根県の譲渡動物情報は保健所ごとのページで、松江（pref_shimane-3）・雲南（-4）・出雲（-5）・浜田（-6）・益田（-7）を足した。県央・隠岐は、譲渡動物がいない日はリンク先のページ自体が無くなる作り（2026-11-29 はどちらも HTTP 404）で、足すと毎日読めない通知になるので足していない。2026-11-29 は 3 行のうち「譲渡済」の 2 行を除く 1 頭（子犬）。列の位置が 2025-04 に変わったので見出しの語で読む。電話・所在地は同ページの案内欄。同じ保健所の別ページ（pref_shimane・-2）は photo: ok だが、このページの写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-4
+  name: 島根県 雲南保健所（譲渡動物情報）
+  municipality: 島根県 雲南保健所
+  prefecture: 島根県
+  phone: 0854-42-9667
+  address: 〒699-1396 島根県雲南市木次町里方531-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/jyouto-info.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/jyouto-info.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/jyouto-info.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-4.yaml
+  photo: pending
+  enabled: true
+  note: "雲南保健所の「譲渡動物情報」（譲渡動物一覧の表）。島根県の譲渡動物情報のうち雲南（pref_shimane-3 の note を参照）。2026-11-29 は 0 頭（見出しの行だけの表）。0 頭は「表の枠はあるが、表に動物の行が無い日」で確定する（文言は使わない: 「現在保護している動物はおりません。」は同じ作りの出雲保健所のページで子がいる日にも出ている）。Wayback の 2023・2024 の版は 0 頭の日に表そのものが無く、その作りの日は 0 頭と確定せず読めなかった扱いで通知される。電話は同ページの「雲南保健所衛生指導課 電話番号」（表記は 0854ｰ42ｰ9667）、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-5
+  name: 島根県 出雲保健所（譲渡動物情報）
+  municipality: 島根県 出雲保健所
+  prefecture: 島根県
+  phone: 0853-21-8788
+  address: 出雲市塩冶町223-1（出雲保健所）
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zyoutodoubutuzyouhouitirann.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zyoutodoubutuzyouhouitirann.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zyoutodoubutuzyouhouitirann.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-5.yaml
+  photo: pending
+  enabled: true
+  note: "出雲保健所の「譲渡動物情報一覧」（保健所にいる譲渡対象の犬・猫）。島根県の譲渡動物情報のうち出雲（pref_shimane-3 の note を参照）。一覧の管理番号のリンク先（個体ページ）を辿って読む（種別・大きさ・種類・性別・年齢・毛色・毛の長さ・性格・不妊去勢・備考）。2026-11-29 は 1 頭（猫）。同じページの「出雲市内の家庭で飼育中の動物の譲渡情報」は飼い主の手放しなので足していない（方針 41）。一覧の下の「現在保護している動物はおりません。」は子がいる日にも出ているので 0 頭の根拠にしない。0 頭の日の書き方は未確認で（Wayback の見た版はどれも子のいる日）empty_text は書かない。電話・所在地は同ページの「お問い合わせ先：出雲保健所（電話：0853-21-8788）」と、県内保健所の表の出雲保健所の住所。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-6
+  name: 島根県 浜田保健所（譲渡動物情報）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5558
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/joutojouhou.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/joutojouhou.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/joutojouhou.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-6.yaml
+  photo: pending
+  enabled: true
+  note: "浜田保健所の「犬と猫の譲渡情報」（新しい飼い主さんを募集している動物）。島根県の譲渡動物情報のうち浜田（pref_shimane-3 の note を参照）。1 頭 = 表 1 つ（caption「譲渡動物」。1 行目が写真、3 行目が見出し、4 行目が管理番号（と名前）・種類・性別・年齢・体格・備考）。2026-11-29 は 1 頭（猫）。種別は種類の欄の「猫」「犬」（2025-03 の版は「雑種犬」「四国犬」）で決め、書いていなければ種別なし（2026-11-29 の 1 頭は「雑種（茶トラ）」で種別なし）。0 頭の日の書き方は未確認（Wayback の 2024・2025・2026 の版はどれも子のいる日）で empty_text は書かない。電話は同ページの担当者の番号、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-7
+  name: 島根県 益田保健所（譲渡動物情報）
+  municipality: 島根県 益田保健所
+  prefecture: 島根県
+  phone: 0856-31-9552
+  address: 〒698-0007 島根県益田市昭和町13-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-7.yaml
+  photo: pending
+  enabled: true
+  note: "益田保健所の「保護している動物の情報」ページの「譲渡対象動物」の節。島根県の譲渡動物情報のうち益田（pref_shimane-3 の note を参照）。同じページの収容動物・負傷動物の節（表 1 つ = 1 頭）は迷子・収容で、このページには足していない（益田保健所の収容動物は台帳に無い）。2026-11-29 の譲渡対象動物は 0 頭（「現在、譲渡動物情報はありません。」）。この文は Wayback の 2025-05・2025-11・2026-05 の版（譲渡動物 0 頭）に出て、譲渡犬のいた 2024-09 の版（表の caption「譲渡動物一覧（詳細は画像をクリックしてください）」に 1 頭）には出ない。電話は同ページの「益田保健所衛生指導課」、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
 - slug: city_fukuyama-1
   name: 福山市（迷い犬）
   municipality: 福山市

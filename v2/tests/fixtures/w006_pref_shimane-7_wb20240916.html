@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>fixture</title></head>
+<body>
+<body id="allchar" onload="loadCookie();">
+<div id="wrapper">
+<div id="head-line">
+<div id="top">
+<div id="skip">
+<p class="skiplink" id="skiplink"><a href="#honbun">本文へ移動</a></p>
+</div>
+</div>
+<div class="clearfix" id="hmenu">
+<div id="hmenu-left">
+<ul>
+<li><a href="/phone_top.html">お問合せ</a></li>
+<li><a href="#" onclick="selectLanguage('pc')">Language</a></li>
+</ul>
+</div>
+<div id="hmenu-right">
+<ul>
+<li>
+            背景色 
+            <input onclick="setActiveStyleSheet('style'); return false;" type="button" value="白"/>
+<input onclick="setActiveStyleSheet('black'); return false;" type="button" value="黒"/>
+<input onclick="setActiveStyleSheet('beige'); return false;" type="button" value="ベージュ"/>
+</li>
+<li>
+            文字サイズ 
+            <input onclick="normal()" type="button" value="標準"/>
+<input onclick="large150()" type="button" value="拡大(150%)"/>
+<input onclick="large200()" type="button" value="拡大(200%)"/>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="header-wrapper">
+<div class="clearfix" id="header">
+<h1 id="logo-title"><a href="/"><img alt="島根県トップページ" height="60" src="/images/shimane-logo.png" width="258"/></a></h1>
+<div id="banner">
+<a href="/admin/seisaku/keikaku/koukoku/ad1.html">
+<img alt="企業広告について" height="60" src="/index.data/banner_title.jpg"/>
+</a>
+<a class="banner" id="header_banner_anchor" target="_blank">
+<img alt="" height="60" id="header_banner_image" src="/index.data/banner.jpg" style="margin-top: 0px;" width="234"/>
+</a>
+</div>
+<div id="search-box">
+<div id="top_search_keyword">
+<form action="/search.html" id="cse-search-box" name="cse-search-box">
+<input name="cx" type="hidden" value=""/>
+<input name="cof" type="hidden" value=""/>
+<input name="ie" type="hidden" value="UTF-8"/>
+<label class="ss" for="tmp_query">サイト内検索</label>
+<input id="tmp_query" name="q" type="text" value=""/>
+<input id="submit" name="sa" type="submit" value="検索"/>
+</form>
+</div>
+<div id="search-criteria">
+<ul>
+<li><a href="/section.html">組織から探す</a></li>
+<li><a href="/sitemap.html">サイトマップ</a></li>
+<li><a href="https://www3.pref.shimane.jp/houdou/">報道発表資料（外部サイト）</a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="menu-border-bottom">
+<div id="menu-wrapper">
+<div id="menu">
+<ul class="heightLineParent clear fix">
+<li><a href="/top.html"><span class="box-icon"><img alt="" src="/images/menu-01.png"/></span>トップ</a></li>
+<li><a href="/bousai_info/"><span class="box-icon"><img alt="" src="/images/menu-02.png"/></span>防災・安全</a>
+<ul>
+<li><a href="/bousai_info/bousai/">防災・防犯</a></li>
+<li><a href="/bousai_info/syoku/">消費・食生活</a></li>
+<li><a href="/bousai_info/yakuji/">薬事・衛生・感染症</a></li>
+<li><a href="/bousai_info/medical/">医療</a></li>
+<li><a href="/bousai_info/environment/">環境</a></li>
+<li><a href="/bousai_info/access/">交通</a></li>
+<li class="last-child"><a href="/bousai_info/norin/">農林業</a></li>
+</ul>
+</li>
+<li><a href="/tourism/"><span class="box-icon"><img alt="" src="/images/menu-03.png"/></span>観光</a>
+<ul>
+<li><a href="/tourism/tourist/">観光振興</a></li>
+<li><a href="/tourism/nature/">自然・景観</a></li>
+<li class="last-child"><a href="/tourism/access/">交通</a></li>
+</ul>
+</li>
+<li><a href="/education/"><span class="box-icon"><img alt="" src="/images/menu-04.png"/></span>子育て・教育</a>
+<ul>
+<li><a href="/education/child/">子ども・家庭</a></li>
+<li><a href="/education/syoushika/">少子化・子育て </a></li>
+<li class="last-child"><a href="/education/kyoiku/">教育・学習</a></li>
+</ul>
+</li>
+<li><a href="/medical/"><span class="box-icon"><img alt="" src="/images/menu-05.png"/></span>医療・福祉</a>
+<ul>
+<li><a href="/medical/kenko/">健康・医療</a></li>
+<li><a href="/medical/fukushi/">福祉</a></li>
+<li class="last-child"><a href="/medical/yakuji/">薬事・衛生・感染症</a></li>
+</ul>
+</li>
+<li><a href="/life/"><span class="box-icon"><img alt="" src="/images/menu-06.png"/></span>くらし</a>
+<ul>
+<li><a href="/life/kenko/">健康</a></li>
+<li><a href="/life/syoku/">消費・食生活</a></li>
+<li><a href="/life/zei/">税金</a></li>
+<li><a href="/life/zei_shosi/">証紙</a></li>
+<li><a href="/life/bunka/">文化・スポーツ</a></li>
+<li><a href="/life/international/">国際交流・パスポート</a></li>
+<li><a href="/life/information/">情報化</a></li>
+<li><a href="/life/jinken/">人権・男女共同参画</a></li>
+<li><a href="/life/region/">地域振興・交通</a></li>
+<li class="last-child"><a href="/life/douro_kisei/">道路情報</a></li>
+</ul>
+</li>
+<li><a href="/industry/"><span class="box-icon"><img alt="" src="/images/menu-07.png"/></span>しごと・産業</a>
+<ul>
+<li><a href="/industry/syoko/">商工業</a></li>
+<li><a href="/industry/norin/">農林業</a></li>
+<li><a href="/industry/suisan/">水産業</a></li>
+<li><a href="/industry/employ/">雇用・労働</a></li>
+<li class="last-child"><a href="/industry/enterprise/">企業立地・支援</a></li>
+</ul>
+</li>
+<li id="menu_kendo"><a href="/infra/"><span class="box-icon"><img alt="" src="/images/menu-08.png"/></span>環境・県土づくり</a>
+<ul>
+<li><a href="/infra/kankyo/">環境・リサイクル</a></li>
+<li><a href="/infra/nature/">自然・景観・動物</a></li>
+<li><a href="/infra/energy/">エネルギー</a></li>
+<li><a href="/infra/road/">道路</a></li>
+<li><a href="/infra/river/">河川・治水・治山</a></li>
+<li><a href="/infra/port/">港湾・空港</a></li>
+<li><a href="/infra/toshi/">都市計画・土地</a></li>
+<li><a href="/infra/jyoge/">上下水道</a></li>
+<li><a href="/infra/build/">建築・住宅</a></li>
+<li><a href="/infra/land/">用地</a></li>
+<li><a href="/infra/kouji/">技術管理</a></li>
+<li><a href="/infra/infos/">開通・規制情報</a></li>
+<li><a href="/infra/kensetsu/">建設産業</a></li>
+<li class="last-child"><a href="/infra/saigai/">災害復旧</a></li>
+</ul>
+</li>
+<li><a href="/admin/"><span class="box-icon"><img alt="" src="/images/menu-09.png"/></span>県政・統計</a>
+<ul>
+<li><a href="/admin/seisaku/">政策・財政</a></li>
+<li><a href="/admin/pref/">県情報・統計</a></li>
+<li><a href="/admin/region/">地域振興・交通</a></li>
+<li><a href="/admin/nonprofit/">NPO</a></li>
+<li><a href="/admin/sichoson/">市町村情報</a></li>
+<li><a href="/admin/bid/">入札・契約</a></li>
+<li><a href="/admin/license/">資格・試験・登録</a></li>
+<li><a href="/admin/commission/">各種委員会</a></li>
+<li class="last-child"><a href="/admin/syokuin/">職員募集</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="clearfix" id="content-wrapper">
+<div class="clearfix" id="content">
+<div id="content-single">
+<div class="clearfix" id="crumbs">
+<div class="topic_section" style="float:right;">
+<a href="/masuda_hoken/">【益田保健所】</a>
+</div>
+<ul>
+<li><a href="/top.html">トップ</a></li>
+<li> &gt; </li>
+<li><a href="/infra/">環境・県土づくり</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/">自然・景観・動物</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/animal/">動物</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/animal/masuda_hoken/">保護情報（益田・津和野・吉賀）</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/animal/masuda_hoken/doubutuaigo/">動物愛護</a></li>
+<li> &gt; </li>
+<li>益田保健所で保護されている動物の情報</li>
+</ul>
+</div>
+<div id="honbun">
+<div id="page-content">
+<div class="susanoo-editable-field">
+<h1 class="center">益田保健所で保護している動物の情報</h1>
+<div>
+<p>ここでは、現在、益田保健所で収容されている動物の情報提供を行っています。</p>
+<p>お心当たりの方は、下記までご連絡をお願いします。</p>
+<p> </p>
+<p>問い合わせ先：益田保健所衛生指導課（0856-31-9557）</p>
+</div>
+<h2 class="news">収容動物・負傷動物</h2>
+<div></div>
+<div>
+<p><br/>現在、収容動物情報はありません。</p>
+<p> </p>
+</div>
+<div></div>
+<h2>譲渡対象動物</h2>
+<div>
+<p><br/>新しい飼い主を募集します。</p>
+<p>譲受希望の方は益田保健所衛生指導課（0856-31-9557）までお問い合わせください。</p>
+<p> </p>
+<table cellpadding="1" cellspacing="1" style="width:800px" summary="譲渡動物一覧（詳細は画像をクリックしてください）">
+<caption>譲渡動物一覧（詳細は画像をクリックしてください）</caption>
+<tbody>
+<tr>
+<th scope="col" style="text-align:center">管理番号</th>
+<th scope="col" style="text-align:center">　画像</th>
+<th scope="col">
+<p style="text-align:center">動物種</p>
+<p style="text-align:center">品種</p>
+</th>
+<th scope="col" style="text-align:center">年齢</th>
+<th scope="col" style="text-align:center">性別</th>
+<th scope="col" style="text-align:center">毛色</th>
+</tr>
+<tr>
+<td style="text-align:center">
+<a href="/infra/nature/animal/masuda_hoken/doubutuaigo/joutodoubutu001.html">譲犬2024-001</a>
+</td>
+<td style="text-align:center">
+<a href="/infra/nature/animal/masuda_hoken/doubutuaigo/joutodoubutu001.html">
+<img alt="inu001" src="/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.data/1723183018658.jpg" style="height:200px; width:151px"/>
+</a>
+</td>
+<td>
+<p style="text-align:center">犬</p>
+<p style="text-align:center">雑種</p>
+</td>
+<td style="text-align:center">推定10歳</td>
+<td style="text-align:center">オス</td>
+<td style="text-align:center">茶黒</td>
+</tr>
+</tbody>
+</table>
+<p> </p>
+<p> </p>
+</div>
+<h1 style="text-align:center">住民の方からの譲渡希望動物</h1>
+<div>
+<p>住民の方が新しい飼い主を探している動物（犬、猫）の情報を<a href="/infra/nature/animal/masuda_hoken/doubutuaigo/juuminnjoutoitiran.html">こちらのページ</a>に掲載しています。</p>
+<p> </p>
+<p> </p>
+</div>
+<h1 style="text-align:center">迷子動物の捜索または保護情報</h1>
+<div>
+<p>住民の方が捜索または保護している動物（犬・猫）の情報を<a href="/infra/nature/animal/masuda_hoken/doubutuaigo/maigoichiran.html">こちらのページ</a>に掲載しています。</p>
+<p> </p>
+</div>
+<h1 style="text-align:center">県内保健所で収容している動物の情報</h1>
+<div>
+<p>　県内の保健所が収容している動物情報が確認できます。</p>
+<p>　迷い犬・猫の確認をされる場合、必ずお住まいの保健所の情報だけでなく、周囲の保健所の情報も確認してください。</p>
+<p>　確認したい保健所の収容動物情報は、該当保健所名をクリックしてご覧ください。各保健所の掲載情報については、該当保健所にお問い合わせください。</p>
+<p> </p>
+<p> </p>
+<table cellpadding="0" cellspacing="0" summary="各保健所問い合わせ先">
+<caption>各保健所問い合わせ先</caption>
+<tbody>
+<tr>
+<th scope="col">
+<p>保健所名</p>
+</th>
+<th scope="col">
+<p>担当課名</p>
+</th>
+<th scope="col">
+<p>電話番号</p>
+</th>
+<th scope="col">
+<p>住所</p>
+</th>
+</tr>
+<tr>
+<td>
+<p>
+<a href="/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html">松江保健所</a>
+</p>
+</td>
+<td>
+<p>衛生指導課</p>
+</td>
+<td>
+<p>０８５２-61-</p>
+<p>8875</p>
+</td>
+<td>
+<p>松江市東津田町1741-3（いきいきプラザ島根３階）</p>
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<a href="/infra/nature/animal/unnan_hoken/hogo/">雲南保健所</a>
+</p>
+</td>
+<td>
+<p>衛生指導課</p>
+</td>
+<td>
+<p>０８５４-４２-</p>
+<p>９６６７</p>
+</td>
+<td>
+<p>雲南市木次町里方５３１-１</p>
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<a href="/infra/nature/animal/izumo_hoken/maigodoubutuzyouhouitirann.html">出雲保健所</a>
+</p>
+</td>
+<td>
+<p>動物管理課</p>
+</td>
+<td>
+<p>０８５３-２１-</p>
+<p>８７８８</p>
+</td>
+<td>
+<p>出雲市塩冶町２２３-１</p>
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<a href="/infra/nature/animal/kenou_hoken/">県央保健所</a>
+</p>
+</td>
+<td>
+<p>衛生指導課</p>
+</td>
+<td>
+<p>０８５４-８４-</p>
+<p>９８０６</p>
+</td>
+<td>
+<p>大田市長久町長久ハ７-１</p>
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<a href="/infra/nature/animal/hamada_hoken/maigo.html">浜田保健所</a>
+</p>
+</td>
+<td>
+<p>衛生指導課</p>
+</td>
+<td>
+<p>０８５５-２９-</p>
+<p>５５５８</p>
+</td>
+<td>
+<p>浜田市片庭町２５４</p>
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<a href="/oki_hoken/">隠岐支庁隠岐保健所</a>
+</p>
+</td>
+<td>
+<p>環境衛生課</p>
+</td>
+<td>
+<p>０８５１２-２-</p>
+<p>９７１４</p>
+</td>
+<td>
+<p>隠岐郡隠岐の島町港町塩口２４</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p> </p>
+<p> </p>
+</div>
+<div></div>
+</div>
+</div>
+</div>
+<br style="clear:both;"/>
+<div class="box-left">
+<div class="content-border-bottom"><h3 class="content-title"><span>お問い合わせ先</span></h3></div>
+<div class="section">
+<p class="lead">益田保健所</p>
+<pre>〒698-0007　島根県益田市昭和町13-1
+TEL0856-31-9535（夜間・休日0856-31-9500）
+FAX0856-31-9568
+masuda-hc@pref.shimane.lg.jp</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="clearfix" id="footer-wrapper">
+<div id="footer-top">
+<div class="pagetop">
+<a href="#skip">ページの先頭へ戻る</a>
+</div>
+</div>
+<div class="clearfix" id="footer">
+<div class="box-left">
+<div class="fmenu">
+<ul class="clearfix">
+<li><a href="/privacy.html">個人情報の取り扱い</a></li>
+<li><a href="/cl.html">著作権・リンク等</a></li>
+<li><a href="/ac.html">アクセシビリティ</a></li>
+<li><a href="/smp.html">ソーシャルメディア利用指針</a></li>
+</ul>
+</div>
+</div>
+<div class="box-right clearfix">
+<div class="qr">
+<img alt="携帯サイトQRコード" height="74" src="/index.data/index.png" width="74"/>
+</div>
+<div class="txt">
+<p>QRコード<br/>
+      携帯電話で島根県公式ホームページにアクセスできます。</p>
+</div>
+</div>
+</div>
+<div id="footer-copyright">
+<p>Copyright (C) 2020 Shimane Prefectural Government. All Rights Reserved.</p>
+</div>
+</div>
+</body>
+</body></html>
