@@ -6,6 +6,7 @@
 """
 
 
+import dataclasses
 from pathlib import Path
 
 from collector.fetch import FakeFetcher
@@ -14,7 +15,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"city_akita-1", "city_akita-4"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 
 def _fx(name: str) -> str:
@@ -41,7 +47,7 @@ def test_akita_registry():
     s = SOURCES[AKITA]
     assert (s.url, s.kind, s.species, s.mode, s.enabled) == (AKITA_URL, "adoption", "mixed", "recipe", True)
     assert (s.municipality, s.prefecture, s.phone) == ("秋田市保健所", "秋田県", "018-883-1182")
-    assert s.photo == "pending" and s.recipe_path.exists()   # 未指定は pending（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
+    assert s.photo == "no" and s.recipe_path.exists()   # 2026-11-26 秋田市の返事（リンクのみ可）で、リンクのみ・写真なし
 
 
 def test_akita_today_reads_5_cats_and_the_dog_section_is_empty():
