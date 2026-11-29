@@ -207,6 +207,7 @@ class Row:
     chunk: str | None = None                # PDF テキストの 1 頭分
     anchor: Tag | None = None               # row_until でまとめた行の、元の文書上の始まりの要素（el は複製なので位置を持たない）
     split: bool = False                     # row_split で 1 頭ずつに分けた行（ID は写真でなく名前から作る）
+    prev_origin: Tag | None = None          # 1 つ前の行の始まりの要素（from: heading の after_prev_row 用。前の頭の見出しを引き継がないため）
 
     @property
     def origin(self) -> Tag | None:
@@ -651,7 +652,19 @@ def extract_rows(recipe: Recipe, doc: Doc) -> list[Row]:
             rows = _split_rows(recipe, rows)
     else:
         rows = [Row(doc=doc, el=el) for el in doc.soup.select(recipe.rows)]
+    _link_prev_rows(rows)
     return _filter_rows(recipe, rows)
+
+
+def _link_prev_rows(rows: list[Row]) -> None:
+    """各行に 1 つ前の行の始まりを持たせる。row_filter で行を捨てる前に付ける（捨てた頭の見出しを次の頭が引き継がないため）。"""
+    prev: Tag | None = None
+    for row in rows:
+        origin = row.origin
+        if origin is None:
+            continue
+        row.prev_origin = prev if prev is not origin else None
+        prev = origin
 
 
 def _transposed_rows(recipe: Recipe, doc: Doc) -> list[Row]:
@@ -1004,8 +1017,16 @@ def _table_has_header(el: Tag | None, word: str) -> bool:
     return False
 
 
-def nearest_heading(el: Tag, selector: str) -> str | None:
-    """行より前にある、selector に合う直近の要素（見出し）のテキスト。"""
+def nearest_heading(el: Tag, selector: str, *, after: Tag | None = None, own: bool = False) -> str | None:
+    """行より前にある、selector に合う直近の要素（見出し）のテキスト。
+
+    after: 前の行の始まりの要素。これより後ろ（かつ中ではない）にある見出しだけを探す。前の頭の見出しを、見出しの無い頭が引き継がないため。
+    own: 行の始まりの要素そのもの（または中）が selector に合うなら、前の要素より先にそれを見出しとする（見出し・写真・名前が 1 つの p の作り）。
+    """
+    if own:
+        mine = el if el.css.match(selector) else el.select_one(selector)
+        if mine is not None:
+            return visible_text(mine)
     root = el
     while root.parent is not None and root.parent.name != "[document]":
         root = root.parent
@@ -1015,9 +1036,13 @@ def nearest_heading(el: Tag, selector: str) -> str | None:
     pos = order.get(id(el))
     if pos is None:
         return None
+    floor = order.get(id(after), -1) if after is not None else -1
+    inside_prev = {id(d) for d in after.descendants} if after is not None else set()
     best = None
     for c in root.select(selector):
         if c is el or any(d is el for d in c.descendants):
+            continue
+        if after is not None and (order.get(id(c), -1) <= floor or id(c) in inside_prev):
             continue
         if order.get(id(c), -1) < pos:
             best = c
@@ -1047,7 +1072,9 @@ def field_value(spec: Any, row: Row) -> str | None:
     base_text = row.field_text()
     from_heading = spec.get("from") == "heading"   # 行より前の直近の見出しから取る（越谷の管理番号 h3、広島の整理番号 h2）
     if from_heading and row.origin is not None:
-        val = nearest_heading(row.origin, spec.get("selector", "h2, h3, h4"))
+        val = nearest_heading(
+            row.origin, spec.get("selector", "h2, h3, h4"),
+            after=row.prev_origin if spec.get("after_prev_row") else None, own=bool(spec.get("own")))
     elif row.cells is not None:
         if "header" in spec:
             key = str(spec["header"]).replace(" ", "")
