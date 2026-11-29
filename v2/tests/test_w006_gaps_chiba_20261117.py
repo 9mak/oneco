@@ -8,6 +8,7 @@
   「お見合いが決まりました！」の子は載せて note に出す（トライアル中と同じ扱い）。
 """
 
+import dataclasses
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -19,7 +20,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"city_chiba-1", "city_chiba-7", "city_chiba-8"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 CHIBA_PREF = ("pref_chiba-6", "pref_chiba-7", "pref_chiba-8", "pref_chiba-9")
 CHIBA_CITY = ("city_chiba-7", "city_chiba-8")
@@ -62,7 +68,7 @@ def test_registry_entries():
         s = SOURCES[slug]
         assert s.mode == "recipe" and s.enabled and s.kind == "adoption" and s.prefecture == "千葉県", slug
         assert s.species == species and s.phone == phone, slug
-        assert s.photo == "pending", slug  # 規約は無断転載禁止のみ（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
+        assert s.photo == "no", slug  # 2026-11-26 千葉市の返事（市の規約に沿って）で、リンクのみ・写真なし（方針 11 の安全側）
         assert s.contact_scope == "facility", slug
         assert s.recipe_path.exists(), slug
 

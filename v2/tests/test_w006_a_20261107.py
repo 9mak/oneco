@@ -6,6 +6,7 @@
   犬を載せうる要素が 1 つも無い日」。犬が載る作りは未確認なので、載った日は 0 頭にならず failed になる（rows は今のページに無いものを指す）。
 """
 
+import dataclasses
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -17,7 +18,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"pref_iwate_ofunato", "pref_iwate_ofunato-2"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 OFU_ZERO = "w006_pref_iwate_ofunato-2_zero_20261107.html"
 OFU_CHILD = "w006_pref_iwate_ofunato-2_child_20261019.html"
