@@ -4880,6 +4880,38 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: hama_aikyou-2
+  name: 浜松市はぴまるの丘（市から譲り受ける犬）
+  municipality: 浜松市はぴまるの丘
+  prefecture: 静岡県
+  phone: null
+  address: 〒431-1209 静岡県浜松市中央区舘山寺町199番地
+  url: https://www.hama-aikyou.jp/jouto/yuzuriuke/index.html
+  verified_at: '2026-11-29'
+  verified_address_url: "https://www.hama-aikyou.jp/jouto/yuzuriuke/index.html"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/hama_aikyou-2.yaml
+  photo: pending
+  enabled: true
+  note: "浜松市動物愛護教育センター（はぴまるの丘）の「市から犬を譲り受ける」（飼い主募集中の犬）。里親募集の掲載元が 1 つも無かった静岡県に足した（2026-11-29 POLICY.md 方針 13。台帳の hama_aikyou は同じサイトの保護犬 /hogoinu/ で別ページ）。1 頭 = カード 1 つで、状態の短い文（希望者あり・トライアル中・お散歩修行中・抽選制の案内）は note に出す（どれも決まったという意味ではない）。2026-11-29 は 3 頭だが、掲載元の「飼い主募集中の犬 2頭」は「希望者あり」のリクを数えていない（人の判断の点。載せる側にしている）。個別ページは写真 1 枚だけで文字の情報が無いので辿らない。電話はこのページに書かれていないので載せない（方針 17）。掲載元は「SNS 等での画像及びファイルの使用はご遠慮ください」と書いており、写真は自治体から可の返事も無いので photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
+- slug: hama_aikyou-3
+  name: 浜松市はぴまるの丘（市から譲り受ける猫）
+  municipality: 浜松市はぴまるの丘
+  prefecture: 静岡県
+  phone: null
+  address: 〒431-1209 静岡県浜松市中央区舘山寺町199番地
+  url: https://www.hama-aikyou.jp/jouto/cat/index.html
+  verified_at: '2026-11-29'
+  verified_address_url: "https://www.hama-aikyou.jp/jouto/cat/index.html"
+  kind: adoption
+  species: cat
+  mode: recipe
+  recipe: recipes/hama_aikyou-3.yaml
+  photo: pending
+  enabled: true
+  note: "浜松市動物愛護教育センター（はぴまるの丘）の「市から猫を譲り受ける」（飼い主募集中の成猫）。作りは犬（hama_aikyou-2）と同じ。2026-11-29 は成猫 8 頭（1 頭はトライアル中）。「飼い主募集中の子猫（1歳齢未満）」は「6ヵ月未満の猫に関しては、頭数のみを掲載します」で、6 か月未満 10 頭・6 か月〜1 歳 2 頭の頭数の表だけで 1 頭ずつの掲載が無いので載らない（掲載元に個別の掲載が無い）。Wayback 2025-09 の版は成猫の作りが違い、今の作りの日だけ読む（作りが変われば読めなかった扱いで通知）。電話は載せない（方針 17）。写真は hama_aikyou-2 と同じ理由で photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: pref_shizuoka
   name: 静岡県（迷い犬情報）
   municipality: 静岡県
