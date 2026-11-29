@@ -1116,6 +1116,8 @@ def image_url(recipe: Recipe, row: Row, fields: dict[str, str | None] | None = N
     if attr == "href" and sel.startswith("img"):
         attr = "src"
     exclude = [re.compile(x, re.I) for x in spec.get("exclude", [])]
+    # allow: ゴミ画像の判定（_JUNK_IMAGE）に当たっても通す URL の形。三重県の県のサイトは動物の写真を /common/content/ に置く（exclude には勝てない）
+    allow = [re.compile(x, re.I) for x in spec.get("allow", [])]
     # match_field: 写真が本体と別の表にあるページ（仙台市 譲渡猫: 「管理番号/写真1/写真2」の表）。
     # 行で取った項目（管理番号）の値を src か alt に含む画像を文書全体から探す。前後が英数字の位置は
     # 別の番号の一部とみなして当てない（C2509 を c25093-3.jpg に当てない）。値が無い行には写真を付けない。
@@ -1133,7 +1135,7 @@ def image_url(recipe: Recipe, row: Row, fields: dict[str, str | None] | None = N
             src = _attr(el, attr) or _attr(el, "data-src") or _attr(el, "data-original")
             if not src or src.startswith("data:"):
                 continue
-            if _JUNK_IMAGE.search(src) or any(p.search(src) for p in exclude):
+            if (_JUNK_IMAGE.search(src) and not any(p.search(src) for p in allow)) or any(p.search(src) for p in exclude):
                 continue
             if want is not None and not (want.search(src) or want.search(unicodedata.normalize("NFKC", str(el.get("alt") or "")))):
                 continue

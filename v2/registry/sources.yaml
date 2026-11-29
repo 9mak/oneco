@@ -49,6 +49,57 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: pref_mie-1
+  name: 三重県動物愛護推進センター あすまいる（譲渡対象の犬）
+  municipality: 三重県動物愛護推進センター
+  prefecture: 三重県
+  phone: 059-253-1238
+  address: 〒514-1254 津市森町2438-2
+  url: http://www.pref.mie.lg.jp/ASMILE/70463044506_00001.htm
+  verified_at: '2026-11-29'
+  verified_phone_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00001.htm"
+  verified_address_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00001.htm"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/pref_mie-1.yaml
+  photo: pending
+  enabled: true
+  note: "三重県の動物愛護推進センター（あすまいる）の「犬の譲渡」（譲渡対象犬）。里親募集の掲載元が 1 つも無かった三重県に足した（2026-11-29 POLICY.md 方針 13）。環境省リンク集の三重県のページ（三重県動物愛護管理センター mie-dakc の迷い犬情報。台帳は mie_dakc）の「犬の譲渡」「猫の譲渡」は、2017-05 から譲渡事業をあすまいるが実施すると案内するだけで、実際の一覧は県のサイト内のこのページ。四日市市（city_yokkaichi_pdf）のページは保護動物の公示で、譲渡の一覧は無い。2026-11-29 は 8 頭（1 頭は「※ただいま譲渡に向け調整中です。」で、決まっていないので載せる）。色の欄が無い子は色を出さない。0 頭の日の書き方は未確認で empty_text は書かない。電話・所在地は同ページの「本ページに関する問い合わせ先」。県のサイトに「各ページの記載記事、写真の無断転載を禁じます」とあり、写真は自治体から可の返事も無いので photo: pending（方針 1）"
+- slug: pref_mie-2
+  name: 三重県動物愛護推進センター あすまいる（譲渡対象の猫）
+  municipality: 三重県動物愛護推進センター
+  prefecture: 三重県
+  phone: 059-253-1238
+  address: 〒514-1254 津市森町2438-2
+  url: http://www.pref.mie.lg.jp/ASMILE/70463044506_00002.htm
+  verified_at: '2026-11-29'
+  verified_phone_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00002.htm"
+  verified_address_url: "http://www.pref.mie.lg.jp/ASMILE/70463044506_00002.htm"
+  kind: adoption
+  species: cat
+  mode: recipe
+  recipe: recipes/pref_mie-2.yaml
+  photo: pending
+  enabled: true
+  note: "三重県の動物愛護推進センター（あすまいる）の「猫の譲渡」（譲渡対象猫）。作りは犬（pref_mie-1）と同じ。2026-11-29 は 15 件のうち 8 件が「※新しい飼い主さんが見つかりました」で、残る 7 件（募集中 3・トライアル中 3・譲渡に向け調整中 1）を載せる（決まった子は方針 21 で載せない）。0 頭の日の書き方は未確認で empty_text は書かない。写真は県のサイトの「写真の無断転載を禁じます」の注記があり、自治体から可の返事も無いので photo: pending（方針 1）"
+- slug: pref_mie-3
+  name: 三重県動物愛護推進センター あすまいる（保健所にいる譲渡対象の犬・猫）
+  municipality: 三重県動物愛護推進センター
+  prefecture: 三重県
+  phone: 059-253-1238
+  address: 〒514-1254 津市森町2438-2
+  url: http://www.pref.mie.lg.jp/douaigo/HP/m0306100035.htm
+  verified_at: '2026-11-29'
+  verified_phone_url: "http://www.pref.mie.lg.jp/douaigo/HP/m0306100035.htm"
+  verified_address_url: "http://www.pref.mie.lg.jp/douaigo/HP/m0306100035.htm"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_mie-3.yaml
+  photo: pending
+  enabled: true
+  note: "あすまいるの「保健所にいる譲渡対象犬・猫の情報」（保健所で飼養管理中で、あすまいるにはいない譲渡対象の犬・猫。犬・猫のページ pref_mie-1・2 の上に「保健所にいる譲渡対象犬・猫の情報はこちら」のリンクがある）。2026-11-29 は 0 頭（「現在、掲載可能な情報はありません。」）。この文は 2026-07 の版（「ただいま、掲載可能な情報はありません。」）にも出て、動物のいた 2024-05・2025-01 の版には出ない（共通の「掲載可能な情報はありません」で判定）。動物のいた日は犬猫の別を書かず（名前も無い）、種別なしで載る。決まった子は「※県内のボランティア団体へ譲渡しました」と書かれる（載せない）。写真は pref_mie-1 と同じく photo: pending（方針 1）"
 - slug: kyoto_ani_love-1
   name: 京都市ペットラブ（迷子犬）
   municipality: 京都市ペットラブ
@@ -93,6 +144,40 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: kyoto_ani_love-3
+  name: 京都動物愛護センター（飼い主さん募集の犬）
+  municipality: 京都動物愛護センター
+  prefecture: 京都府
+  phone: 075-671-0336
+  address: 〒601-8103 京都市南区上鳥羽仏現寺町11番地（京都動物愛護センター）
+  url: https://kyoto-ani-love.com/recruit-animal/dog/
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://kyoto-ani-love.com/recruit-animal/dog/"
+  verified_address_url: "https://kyoto-ani-love.com/recruit-animal/dog/"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/kyoto_ani_love-3.yaml
+  photo: pending
+  enabled: true
+  note: "京都市と京都府が共同で運営する京都動物愛護センターの「飼い主さんを募集している犬猫について」（犬）。台帳には同じセンターの迷子 2 ページ（kyoto_ani_love-1・2。/lost-animal/）と京都府の保健所の迷子 5 ページ（pref_kyoto-1〜5）だけで、里親募集のページが無かった（2026-11-29 POLICY.md 方針 13）。2026-11-29 は 11 頭のうち 5 頭が「新しい飼い主さんが決まりました」で、残る 6 頭を載せる（決まった子は方針 21 で載せない）。見出しの「（検討中の方がおられます）」「（支所で飼育管理中）」は名前から外して note に残す。電話・所在地は同ページのお問い合わせ先の欄。写真は規約でも自治体からも可と確認できていないので photo: pending（POLICY.md 方針 1）。0 頭の日の書き方は未確認で empty_text は書かない（行が取れない日は読めなかった扱いで通知）"
+- slug: kyoto_ani_love-4
+  name: 京都動物愛護センター（飼い主さん募集の猫）
+  municipality: 京都動物愛護センター
+  prefecture: 京都府
+  phone: 075-671-0336
+  address: 〒601-8103 京都市南区上鳥羽仏現寺町11番地（京都動物愛護センター）
+  url: https://kyoto-ani-love.com/recruit-animal/cat/
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://kyoto-ani-love.com/recruit-animal/cat/"
+  verified_address_url: "https://kyoto-ani-love.com/recruit-animal/cat/"
+  kind: adoption
+  species: cat
+  mode: recipe
+  recipe: recipes/kyoto_ani_love-4.yaml
+  photo: pending
+  enabled: true
+  note: "京都動物愛護センターの「飼い主さんを募集している犬猫について」（猫）。作りは犬（kyoto_ani_love-3）と同じ。2026-11-29 は 6 件のうち「おから」が「新しい飼い主さんが決まりました！」で、残る 5 件を載せる。「子猫たち」は掲載元が写真 1 枚・性別「オス・メス」で 1 件にまとめた掲載（備考に「子猫については入れ替わりが早いため SNS にて紹介」）で、方針 24 のとおりまとめたまま 1 件で載せる（写真は 2024 年 2 月のもの）。写真は確認できていないので photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: pref_kyoto-1
   name: 京都府 山城北保健所（迷子犬）
   municipality: 京都府 山城北保健所
@@ -2575,6 +2660,91 @@ sources:
   enabled: true
   photo: ok
   note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-10-07 T521 ゲート（judgeB2 F-01）。2023〜2026-02 は収容した子をこの表のページに載せていた。pref_shimane（現行一覧から 1 頭 1 ページ）と別に、表の作りに戻る日に備えて読む。2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
+- slug: pref_shimane-3
+  name: 島根県 松江保健所（譲渡動物情報）
+  municipality: 島根県 松江保健所
+  prefecture: 島根県
+  phone: 0852-61-8875
+  address: 〒690-0011 島根県松江市東津田町1741-3（いきいきプラザ島根３階）
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/jyouto/jyotodobutujyoho.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/jyouto/jyotodobutujyoho.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/jyouto/jyotodobutujyoho.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-3.yaml
+  photo: pending
+  enabled: true
+  note: "松江保健所（松江市・島根県共同設置）の「譲渡動物情報」（保健所にいる譲渡犬・猫の表）。里親募集の掲載元が 1 つも無かった島根県に足した（2026-11-29 POLICY.md 方針 13。台帳の pref_shimane・pref_shimane-2 は同じ保健所の収容動物）。島根県の譲渡動物情報は保健所ごとのページで、松江（pref_shimane-3）・雲南（-4）・出雲（-5）・浜田（-6）・益田（-7）を足した。県央・隠岐は、譲渡動物がいない日はリンク先のページ自体が無くなる作り（2026-11-29 はどちらも HTTP 404）で、足すと毎日読めない通知になるので足していない。2026-11-29 は 3 行のうち「譲渡済」の 2 行を除く 1 頭（子犬）。列の位置が 2025-04 に変わったので見出しの語で読む。電話・所在地は同ページの案内欄。同じ保健所の別ページ（pref_shimane・-2）は photo: ok だが、このページの写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-4
+  name: 島根県 雲南保健所（譲渡動物情報）
+  municipality: 島根県 雲南保健所
+  prefecture: 島根県
+  phone: 0854-42-9667
+  address: 〒699-1396 島根県雲南市木次町里方531-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/jyouto-info.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/jyouto-info.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/jyouto-info.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-4.yaml
+  photo: pending
+  enabled: true
+  note: "雲南保健所の「譲渡動物情報」（譲渡動物一覧の表）。島根県の譲渡動物情報のうち雲南（pref_shimane-3 の note を参照）。2026-11-29 は 0 頭（見出しの行だけの表）。0 頭は「表の枠はあるが、表に見出し行以外の行が 1 つも無い日」で確定する（th だけで書いた動物の行も数える。その書き方になった日は読めなかった扱い）（文言は使わない: 「現在保護している動物はおりません。」は同じ作りの出雲保健所のページで子がいる日にも出ている）。Wayback の 2023・2024 の版は 0 頭の日に表そのものが無く、その作りの日は 0 頭と確定せず読めなかった扱いで通知される。電話は同ページの「雲南保健所衛生指導課 電話番号」（表記は 0854ｰ42ｰ9667）、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-5
+  name: 島根県 出雲保健所（譲渡動物情報）
+  municipality: 島根県 出雲保健所
+  prefecture: 島根県
+  phone: 0853-21-8788
+  address: 出雲市塩冶町223-1（出雲保健所）
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zyoutodoubutuzyouhouitirann.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zyoutodoubutuzyouhouitirann.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zyoutodoubutuzyouhouitirann.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-5.yaml
+  photo: pending
+  enabled: true
+  note: "出雲保健所の「譲渡動物情報一覧」（保健所にいる譲渡対象の犬・猫）。島根県の譲渡動物情報のうち出雲（pref_shimane-3 の note を参照）。一覧の管理番号のリンク先（個体ページ）を辿って読む（種別・大きさ・種類・性別・年齢・毛色・毛の長さ・性格・不妊去勢・備考）。2026-11-29 は 1 頭（猫）。同じページの「出雲市内の家庭で飼育中の動物の譲渡情報」は飼い主の手放しなので足していない（方針 41）。一覧の下の「現在保護している動物はおりません。」は子がいる日にも出ているので 0 頭の根拠にしない。0 頭の日の書き方は未確認で（Wayback の見た版はどれも子のいる日）empty_text は書かない。電話・所在地は同ページの「お問い合わせ先：出雲保健所（電話：0853-21-8788）」と、県内保健所の表の出雲保健所の住所。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-6
+  name: 島根県 浜田保健所（譲渡動物情報）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5558
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/joutojouhou.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/joutojouhou.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/joutojouhou.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-6.yaml
+  photo: pending
+  enabled: true
+  note: "浜田保健所の「犬と猫の譲渡情報」（新しい飼い主さんを募集している動物）。島根県の譲渡動物情報のうち浜田（pref_shimane-3 の note を参照）。1 頭 = 表 1 つ（caption「譲渡動物」。1 行目が写真、3 行目が見出し、4 行目が管理番号（と名前）・種類・性別・年齢・体格・備考）。2026-11-29 は 1 頭（猫）。種別は種類の欄の「猫」「犬」（2025-03 の版は「雑種犬」「四国犬」）で決め、書いていなければ種別なし（2026-11-29 の 1 頭は「雑種（茶トラ）」で種別なし）。0 頭の日の書き方は未確認（Wayback の 2024・2025・2026 の版はどれも子のいる日）で empty_text は書かない。電話は同ページの担当者の番号、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-7
+  name: 島根県 益田保健所（譲渡動物情報）
+  municipality: 島根県 益田保健所
+  prefecture: 島根県
+  phone: 0856-31-9552
+  address: 〒698-0007 島根県益田市昭和町13-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-7.yaml
+  photo: pending
+  enabled: true
+  note: "益田保健所の「保護している動物の情報」ページの「譲渡対象動物」の節。島根県の譲渡動物情報のうち益田（pref_shimane-3 の note を参照）。同じページの収容動物・負傷動物の節（表 1 つ = 1 頭）は迷子・収容で、このページには足していない（益田保健所の収容動物は台帳に無い）。2026-11-29 の譲渡対象動物は 0 頭（「現在、譲渡動物情報はありません。」）。この文は Wayback の 2025-05・2025-11・2026-05 の版（譲渡動物 0 頭）に出て、譲渡犬のいた 2024-09 の版（表の caption「譲渡動物一覧（詳細は画像をクリックしてください）」に 1 頭）には出ない。電話は同ページの「益田保健所衛生指導課」、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
 - slug: city_fukuyama-1
   name: 福山市（迷い犬）
   municipality: 福山市
@@ -3175,6 +3345,42 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: tokyo_jouto-1
+  name: 東京都動物愛護相談センター（譲渡動物情報・犬）
+  municipality: 東京都
+  prefecture: 東京都
+  phone: 03-3302-3507
+  address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
+  contact_scope: operator
+  url: https://shuyojoho.metro.tokyo.lg.jp/generals
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/generals"
+  verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/generals"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/tokyo_jouto-1.yaml
+  photo: pending
+  enabled: true
+  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（犬のタブ）。里親募集の掲載元が 1 つも無かった東京都に足した（2026-11-29 POLICY.md 方針 13。収容動物情報の shuyojoho_tokyo-1・2 と同じサイトでパスが違い、管理番号の系列も別）。2026-11-29 の犬は 0 頭（「現在、犬の譲渡動物情報はありません。」。2026-10 より前の版は「現在、譲渡動物情報はありません。」）。この文は Wayback の犬タブ 9 版のうち 0 頭の 8 版にだけ出て、犬のいた 2024-04-21 の版には出ない。八王子市・町田市のページは収容した動物を都の多摩支所へ移すと案内するだけで、市の一覧は無い。個体ページの問い合わせ先の見出し（本所・多摩支所）は location に出す。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）"
+- slug: tokyo_jouto-2
+  name: 東京都動物愛護相談センター（譲渡動物情報・猫・その他）
+  municipality: 東京都
+  prefecture: 東京都
+  phone: 03-3302-3507
+  address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
+  contact_scope: operator
+  url: https://shuyojoho.metro.tokyo.lg.jp/generals/cat
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/generals/cat"
+  verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/generals/cat"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/tokyo_jouto-2.yaml
+  photo: pending
+  enabled: true
+  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（猫・その他のタブ）。作りは犬のタブ（tokyo_jouto-1）と同じ。2026-11-29 は猫 8 頭（本所 2・多摩支所 6）。「猫・その他」なので個体ページの動物名で種別を決め、犬猫以外は「その他」で載せる（shuyojoho_tokyo-2 と同じ）。0 頭の日の書き方は未確認（Wayback の猫タブ 9 版はどれも猫のいる日）で empty_text は書かない。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）"
 - slug: city_utsunomiya
   name: 宇都宮市（迷子犬・負傷猫）
   municipality: 宇都宮市
@@ -3493,6 +3699,23 @@ sources:
     pdf: false
     list_link_pattern: a[href*='/lost/'][href$='.html']
     pdf_link_pattern: null
+- slug: spec_sapca-2
+  name: 滋賀県動物保護管理協会（譲渡候補の犬・猫）
+  municipality: 滋賀県動物保護管理協会
+  prefecture: 滋賀県
+  phone: 0748-75-6522
+  address: 滋賀県湖南市岩根136-98
+  url: https://www.sapca.jp/handover
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.sapca.jp/handover"
+  verified_address_url: "https://www.sapca.jp/handover"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/spec_sapca-2.yaml
+  photo: pending
+  enabled: true
+  note: "滋賀県動物保護管理協会の「譲渡候補およびお見合い中の犬・猫」（飼い主を募集している犬・猫の一覧）。台帳には同じサイトの迷い犬猫（spec_sapca。/lost）と大津市の迷子（city_otsu）だけで、里親募集のページが無かった（2026-11-29 POLICY.md 方針 13）。迷い犬猫と同じ作りで、一覧の各 li から個体ページ（/handover/<番号>.html）を辿る。犬猫は一覧の画像（detail_dog.gif・detail_cat.gif）で分かれるが個体ページには印が無く、案内文の違い（犬「犬の大きさ・年齢ごとの譲渡待ち状況は…」・猫「子猫・成猫別の譲渡待ち状況は…」）で決める（2026-11-29 の 18 件で一覧の印と一致）。2026-11-29 は一覧 18 件のうち 2 件が「譲渡が決まりました」で、残る 16 件（犬 4・猫 12）を載せる（決まった子は方針 21 で載せない。トライアル中・検討中は決まっていないので載せ、note に出す）。電話・所在地は同ページ下の欄の協会の TEL・住所（迷い犬猫 spec_sapca の電話はトップページの迷い犬猫の枠のもので別の番号）。一覧が空の日の書き方は未確認で（Wayback の 2016〜2026 の版のうち見た 4 版はどれも子のいる日）empty_text は書かない。残った子が全部決まった日は個体ページの済みの枠で 0 頭と確定する。写真は規約にも自治体の返事にも根拠が無いので photo: pending（方針 1）"
 - slug: city_kumamoto-1
   name: 熊本市（迷子犬一覧）
   municipality: 熊本市
@@ -5086,6 +5309,38 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: hama_aikyou-2
+  name: 浜松市はぴまるの丘（市から譲り受ける犬）
+  municipality: 浜松市はぴまるの丘
+  prefecture: 静岡県
+  phone: null
+  address: 〒431-1209 静岡県浜松市中央区舘山寺町199番地
+  url: https://www.hama-aikyou.jp/jouto/yuzuriuke/index.html
+  verified_at: '2026-11-29'
+  verified_address_url: "https://www.hama-aikyou.jp/jouto/yuzuriuke/index.html"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/hama_aikyou-2.yaml
+  photo: pending
+  enabled: true
+  note: "浜松市動物愛護教育センター（はぴまるの丘）の「市から犬を譲り受ける」（飼い主募集中の犬）。里親募集の掲載元が 1 つも無かった静岡県に足した（2026-11-29 POLICY.md 方針 13。台帳の hama_aikyou は同じサイトの保護犬 /hogoinu/ で別ページ）。1 頭 = カード 1 つで、状態の短い文（希望者あり・トライアル中・お散歩修行中・抽選制の案内）は note に出す（どれも決まったという意味ではない）。2026-11-29 は 3 頭だが、掲載元の「飼い主募集中の犬 2頭」は「希望者あり」のリクを数えていない（人の判断の点。載せる側にしている）。個別ページは写真 1 枚だけで文字の情報が無いので辿らない。電話はこのページに書かれていないので載せない（方針 17）。掲載元は「SNS 等での画像及びファイルの使用はご遠慮ください」と書いており、写真は自治体から可の返事も無いので photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
+- slug: hama_aikyou-3
+  name: 浜松市はぴまるの丘（市から譲り受ける猫）
+  municipality: 浜松市はぴまるの丘
+  prefecture: 静岡県
+  phone: null
+  address: 〒431-1209 静岡県浜松市中央区舘山寺町199番地
+  url: https://www.hama-aikyou.jp/jouto/cat/index.html
+  verified_at: '2026-11-29'
+  verified_address_url: "https://www.hama-aikyou.jp/jouto/cat/index.html"
+  kind: adoption
+  species: cat
+  mode: recipe
+  recipe: recipes/hama_aikyou-3.yaml
+  photo: pending
+  enabled: true
+  note: "浜松市動物愛護教育センター（はぴまるの丘）の「市から猫を譲り受ける」（飼い主募集中の成猫）。作りは犬（hama_aikyou-2）と同じ。2026-11-29 は成猫 8 頭（1 頭はトライアル中）。「飼い主募集中の子猫（1歳齢未満）」は「6ヵ月未満の猫に関しては、頭数のみを掲載します」で、6 か月未満 10 頭・6 か月〜1 歳 2 頭の頭数の表だけで 1 頭ずつの掲載が無いので載らない（掲載元に個別の掲載が無い）。Wayback 2025-09 の版は成猫の作りが違い、今の作りの日だけ読む（作りが変われば読めなかった扱いで通知）。電話は載せない（方針 17）。写真は hama_aikyou-2 と同じ理由で photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: pref_shizuoka
   name: 静岡県（迷い犬情報）
   municipality: 静岡県
@@ -5110,6 +5365,23 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: pref_shizuoka-2
+  name: 静岡県動物愛護センター（譲渡候補の猫）
+  municipality: 静岡県動物愛護センター
+  prefecture: 静岡県
+  phone: 0545-30-6875
+  address: 〒417-0801 富士市大淵2158（動物愛護センター）
+  url: https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081733/index.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081733/index.html"
+  verified_address_url: "https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081733/index.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shizuoka-2.yaml
+  photo: pending
+  enabled: true
+  note: "静岡県動物愛護センターの「譲渡動物情報」（譲渡候補猫・譲渡候補犬・トレーニング中の犬猫の 3 つの節）。里親募集の掲載元が 1 つも無かった静岡県に足した（2026-11-29 POLICY.md 方針 13。台帳の pref_shizuoka は同じ県の迷い犬情報で別ページ）。譲渡候補猫の節は 1 頭ずつ「写真（YouTube の動画へのリンク）と 名前ちゃん（動画）」だけで、性別・年齢などの文字の情報が無い。2026-11-29 は 5 頭（すみれ・あずき・なぎ・きなこ・しずく）。最初の 1 組はひだまりにゃんテラス（ビタワン ふれあいエリア）の施設紹介で、動物ではないので載せない。譲渡候補犬は「現在、譲渡可能な犬はいません。」、トレーニング中は「現在、トレーニング中の動物はいません。」（2026-11-29）。種別は直前の節の見出しで決める。動画の URL は「元ページのリンク」にしない。電話・所在地は同ページの問い合わせ欄。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: city_takamatsu_kagawa-1
   name: 高松市 わんにゃん高松（収容中犬）
   municipality: 高松市 わんにゃん高松

@@ -1,0 +1,17 @@
+# 三重県動物愛護推進センター（あすまいる） 保健所にいる譲渡対象犬・猫 http://www.pref.mie.lg.jp/douaigo/HP/m0306100035.htm
+# 「下記に掲載中の犬・猫は保健所にて飼養管理中のため、あすまいるにはいません」。作りは犬・猫のページ（pref_mie-1・2）と同じ div.center-body だが、名前の caption が空で、
+# 1 つ目の p は「雑種、メス、推定年齢６～７歳、体格　中型（１０ｋｇくらい）」「雑種、女の子、１０歳（推定）、体格　中型」と書き方が日で変わる（色の欄は無い）。犬猫の別も書いていないので種別なし。
+# 「※県内のボランティア団体へ譲渡しました。」の子は載せない（POLICY.md 方針 21。Wayback 2024-05 の版）。「※ただいま、譲渡に向けて調整中です。」は決まっていないので載せる。
+# 0 頭の日は「現在、掲載可能な情報はありません。」（2026-11-29）・「ただいま、掲載可能な情報はありません。」（2026-07 の Wayback）。動物のいた 2024-05・2025-01 の版には出ない。
+rows: "div.center-body:has(> div.section-image)"
+row_filter:
+  field_lacks: {status: ["譲渡しました", "見つかりました", "決まりました"]}
+image: {selector: "div.section-image img@src", allow: ["^/common/content/"]}   # 写真は /common/content/<番号>.jpg。ゴミ画像の判定（/common/）を通す（image.allow）
+fields:
+  breed: {selector: "div.main-text-r p:nth-of-type(1)", regex: "^([^、\\s]+)、"}
+  sex: {selector: "div.main-text-r p:nth-of-type(1)", regex: "^[^、]+、([^、]+)、"}
+  age: {selector: "div.main-text-r p:nth-of-type(1)", regex: "((?:推定年齢)?[^、]*(?:歳|か月|ヶ月)[^、]*?)(?:、|\\s*体格|$)"}
+  size: {selector: "div.main-text-r p:nth-of-type(1)", regex: "体格\\s*(.+)$"}
+  note: {selector: "div.main-text-r p:nth-of-type(2)"}
+  status: {selector: "div.main-text-r p:nth-of-type(2)", regex: "※\\s*(?:県内のボランティア団体へ|(?:新しい|新たな)飼い?主さんが)(譲渡しました|見つかりました|決まりました)"}   # 除外判定用（animals には出ない）
+empty_text: ["掲載可能な情報はありません"]

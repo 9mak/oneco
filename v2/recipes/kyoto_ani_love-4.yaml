@@ -1,0 +1,16 @@
+# 京都動物愛護センター 飼い主さんを募集している犬猫（猫） https://kyoto-ani-love.com/recruit-animal/cat/
+# 作りは犬（kyoto_ani_love-3）と同じ。1 頭 = div.content 1 つ。見出しの状態（決まりました・検討中・支所で飼育管理中）の扱いも同じ。
+# 「子猫たち」（写真 1 枚・性別「オス・メス」・備考に「子猫については入れ替わりが早いため SNS にて紹介」）は、掲載元が 1 件にまとめた掲載なのでまとめたまま 1 件で載せる（POLICY.md 方針 24）。
+# 0 頭の日の書き方は未確認（Wayback 2022〜2026 の猫の 8 版はどれも 6 頭以上）。0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+rows: "div.information-owner-recruit-content div.content"
+row_filter:
+  field_lacks: {status: ["決まりました"]}
+image: "div.image img@src"
+fields:
+  name: {selector: "h2", regex: "^(?:センター名[:：]\\s*)?(.+?)(?:\\s*[（(][^（()）]*(?:決まりました|検討中|支所)[^（()）]*[)）])*\\s*$"}
+  breed: {label: "種類"}
+  sex: {label: "性別"}
+  age: {label: "年齢"}
+  size: {label: "体重"}
+  note: {join: [{selector: "h2", regex: "[（(]([^（()）]*(?:検討中|支所)[^（()）]*)[)）]"}, {label: "性格"}, {selector: "div.note"}], sep: " "}
+  status: {selector: "h2", regex: "(決まりました)"}   # 除外判定用（animals には出ない）

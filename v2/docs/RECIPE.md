@@ -14,6 +14,7 @@ image: "img@src"               # 行の中の写真（省略時は img@src）
 # image: {selector: "p.imageright img@src", scope: prev_siblings, stop_at: row}   # 遡りを「同じタグ名」でなく「前の行（rows に当たる要素）」で止める（行も写真も p のとき。岩手県）
 # image: {selector: "p.imageleft img@src", scope: prev_siblings, stop_at: "row, h2"}   # stop_at に「row, セレクタ」と書くと、前の行に加えてそのセレクタに当たる兄弟（h2 等）の手前でも遡りを止める。最初の子の写真の遡りが、前の節（別の slug の迷子の節）の写真まで届くのを防ぐ（岩手県 県央。2026-11-07）
 # image: {selector: "p.imagecenter img@src", scope: next_siblings}   # 写真が行の後ろ（直後の兄弟要素）にあるとき。prev_siblings と対称（名古屋市 譲渡猫）。self_or_next_siblings もある
+# image: {selector: "div.section-image img@src", allow: ["^/common/content/"]}   # 写真の URL がゴミ画像の判定（/common/ など）に当たるサイトで、その置き場だけ写真として通す（allow は exclude に勝てない）。三重県 あすまいる（写真が /common/content/<番号>.jpg）。selector で動物の枠の中の img だけに絞って使う
 # image: {selector: "img@src", match_field: management_no}   # 写真が本体と別の表にあるとき。行で取った項目（管理番号）の値を src か alt に含む画像を文書全体から探し、文書順で先の 1 枚（仙台市 譲渡猫）。前が英数字・後ろが数字の位置には当てない（C2509 を c25093.jpg に当てない）。後ろに英字 1 文字の枝番が付くもの（c22068b.jpg・alt「C22068B」）は同じ子として当て、英字 2 文字以上や英字の後ろに英数字が続くものは当てない。枝番の英字が別の子を表すサイト（本体の表に C25093A・C25093B がある）では使わない。値が無い・見つからない行は写真なし
 fields:
   name: "td:nth-of-type(2)"

@@ -1,0 +1,22 @@
+# 島根県 出雲保健所 譲渡動物情報 https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zyoutodoubutuzyouhouitirann.html
+# 「譲渡動物情報一覧」の表（caption）の管理番号のリンクから個体ページ（zyoutodobutu<番号>.html）を辿り、1 ページ = 1 頭（rows: body）。
+# 一覧の行は td でなく th だけで書かれている（見出しも th）ので、リンクのある行を辿る。個体ページは写真 p と「詳細」表（管理番号・場所・動物種別・大きさ・種類・性別・年齢・毛色・毛の長さ・性格・不妊・去勢処理・備考）。
+# 同じページの「出雲市内の家庭で飼育中の動物の譲渡情報」は飼い主の手放し（POLICY.md 方針 41）なので辿らない（一覧の表の外）。
+# 一覧の下の「現在保護している動物はおりません。」は子がいる日にも出ている（2026-11-29 は 1 頭の下に出ている）ので 0 頭の根拠にしない。0 頭の日の書き方は未確認で empty_text は書かない（POLICY.md 方針 52）。
+steps:
+  - follow_all: "table:has(caption:-soup-contains('譲渡動物情報一覧')) a[href*='/izumo_hoken/']@href"
+    skip_errors: true
+rows: "body"
+image: "img[src*='.data/']@src"
+fields:
+  management_no: {regex: "管理番号\\s*(\\S+)"}
+  breed: {label: "種類"}
+  sex: {label: "性別"}
+  age: {label: "年齢"}
+  size: {label: "大きさ"}
+  color: {label: "毛色"}
+  note: {join: [{label: "性格"}, {regex: "(不妊・去勢処理\\s*\\S+)"}, {label: "備考"}], sep: " "}
+  species: {label: "動物種別"}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}
