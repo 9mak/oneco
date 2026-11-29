@@ -1,0 +1,18 @@
+# 静岡県動物愛護センター 譲渡動物情報 https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081733/index.html
+# 「譲渡候補猫」の節に、1 頭ずつ「写真（YouTube の動画へのリンク）＋ 名前ちゃん（動画）」が並ぶ（性別・年齢などの文字の情報は無い）。
+# 1 頭 = 写真の li（li.imglink）と、続く文字の li（「すみれちゃん（動画）」。しずくは「しずくちゃんの爪切り（動画）」も続く）。row_until で後ろの li を次の写真の手前までまとめる。
+# 最初の 1 組は動物でなく施設の紹介（「ひだまりにゃんテラスで遊ぶ猫（動画）」ビタワン ふれあいエリア）なので text_lacks で外す。
+# 名前は写真の alt（「すみれ（外部リンク・新しいウィンドウで開きます）」）から取る。リンク先は YouTube で、oneco の「元ページのリンク」には使わない（detail を取らない）。
+# 種別は直前の節の見出し（「譲渡候補猫」「譲渡候補犬」）で決める。犬の節は 2026-11-29 は「現在、譲渡可能な犬はいません。」（動物の li が無い）。
+# 0 頭の日の書き方は未確認（保存・Wayback の確認は台帳の note）。0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+rows: "ul.objectlink > li.imglink"
+row_until: "li.imglink"
+row_filter:
+  text_lacks: ["ひだまりにゃんテラス"]
+image: "img:not(.external)@src"
+fields:
+  name: {selector: "img:not(.external)", attr: "alt", regex: "^(.+?)\\s*[（(]外部リンク"}
+species:
+  from: heading
+  selector: "div[style*='eb6d8d'] strong"
+  map: {"猫": cat, "犬": dog}

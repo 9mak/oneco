@@ -4935,6 +4935,23 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: pref_shizuoka-2
+  name: 静岡県動物愛護センター（譲渡候補の猫）
+  municipality: 静岡県動物愛護センター
+  prefecture: 静岡県
+  phone: 0545-30-6875
+  address: 〒417-0801 富士市大淵2158（動物愛護センター）
+  url: https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081733/index.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081733/index.html"
+  verified_address_url: "https://www.pref.shizuoka.jp/kenkofukushi/eiseiyakuji/dobutsuaigo/1081733/index.html"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shizuoka-2.yaml
+  photo: pending
+  enabled: true
+  note: "静岡県動物愛護センターの「譲渡動物情報」（譲渡候補猫・譲渡候補犬・トレーニング中の犬猫の 3 つの節）。里親募集の掲載元が 1 つも無かった静岡県に足した（2026-11-29 POLICY.md 方針 13。台帳の pref_shizuoka は同じ県の迷い犬情報で別ページ）。譲渡候補猫の節は 1 頭ずつ「写真（YouTube の動画へのリンク）と 名前ちゃん（動画）」だけで、性別・年齢などの文字の情報が無い。2026-11-29 は 5 頭（すみれ・あずき・なぎ・きなこ・しずく）。最初の 1 組はひだまりにゃんテラス（ビタワン ふれあいエリア）の施設紹介で、動物ではないので載せない。譲渡候補犬は「現在、譲渡可能な犬はいません。」、トレーニング中は「現在、トレーニング中の動物はいません。」（2026-11-29）。種別は直前の節の見出しで決める。動画の URL は「元ページのリンク」にしない。電話・所在地は同ページの問い合わせ欄。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）。0 頭の日の書き方は未確認で empty_text は書かない"
 - slug: city_takamatsu_kagawa-1
   name: 高松市 わんにゃん高松（収容中犬）
   municipality: 高松市 わんにゃん高松
