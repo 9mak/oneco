@@ -3171,6 +3171,57 @@ sources:
     pdf: false
     list_link_pattern: a[href*='/doubutuaigo/kiji']
     pdf_link_pattern: null
+- slug: city_kumamoto-3
+  name: 熊本市（飼い主が探している犬）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/doubutuaigo/list03635.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.kumamoto.jp/doubutuaigo/list03635.html"
+  verified_address_url: "https://www.city.kumamoto.jp/doubutuaigo/list03635.html"
+  kind: lost
+  species: dog
+  mode: recipe
+  recipe: recipes/city_kumamoto-3.yaml
+  enabled: true
+  photo: pending
+  note: '掲載漏れの棚卸しで追加（2026-11-29 W006）。熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」の不明犬のページ（2026-11-29 は 0 頭）。保護中の迷子（city_kumamoto-1・-2 は list03612・list03615）とは別のページ。親の list03634 は 3 ページの合算なので足さない。保護中の迷子と同じ CMS で、一覧の記事（kijiNNNNNNNN）を辿る。記事の「不明情報」の表が 1 頭分で、1 つの記事に 2 頭いる日もある。熊本市から写真の可の返事がまだ無く、規約でも可と言えないので、確認が取れるまで写真を出さない（photo は pending）。電話と所在地は 3 ページのフッターに書いてあるもの。'
+- slug: city_kumamoto-4
+  name: 熊本市（飼い主が探している猫）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/doubutuaigo/list03636.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.kumamoto.jp/doubutuaigo/list03636.html"
+  verified_address_url: "https://www.city.kumamoto.jp/doubutuaigo/list03636.html"
+  kind: lost
+  species: cat
+  mode: recipe
+  recipe: recipes/city_kumamoto-4.yaml
+  enabled: true
+  photo: pending
+  note: '掲載漏れの棚卸しで追加（2026-11-29 W006）。熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」の不明猫のページ（2026-11-29 は 4 記事・5 頭）。保護中の迷子（city_kumamoto-1・-2 は list03612・list03615）とは別のページ。親の list03634 は 3 ページの合算なので足さない。保護中の迷子と同じ CMS で、一覧の記事（kijiNNNNNNNN）を辿る。記事の「不明情報」の表が 1 頭分で、1 つの記事に 2 頭いる日もある。熊本市から写真の可の返事がまだ無く、規約でも可と言えないので、確認が取れるまで写真を出さない（photo は pending）。電話と所在地は 3 ページのフッターに書いてあるもの。'
+- slug: city_kumamoto-5
+  name: 熊本市（飼い主が探しているその他の動物）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/doubutuaigo/list03637.html
+  verified_at: '2026-11-29'
+  verified_phone_url: "https://www.city.kumamoto.jp/doubutuaigo/list03637.html"
+  verified_address_url: "https://www.city.kumamoto.jp/doubutuaigo/list03637.html"
+  kind: lost
+  species: mixed
+  mode: recipe
+  recipe: recipes/city_kumamoto-5.yaml
+  enabled: true
+  photo: pending
+  note: '掲載漏れの棚卸しで追加（2026-11-29 W006）。熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」の不明動物（犬・猫以外）のページ（2026-11-29 は 0 頭）。保護中の迷子（city_kumamoto-1・-2 は list03612・list03615）とは別のページ。親の list03634 は 3 ページの合算なので足さない。保護中の迷子と同じ CMS で、一覧の記事（kijiNNNNNNNN）を辿る。記事の「不明情報」の表が 1 頭分で、1 つの記事に 2 頭いる日もある。熊本市から写真の可の返事がまだ無く、規約でも可と言えないので、確認が取れるまで写真を出さない（photo は pending）。電話と所在地は 3 ページのフッターに書いてあるもの。'
 - slug: kumamoto_doubutuaigo-1
   name: 熊本県動物愛護センター（センター譲渡犬）
   municipality: 熊本県動物愛護センター

@@ -1,0 +1,32 @@
+# 熊本市（飼い主が探しているその他の動物） https://www.city.kumamoto.jp/doubutuaigo/list03637.html
+# 猫の city_kumamoto-4 と同じ作り（記事の「不明情報」の表を 1 頭として読む。理由と写真の取り方は -4 の先頭）。2026-11-29 追加。2026-11-29 は 0 頭の日で、記事の実物はまだ無い。
+#   犬猫以外のページなので、種別は種類の欄（うさぎ・鳥 など）で決め、犬猫でなければ「その他」にする（allow_other）。種類の欄は breed にも入れる。
+#   実物が出たら、種類の欄の書き方と写真の並びを確かめる。
+# 0 頭の日は記事の並び（div.kijiArea）ごとページから消える（保護中の迷子と同じ）。枠の見出し（h1.classTitle）はあるが器も記事へのリンクも 1 つも無い日だけ 0 頭にする。
+steps:
+  - follow_all: "div.kijiArea ul.kijilist li.loadbox div.title a@href"
+    script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"
+rows: "#mainShosai table.__wys_table"
+row_filter:
+  text_has_any: ["不明日時", "不明場所"]
+image: {selector: "li:last-child img@src", scope: prev_siblings, stop_at: "row, div:has(table.__wys_table)"}
+species:
+  from: field
+  allow_other: true
+fields:
+  species: {label: "種類"}
+  breed: {label: "種類"}
+  color: {label: "毛色"}
+  sex: {label: "性別"}
+  age: {label: "推定年齢"}
+  size: {label: "体格"}
+  location: {label: "不明場所"}
+  shelter_date: {label: "不明日時"}
+  note:
+    join:
+      - {label: "首輪", prefix: "首輪："}
+      - {label: "その他"}
+    sep: "。"
+empty_absent:
+  page: "#cont_body div.wideMenu h1.classTitle:-soup-contains('不明動物（犬・猫以外）')"
+  none: "#cont_body div.kijiArea, #cont_body ul.kijilist, #cont_body li.loadbox, #cont_body a[href*='kiji'], #cont_body div.wideMenu a[href]"

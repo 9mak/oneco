@@ -1,0 +1,33 @@
+# 熊本市（飼い主が探している猫） https://www.city.kumamoto.jp/doubutuaigo/list03636.html
+# 熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」（不明犬 list03635・不明猫 list03636・不明動物 list03637。親の list03634 は 3 ページの合算）。2026-11-29 追加。
+# 保護中の迷子（city_kumamoto-1・-2）と同じ CMS: 一覧 div.kijiArea > ul.kijilist > li.loadbox の記事リンクを個別ページ（kijiNNNNNNNN）へ辿る。
+#   記事が 1 件の日は一覧を出さず script の location.href で記事へ飛ばす（-2 と同じ。script_url）。
+# 記事の作りは保護中の迷子と違う: 写真は ul の li（wys_imgList）、属性は「不明情報」の表（table.__wys_table。不明日時・不明場所・種類・毛色・性別・推定年齢・首輪・体格・その他）。
+#   1 頭 = 表 1 つ。1 つの記事に 2 頭いる日がある（2026-11-26 の記事: キジと茶トラ）ので、行は記事でなく表にする。
+#   写真は表の前の兄弟（その頭の写真の塊）から取り、前の頭の塊（表を含む div）で止める。写真の先頭は 2 頭で共通の「一緒」の写真のことがあり ID が重なるので、頭ごとの最後の 1 枚から取る。
+# 不明日時・不明場所は shelter_date・location に入れる（「飼い主が探している」ページの不明になった日と場所）。首輪とその他は note に。
+# 種類の欄は「猫」だけで品種ではないので読まない（breed は付けない）。
+# 0 頭の日は記事の並び（div.kijiArea）ごとページから消える（保護中の迷子と同じ）。枠の見出し（h1.classTitle）はあるが器も記事へのリンクも 1 つも無い日だけ 0 頭にする。
+# 記事に「不明情報」の表が無い投稿（写真と文だけ）は行にならない。今の 4 記事は全部表がある。
+steps:
+  - follow_all: "div.kijiArea ul.kijilist li.loadbox div.title a@href"
+    script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"
+rows: "#mainShosai table.__wys_table"
+row_filter:
+  text_has_any: ["不明日時", "不明場所"]
+image: {selector: "li:last-child img@src", scope: prev_siblings, stop_at: "row, div:has(table.__wys_table)"}
+fields:
+  color: {label: "毛色"}
+  sex: {label: "性別"}
+  age: {label: "推定年齢"}
+  size: {label: "体格"}
+  location: {label: "不明場所"}
+  shelter_date: {label: "不明日時"}
+  note:
+    join:
+      - {label: "首輪", prefix: "首輪："}
+      - {label: "その他"}
+    sep: "。"
+empty_absent:
+  page: "#cont_body div.wideMenu h1.classTitle:-soup-contains('不明猫')"
+  none: "#cont_body div.kijiArea, #cont_body ul.kijilist, #cont_body li.loadbox, #cont_body a[href*='kiji'], #cont_body div.wideMenu a[href]"
