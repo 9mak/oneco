@@ -9,7 +9,7 @@ rows: "ul.objectlink > li.imglink"
 row_until: "li.imglink"
 row_filter:
   text_lacks: ["ひだまりにゃんテラス"]
-  field_has_any: {section: ["譲渡候補"]}   # 「現在トレーニング中の犬猫」の節の子は、まだ譲渡候補でないので載せない
+  field_lacks: {section: ["トレーニング"]}   # 「現在トレーニング中の犬猫」の節の子は、まだ譲渡候補でないので載せない。捨てる側の条件にして、見出しを読めない日に全部を捨てて 0 頭と確定しない（方針 52）
 image: "img:not(.external)@src"
 fields:
   section: {from: heading, selector: "div[style*='eb6d8d'] strong"}   # 直前の節の見出し（除外判定用。animals には出ない）

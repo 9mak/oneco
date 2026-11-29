@@ -105,3 +105,15 @@ def test_a_cat_in_the_training_section_is_not_listed_for_adoption() -> None:
     assert res is not None
     assert [a["name"] for a in res.animals] == ["すみれ", "あずき", "なぎ", "きなこ", "しずく"]
     assert not any(a["species"] is None for a in res.animals)
+
+
+def test_a_changed_section_heading_does_not_drop_the_cats_to_zero() -> None:
+    # 節の見出しの色や言い方が変わって見出しを読めない日に、譲渡候補の子を全部捨てて 0 頭と確定しない（POLICY.md 方針 52）
+    for old, new in (("eb6d8d", "123456"), ("譲渡候補猫", "譲渡できる猫")):
+        html = _html()
+        assert old in html
+        c = _collect(html.replace(old, new))
+        assert c.status != "empty"
+        res = c.result
+        assert res is not None
+        assert [a["name"] for a in res.animals] == ["すみれ", "あずき", "なぎ", "きなこ", "しずく"]
