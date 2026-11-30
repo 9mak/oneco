@@ -13,7 +13,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
 from collector.registry import Source, load_sources
 
@@ -22,7 +21,6 @@ FIX = Path(__file__).resolve().parent / "fixtures"
 BUILD_PY = ROOT / "site" / "build.py"
 CONFIG = {"site_name": "oneco", "base_url": "https://oneco.pages.dev", "affiliate": []}
 DEED = "https://creativecommons.org/licenses/by/4.0/deed.ja"
-SENDAI = ["city_sendai-1", "city_sendai-2", "city_sendai-3"]
 
 
 def _load_build():
@@ -83,13 +81,15 @@ def test_detail_page_shows_attribution_license_and_modification_note(tmp_path: P
     a = _with_photo(data, slug)
     html = _page(_build(tmp_path / "d", data), a["id"])
     credit = _credit(html)
-    # 出典の名前と元ページのリンク（「自治体の公式ページを見る」と同じ source_url）
-    assert f'<a href="{a["source_url"]}" rel="noopener" target="_blank">仙台市</a>' in credit
-    assert "写真の出典" in credit
-    # ライセンスの名称と URI のリンク
-    assert f'<a href="{DEED}"' in credit and ">CC BY 4.0</a>" in credit
-    # 写真は切り抜かず全体を出す（object-fit: contain）ので、大きさを変えただけと書く。切り抜きとは書かない
-    assert "加工" in credit and "切り抜" not in credit
+    # 文言は site/build.py の PHOTO_CREDIT_TEMPLATE（差し替え可）。ここでは中身の 3 点（出典の名前と元ページのリンク・
+    # ライセンスの名称と URI のリンク）が template の場所に入っていることを確かめ、文の言い回しは固定しない
+    build = _load_build()
+    who = f'<a href="{a["source_url"]}" rel="noopener" target="_blank">仙台市</a>'   # 「自治体の公式ページを見る」と同じ source_url
+    lic = f'<a href="{DEED}" rel="license noopener" target="_blank">CC BY 4.0</a>'
+    assert credit == f'<p class="photo-credit">{build.PHOTO_CREDIT_TEMPLATE.format(who=who, license=lic)}</p>'
+    assert "{who}" in build.PHOTO_CREDIT_TEMPLATE and "{license}" in build.PHOTO_CREDIT_TEMPLATE
+    # 写真は切り抜かず全体を出す（object-fit: contain）ので、切り抜きとは書かない
+    assert "切り抜" not in credit
     # 写真の直後（本文より前）にある
     assert html.index("<img") < html.index('class="photo-credit"') < html.index('class="detail-body"')
 
@@ -134,8 +134,8 @@ def test_sources_list_row_shows_cc_by_link(tmp_path: Path):
     out = _build(tmp_path / "d", _data(license_slug=_first_slug_with_photo()))
     srcs = (out / "sources" / "index.html").read_text(encoding="utf-8")
     row = next(r for r in srcs.split("<li ") if 'class="src st-ok"' in r and "CC BY 4.0" in r)
-    assert f'写真は <a href="{DEED}" rel="license noopener" target="_blank">CC BY 4.0</a>' in row
-    assert "出典: 仙台市" in row
+    lic = f'<a href="{DEED}" rel="license noopener" target="_blank">CC BY 4.0</a>'
+    assert _load_build().SOURCE_LICENSE_TEMPLATE.format(license=lic, name="仙台市") in row   # 文言は SOURCE_LICENSE_TEMPLATE（差し替え可）
     assert srcs.count("CC BY 4.0") == 1   # license を持つ掲載元の行だけ
 
 
@@ -201,6 +201,7 @@ def test_build_with_registry_shows_license_even_when_nothing_is_pending(tmp_path
 
 
 def test_real_registry_license_values_are_known():
+    """license を持つ掲載元がまだ 0 件でも通る（仙台市の台帳の切り替えは別の PR）。持つ掲載元は、既知の値・出典の名前・photo: ok がそろう。"""
     raw = yaml.safe_load((ROOT / "registry" / "sources.yaml").read_text(encoding="utf-8"))["sources"]
     known = set(_load_build().LICENSES)
     for s in raw:
@@ -210,13 +211,3 @@ def test_real_registry_license_values_are_known():
             assert s.get("photo") == "ok", f'{s["slug"]}: license は写真を出す掲載元だけに書く'
         else:
             assert "attribution" not in s, s["slug"]
-
-
-@pytest.mark.parametrize("slug", SENDAI)
-def test_real_registry_sendai_photo_ok_with_cc_by(slug: str):
-    s = {x.slug: x for x in load_sources()}[slug]
-    assert (s.photo, s.license, s.attribution, s.enabled) == ("ok", "cc-by-4.0", "仙台市", True)
-    raw = {d["slug"]: d for d in yaml.safe_load((ROOT / "registry" / "sources.yaml").read_text(encoding="utf-8"))["sources"]}
-    note = raw[slug]["note"]
-    assert "2026-11-25" in note and "CC BY" in note and "返事" in note and "2026-11-30" in note
-    assert "pending" not in note

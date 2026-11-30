@@ -85,6 +85,10 @@ SPECIES = {"dog": "犬", "cat": "猫", "other": "その他"}
 # （PR #126 の reviewer と Codex の指摘、2026-11-15 おまえさん決定）
 # 台帳の license の値 → （表示名, ライセンスの URI）。ここに無い値は表示しない（T660）
 LICENSES = {"cc-by-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/deed.ja")}
+# 写真の出典・ライセンスの表示の文言（公開ページの文。差し替えるときはここだけ直す。{who} は出典の名前（元ページへのリンク）、
+# {license} はライセンスのリンク、{name} は出典の名前）。個体ページの写真の下と、情報源の一覧の行で使う（T660）
+PHOTO_CREDIT_TEMPLATE = "写真の出典: {who}（{license}）。写真は加工せず、枠の大きさに合わせて大きさだけ変えて全体を表示しています。"
+SOURCE_LICENSE_TEMPLATE = "（写真は {license}。出典: {name}）"
 KINDS = {"adoption": "里親募集", "sheltered": "保護中", "stray": "保護中", "lost": "飼い主が探してます"}
 GROUPS = {"adopt": "里親募集", "missing": "迷子情報"}
 MISSING_SUB = {"sheltered": "shelter", "stray": "shelter", "lost": "lost"}   # 迷子情報の内訳の絞り込み
@@ -703,8 +707,8 @@ def photo_credit(data: dict[str, Any], a: dict[str, Any]) -> str:
     label, uri, name = lic
     src = safe_url(a.get("source_url"))
     who = f'<a href="{esc(src)}" rel="noopener" target="_blank">{esc(name)}</a>' if src else esc(name)
-    return (f'<p class="photo-credit">写真の出典: {who}（<a href="{esc(uri)}" rel="license noopener" target="_blank">{esc(label)}</a>）。'
-            f'写真は加工せず、枠の大きさに合わせて大きさだけ変えて全体を表示しています。</p>\n')
+    link = f'<a href="{esc(uri)}" rel="license noopener" target="_blank">{esc(label)}</a>'
+    return f'<p class="photo-credit">{PHOTO_CREDIT_TEMPLATE.format(who=who, license=link)}</p>\n'
 
 
 def badges(a: dict[str, Any]) -> str:
@@ -1036,8 +1040,8 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
                     res += "（写真は出していません）" if str(s.get("kind")) == "lost" else "（写真は自治体の意向で出していません）"
                 elif lic := source_license(data, s.get("slug")):
                     # 写真の利用許諾（CC BY 4.0 など）がある掲載元は、行にライセンスと出典の名前を出す（T660）
-                    res += (f'（写真は <a href="{esc(lic[1])}" rel="license noopener" target="_blank">{esc(lic[0])}</a>。'
-                            f'出典: {esc(lic[2])}）')
+                    lic_link = f'<a href="{esc(lic[1])}" rel="license noopener" target="_blank">{esc(lic[0])}</a>'
+                    res += SOURCE_LICENSE_TEMPLATE.format(license=lic_link, name=esc(lic[2]))
             elif status == "link_only":
                 res = "このページは一覧を読み取らず、リンクだけ載せています"
             else:
