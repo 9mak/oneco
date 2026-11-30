@@ -22,7 +22,8 @@ KNOWN = yaml.safe_load((ROOT / "registry" / "discover_known.yaml").read_text(enc
 
 MACHIDA = ["city_machida-2", "city_machida-3", "city_machida-4"]
 PENDING13 = [
-    "aniwel_okinawa-3", "aniwel_okinawa-4", "animal_net_nagasaki-3", "city_maebashi-2", "city_funabashi-4",
+    "aniwel_okinawa-3", "aniwel_okinawa-4", "animal_net_nagasaki-3", "city_maebashi-2",
+    # city_funabashi-4 は 11/30 の船橋市の返事（写真は使わないで）で pending から no（link_only）に変わった
     "pref_tottori-2", "city_miyazaki-4", "city_miyazaki-5", "kochi_apc-3", "kochi_apc-4",
     "spec_douaicenter-9", "spec_douaicenter-10", "spec_douaicenter-11",
 ]
