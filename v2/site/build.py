@@ -83,6 +83,12 @@ SPECIES = {"dog": "犬", "cat": "猫", "other": "その他"}
 # 迷子情報の中は「保護中」（sheltered・stray）と「飼い主が探してます」（lost）。指示書は「施設で保護中」だったが、
 # 千葉市・旭川市・越谷市・埼玉県の個人保護など市民が自宅で保護している子もいる（T518）ので、場所を断定しない「保護中」にした
 # （PR #126 の reviewer と Codex の指摘、2026-11-15 おまえさん決定）
+# 台帳の license の値 → （表示名, ライセンスの URI）。ここに無い値は表示しない（T660）
+LICENSES = {"cc-by-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/deed.ja")}
+# 写真の出典・ライセンスの表示の文言（公開ページの文。差し替えるときはここだけ直す。{who} は出典の名前（元ページへのリンク）、
+# {license} はライセンスのリンク、{name} は出典の名前）。個体ページの写真の下と、情報源の一覧の行で使う（T660）
+PHOTO_CREDIT_TEMPLATE = "写真は{who}のページから加工せず表示しています（{license}）。切り抜かず、枠に収まる大きさで全体を見せています。"
+SOURCE_LICENSE_TEMPLATE = "（写真の出典: {name}・{license}）"
 KINDS = {"adoption": "里親募集", "sheltered": "保護中", "stray": "保護中", "lost": "飼い主が探してます"}
 GROUPS = {"adopt": "里親募集", "missing": "迷子情報"}
 MISSING_SUB = {"sheltered": "shelter", "stray": "shelter", "lost": "lost"}   # 迷子情報の内訳の絞り込み
@@ -677,6 +683,34 @@ def photo_box(a: dict[str, Any], *, big: bool = False) -> str:
             f'onerror="this.parentNode.classList.add(\'noimg\');this.remove()">{placeholder(small=not big)}</div>')
 
 
+def source_license(data: dict[str, Any], slug: Any) -> tuple[str, str, str] | None:
+    """掲載元の写真のライセンス（表示名, URI, 出典の名前）。photo が ok で、license が LICENSES にあり、出典の名前があるときだけ。"""
+    for s in data.get("sources", []):
+        if isinstance(s, dict) and s.get("slug") == slug:
+            lic = LICENSES.get(str(s.get("license") or ""))
+            name = str(s.get("attribution") or "").strip()
+            if lic and name and str(s.get("photo") or "pending") == "ok":
+                return lic[0], lic[1], name
+            return None
+    return None
+
+
+def photo_credit(data: dict[str, Any], a: dict[str, Any]) -> str:
+    """個体ページの写真の下の出典とライセンスの表示（CC BY 4.0 の表示: 出典の名前と元ページ・ライセンスの名称と URI・改変の有無）。
+    写真が出ている子で、掲載元に license があるときだけ。写真は object-fit: contain で切り抜かず全体を出しているので、
+    「加工せず、切り抜かず、枠に収まる大きさで全体を見せている」と書く。CSS を cover などに変えたらこの文も直す（試験で CSS を確かめている）。"""
+    if not safe_url(a.get("image_url")):
+        return ""
+    lic = source_license(data, a.get("source"))
+    if not lic:
+        return ""
+    label, uri, name = lic
+    src = safe_url(a.get("source_url"))
+    who = f'<a href="{esc(src)}" rel="noopener" target="_blank">{esc(name)}</a>' if src else esc(name)
+    link = f'<a href="{esc(uri)}" rel="license noopener" target="_blank">{esc(label)}</a>'
+    return f'<p class="photo-credit">{PHOTO_CREDIT_TEMPLATE.format(who=who, license=link)}</p>\n'
+
+
 def badges(a: dict[str, Any]) -> str:
     """区分のバッジ、続けて種別のバッジ（種別なしの子は区分だけ）。"""
     sp, kd = species_key(a), str(a.get("kind") or "")
@@ -945,7 +979,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
     body = f"""<nav class="crumbs"><a class="back-link" href="{esc(pref_path(pref))}">‹ {esc(pref)}の一覧へ</a></nav>
 {pr_html}<article class="detail-box" data-id="{esc(a['id'])}" data-pref="{esc(pref)}" data-kind="{esc(kind)}" data-species="{esc(species_key(a))}">
 {photo_box(a, big=True)}
-<div class="detail-body">
+{photo_credit(data, a)}<div class="detail-body">
 {badges(a)}
 <h1 class="detail-title">{esc(card_title(a))}</h1>
 <h2 class="detail-sec">この子の情報</h2>
@@ -1004,6 +1038,10 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
                     # 飼い主が探している迷子（lost）のページは、自治体の返事ではなくこちらの決まりで写真を出していない
                     # （飼い主の方が届け出た写真と思われるため。町田市 -2〜-4 ほか）。自治体の意向とは書かない（T652）
                     res += "（写真は出していません）" if str(s.get("kind")) == "lost" else "（写真は自治体の意向で出していません）"
+                elif lic := source_license(data, s.get("slug")):
+                    # 写真の利用許諾（CC BY 4.0 など）がある掲載元は、行にライセンスと出典の名前を出す（T660）
+                    lic_link = f'<a href="{esc(lic[1])}" rel="license noopener" target="_blank">{esc(lic[0])}</a>'
+                    res += SOURCE_LICENSE_TEMPLATE.format(license=lic_link, name=esc(lic[2]))
             elif status == "link_only":
                 res = "このページは一覧を読み取らず、リンクだけ載せています"
             else:
@@ -1323,6 +1361,7 @@ p{margin:.4em 0}
 .btn-primary:hover{background:var(--accent-dark)}
 .btn-secondary{display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--accent-dark);border:1px solid var(--accent-line);text-decoration:none;font-weight:600;border-radius:10px;padding:10px 14px;min-height:44px;text-align:center}
 .action-none{margin:0;font-size:.9rem}
+.photo-credit{margin:0;padding:8px 16px 0;font-size:.78rem;color:var(--mute);line-height:1.5}
 .detail-fine{margin:12px 4px 0;font-size:.78rem;color:var(--mute);line-height:1.5;text-align:center}
 .cta{display:block;background:var(--accent);color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:1.05rem;padding:14px 16px;border-radius:12px;margin:14px 0}
 .cta:hover{background:var(--accent-dark)}
@@ -1504,9 +1543,22 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
     photo = {str(s.get("slug")): str(s.get("photo") or "pending") for s in reg.get("sources", []) if isinstance(s, dict)}
     if not photo:
         return data
-    sources = [({**s, "photo": photo[str(s.get("slug"))]} if isinstance(s, dict) and str(s.get("slug")) in photo else s)
-               for s in data.get("sources", [])]
+    # 写真の利用許諾（T660）も台帳の今の値にそろえる。台帳に無ければ None（掲載元の表示は変わらない）
+    lic = {str(s.get("slug")): {"license": s["license"], "attribution": s.get("attribution")}
+           for s in reg.get("sources", []) if isinstance(s, dict) and s.get("license")}
+    sources = []
+    for row in data.get("sources", []):
+        s = row
+        if isinstance(row, dict) and str(row.get("slug")) in photo:
+            slug = str(row.get("slug"))
+            # 台帳に license が無い掲載元は、収集データに残っていた license も外す（license を外した台帳の変更が次の build で効く）
+            s = {**row, "photo": photo[slug], **(lic.get(slug) or {k: None for k in ("license", "attribution") if k in row})}
+        sources.append(s)
     return {**data, "sources": sources}
+
+
+def has_license(data: dict[str, Any]) -> bool:
+    return any(isinstance(s, dict) and s.get("license") for s in data.get("sources", []))
 
 
 def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
@@ -1523,7 +1575,7 @@ def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
         sys.exit(f"データ形式が違う（animals 配列が無い）: {data_path}")
     if registry is not None:
         merged = merge_registry_photo(data, registry)
-        if merged is not data and no_photo_sources(merged):
+        if merged is not data and (no_photo_sources(merged) or has_license(merged)):
             return build_site(merged, cfg, out, data_path=None)
     return build_site(data, cfg, out, data_path=data_path)
 
