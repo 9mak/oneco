@@ -66,9 +66,24 @@ _NESTED_QUANT = re.compile(
 )
 
 _PROBE_SCRIPT = r"""
-import json, re, sys, time
+import json, re, signal, sys, time
 patterns = json.load(sys.stdin)
 short, long_ = __SHORT__, __LONG__
+INF = float("inf")
+
+
+class Budget(Exception):
+    pass
+
+
+def _on_prof(signum, frame):
+    raise Budget
+
+
+# 時間は CPU 時間（time.process_time）で測る。壁時計だと、全件実行のように他のプロセスが CPU を奪うとき
+# 同じ正規表現が数倍に見えて誤って落ちる。CPU 時間なら待たされた分は数えない。
+# 1 回の search に CPU 時間の上限を付け（ITIMER_PROF）、超えたら打ち切って inf とする（指数的に遅いものが終わらないため）。
+signal.signal(signal.SIGPROF, _on_prof)
 
 
 def probes(n):
@@ -77,25 +92,32 @@ def probes(n):
             "1" * n + "!", "1 " * (n // 2) + "!", "12" * (n // 2) + "!"]
 
 
-def worst(rx, n):
+def worst(rx, n, budget):
     w = 0.0
     for s in probes(n):
-        t = time.perf_counter()
-        rx.search(s)
-        w = max(w, time.perf_counter() - t)
+        signal.setitimer(signal.ITIMER_PROF, budget)
+        t = time.process_time()
+        try:
+            rx.search(s)
+        except Budget:
+            return INF
+        finally:
+            signal.setitimer(signal.ITIMER_PROF, 0)
+        w = max(w, time.process_time() - t)
     return w
 
 
 for i, p in enumerate(patterns):
     rx = re.compile(p)
-    w1 = worst(rx, short)
-    w2 = worst(rx, long_) if w1 <= __LIMIT__ else 0.0
+    w1 = worst(rx, short, __LIMIT__ * 2)
+    w2 = worst(rx, long_, __LONG_LIMIT__ * 2) if w1 <= __LIMIT__ else 0.0
     print(i, w1, w2, flush=True)
 """
 _PROBE_SCRIPT = (
     _PROBE_SCRIPT.replace("__SHORT__", str(REGEX_PROBE_LEN))
     .replace("__LONG__", str(REGEX_LONG_LEN))
     .replace("__LIMIT__", repr(REGEX_TIME_LIMIT))
+    .replace("__LONG_LIMIT__", repr(REGEX_LONG_LIMIT))
 )
 
 
@@ -263,10 +285,11 @@ def _probe_regexes(items: list[tuple[str, str]]) -> list[str]:
     failed = False
     while todo:
         try:
+            # 各 search は子プロセス内で CPU 時間に上限がある。この壁時計の上限は最後の砦（負荷で遅れても誤判定しない長さ）
             proc = subprocess.run(
                 [sys.executable, "-I", "-c", _PROBE_SCRIPT],
                 input=json.dumps(todo),
-                capture_output=True, text=True, check=False, timeout=4 + 2 * len(todo),
+                capture_output=True, text=True, check=False, timeout=30 + 10 * len(todo),
             )
             stdout, timed_out = proc.stdout, False
         except subprocess.TimeoutExpired as e:
@@ -292,7 +315,7 @@ def _probe_regexes(items: list[tuple[str, str]]) -> list[str]:
         if pat not in _PROBE_CACHE:
             continue
         w1, w2 = _PROBE_CACHE[pat]
-        if pat in hung:
+        if pat in hung or w1 == float("inf") or w2 == float("inf"):
             out.append(f"{where}: 正規表現が時間内に終わらない（ReDoS の疑い）: {pat}")
         elif w1 > REGEX_TIME_LIMIT:
             out.append(f"{where}: 正規表現が遅い（{REGEX_PROBE_LEN:,} 文字で {w1:.2f} 秒 > {REGEX_TIME_LIMIT} 秒）: {pat}")
