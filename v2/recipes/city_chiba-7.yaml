@@ -17,11 +17,6 @@ fields:
   color: {regex: "毛色[:：]\\s*(\\S+)"}
   sex: {regex: "性別[:：]\\s*(オス|メス)"}
   age: {regex: "年齢[:：]\\s*(\\S+)"}
-  note:
-    join:
-      - {selector: "h4", regex: "(お見合い\\S*)"}
-      - {selector: "p:-soup-contains('コメント')", regex: "コメント[:：]\\s*(.+)"}
-    sep: "。"
 empty_absent:
   page: "div#contents_editable h2:-soup-contains('譲渡可能な犬たち')"
   none: "div#contents_editable h4:-soup-contains('（'), div#contents_editable p:-soup-contains('種類：')"

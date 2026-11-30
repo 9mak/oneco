@@ -18,7 +18,6 @@ fields:
   color: {selector: "p:-soup-contains('毛色')", regex: "毛色[:：]\\s*(.+)"}
   sex: {label: "性別"}
   size: {label: "体格"}
-  note: {selector: "p:-soup-contains('特徴')", regex: "特徴[:：]\\s*(.+)"}
 species:
   from: field
   allow_other: true

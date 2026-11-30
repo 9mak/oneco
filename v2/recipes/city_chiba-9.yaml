@@ -19,11 +19,6 @@ fields:
   color: {regex: "毛色[:：]\\s*([^\\s:：]+)(?=\\s|$)"}
   sex: {regex: "性別[:：]\\s*([^\\s:：]+)(?=\\s|$)"}
   age: {selector: "p:-soup-contains('生年月日')", regex: "生年月日[^:：]*[:：]\\s*(?!コメント)(.+?)(?=\\s+コメント|$)"}
-  note:
-    join:
-      - {selector: "h4", regex: "(お見合い\\S*)"}
-      - {selector: "p:-soup-contains('コメント')", regex: "コメント[:：]\\s*(.+)"}
-    sep: " "
 empty_absent:
   page: "div#contents_editable h2:-soup-contains('対象の子猫')"
   none: "div#contents_editable > h4:-soup-contains('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'), div#contents_editable > p > img"

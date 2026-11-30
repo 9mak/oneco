@@ -880,10 +880,10 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
-  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
   kind: stray
   species: dog
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-1.yaml
   enabled: true
   photo: "no"
@@ -903,10 +903,10 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
-  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
   kind: stray
   species: cat
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-2.yaml
   enabled: true
   photo: "no"
@@ -926,10 +926,10 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
-  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
   kind: stray
   species: mixed
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-3.yaml
   enabled: true
   photo: "no"
@@ -949,10 +949,10 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
-  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
   kind: sheltered
   species: dog
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-4.yaml
   enabled: true
   photo: "no"
@@ -972,10 +972,10 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
-  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
   kind: sheltered
   species: cat
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-5.yaml
   enabled: true
   photo: "no"
@@ -995,10 +995,10 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/lost_dog.html"
-  note: 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
   kind: sheltered
   species: mixed
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-6.yaml
   enabled: true
   photo: "no"
@@ -9390,11 +9390,11 @@ sources:
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/transferdogs.html"
   kind: adoption
   species: dog
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-7.yaml
   enabled: true
   photo: "no"
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補犬。既存の千葉市の 6 ページ（迷子・市民保護）とは別のページ。「お見合いが決まりました！」の子は、譲渡が決まったのではなく見学の約束が入った状態なので載せて note に出す（トライアル中と同じ扱い）。0 頭の日の文言は未確認で、0 頭は「枠はあるが動物の見出しも種類の行も無い」ことで決める。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）。 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補犬。既存の千葉市の 6 ページ（迷子・市民保護）とは別のページ。「お見合いが決まりました！」の子は、譲渡が決まったのではなく見学の約束が入った状態なので載せて note に出す（トライアル中と同じ扱い）。0 頭の日の文言は未確認で、0 頭は「枠はあるが動物の見出しも種類の行も無い」ことで決める。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）。 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
 - slug: city_chiba-8
   name: 千葉市（譲渡猫）
   municipality: 千葉市
@@ -9407,11 +9407,11 @@ sources:
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/transferdogs.html"
   kind: adoption
   species: cat
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-8.yaml
   enabled: true
   photo: "no"
-  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補猫（子猫・成猫の 2 節）。city_chiba-7（譲渡犬）と同じ扱い。 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。
+  note: 掲載漏れの棚卸しで追加（2026-11-17 W006 T640）。千葉市動物保護指導センターの譲渡候補猫（子猫・成猫の 2 節）。city_chiba-7（譲渡犬）と同じ扱い。 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。
 - slug: pref_fukushima-6
   name: 福島県動物愛護センター本所（譲渡猫）
   municipality: 福島県動物愛護センター本所
@@ -10304,11 +10304,11 @@ sources:
   verified_address_url: "https://www.city.chiba.jp/hokenfukushi/iryoeisei/seikatsueisei/dobutsuhogo/koneko-jyouto.html"
   kind: adoption
   species: cat
-  mode: link_only
+  mode: recipe
   recipe: recipes/city_chiba-9.yaml
   enabled: true
   photo: "no"
-  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。千葉市動物保護指導センターの「育成中の子猫を譲渡します」（お見合い会・受け渡しの日程つきの譲渡候補子猫。譲渡猫の city_chiba-8 とは別のページ）。2026-11-18 時点で 2 頭（26102201・26092501。名前の欄は無い）。既存の transfercats.html（city_chiba-8）の 18 頭に同じ子（管理番号・写真）はいないことを 2026-11-17 の保存ページと 2026-11-18 の実ページで確かめた。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）で photo: ok。0 頭の日（お見合い会の無い期間）は、h2「対象の子猫」の下に h4 が &nbsp;・欄が全部空の雛形が 1 つ残る（Wayback 2025-02・2026-03 で確認）ので、枠はあるが数字の入った h4 も子猫の写真も無い日を 0 頭にする。2024-07 の版は見出しが「24060603　お見合いが決まりました！」（写真なし）で、お見合いが決まった子は載せて note に出す（city_chiba-7・-8 と同じ）。 2026-11-26 千葉市動物保護指導センターから、市のホームページの「リンク・著作権・免責事項」に沿って扱うよう返事（T655）。その著作権の節は文章も写真も無断の複製・転用を認めていないので、文字も含むか分からない返事として安全側に寄せ、写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す）。文字の情報を載せてよいかを聞き直す（POLICY.md 方針 11）。'
+  note: '掲載漏れの棚卸しで追加（2026-11-18 W006 T640 3 回目）。千葉市動物保護指導センターの「育成中の子猫を譲渡します」（お見合い会・受け渡しの日程つきの譲渡候補子猫。譲渡猫の city_chiba-8 とは別のページ）。2026-11-18 時点で 2 頭（26102201・26092501。名前の欄は無い）。既存の transfercats.html（city_chiba-8）の 18 頭に同じ子（管理番号・写真）はいないことを 2026-11-17 の保存ページと 2026-11-18 の実ページで確かめた。写真の規約は既存の千葉市のページと同じ（無断転載禁止のみ）で photo: ok。0 頭の日（お見合い会の無い期間）は、h2「対象の子猫」の下に h4 が &nbsp;・欄が全部空の雛形が 1 つ残る（Wayback 2025-02・2026-03 で確認）ので、枠はあるが数字の入った h4 も子猫の写真も無い日を 0 頭にする。2024-07 の版は見出しが「24060603　お見合いが決まりました！」（写真なし）で、お見合いが決まった子は載せて note に出す（city_chiba-7・-8 と同じ）。 2026-11-30 千葉市動物保護指導センターから、市に著作権のある情報（文章・イラスト・写真）以外の単なる事実としての情報とリンクだけなら載せてよいと返事（11/26 の返事への聞き直しの答え。T630。POLICY.md 方針 11）。写真は載せず（photo no）、載せるのは管理番号・種類・毛色・性別・年齢・体格・名前・保護や収容の日・場所の事実の項目だけ。特徴・コメント・お見合いの見出しの文などの自由記述は読まない（レシピから外した）。'
 - slug: pref_iwate_chubu-2
   name: 岩手県（中部保健所 保護犬猫・迷子）
   municipality: 中部保健所

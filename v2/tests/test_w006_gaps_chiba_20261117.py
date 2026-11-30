@@ -138,8 +138,8 @@ def test_city_dog_reads_six_and_keeps_omiai():
     assert sorted(by) == ["26050706", "26080302", "26090202", "26090901", "26093001", "26101501"]
     cool = by["26101501"]
     assert cool["name"] == "クール" and cool["breed"] == "雑種" and cool["color"] == "茶黒" and cool["sex"] == "オス"
-    assert cool["age"] == "1~3歳(推定)" and "元気いっぱい" in cool["note"]
-    assert by["26093001"]["note"].startswith("お見合いが決まりました")
+    assert cool["age"] == "1~3歳(推定)" and cool.get("note") is None   # コメントは読まない（11/30）
+    assert by["26093001"].get("note") is None   # お見合いの見出しの文も読まない（11/30）
     assert all(a["species"] == "dog" and a["image_url"] for a in c.result.animals)
     assert _hits("city_chiba-7", _today("city_chiba-7")) == []
 
@@ -150,7 +150,7 @@ def test_city_cat_reads_twelve_in_two_sections():
     assert len(c.result.animals) == 12  # 子猫 4 頭（ナラ・シンバ・ムー・テト）+ 成猫 8 頭
     by = _by_no(c)
     assert by["26082501"]["name"] == "ナラ" and by["26082501"]["sex"] == "メス"
-    assert "圧迫排尿" in by["26090201"]["note"] and "センターには春から" not in by["26090201"]["note"]
+    assert by["26090201"].get("note") is None   # コメントは読まない（11/30）
     assert all(a["species"] == "cat" for a in c.result.animals)
     assert _hits("city_chiba-8", _today("city_chiba-8")) == []
 
