@@ -6,6 +6,7 @@
   宮崎市（迷子の猫・犬を探しています lost・迷子の猫・犬を保護しています sheltered）。
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -23,7 +24,10 @@ def _fx(name: str) -> str:
 
 
 def _run(slug: str, html: str) -> Collected:
-    return collect_one(SOURCES[slug], FakeFetcher({SOURCES[slug].url: html}))
+    src = SOURCES[slug]
+    if src.mode == "link_only":  # 船橋市は 11/30 の返事でリンクのみ。レシピは残してあるので、読み方の試験はレシピ側を直接動かす
+        src = replace(src, mode="recipe")
+    return collect_one(src, FakeFetcher({src.url: html}))
 
 
 def _zero(c: Collected) -> bool:
@@ -117,11 +121,11 @@ FN_FX = "w006_city_funabashi-3_20261117.html"   # 1 つのページに保護動�
 
 def test_funabashi_registry():
     s = SOURCES[FN_SHELTERED]
-    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("recipe", True, "sheltered", "mixed", "千葉県")
-    assert s.photo == "pending" and s.phone == "047-435-3916" and "潮見町" in s.address and s.recipe_path.exists()  # CC BY・無断転載禁止（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
+    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("link_only", True, "sheltered", "mixed", "千葉県")  # 11/30 の返事でリンクのみ（方針 11）
+    assert s.photo == "no" and s.phone == "047-435-3916" and "潮見町" in s.address and s.recipe_path.exists()  # CC BY・無断転載禁止（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
     s = SOURCES[FN_LOST]
-    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("recipe", True, "lost", "mixed", "千葉県")
-    assert s.photo == "pending" and s.phone == "047-435-3916" and s.url == SOURCES[FN_SHELTERED].url and s.recipe_path.exists()
+    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("link_only", True, "lost", "mixed", "千葉県")
+    assert s.photo == "no" and s.phone == "047-435-3916" and s.url == SOURCES[FN_SHELTERED].url and s.recipe_path.exists()
 
 
 def test_funabashi_sheltered_today_reads_the_3_cats_kept_by_private_people():
