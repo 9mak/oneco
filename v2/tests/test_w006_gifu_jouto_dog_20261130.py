@@ -1,7 +1,7 @@
 """W006 T659 岐阜県 動物愛護センター 犬の飼い主さん募集 pref_gifu_jouto-2（page/11546）（2026-11-30・ネットワークなし）。
 
-1 頭 = 大きい写真（幅 690px）を含む p。名前は大きい写真の alt（サムネイルの alt は「ぽんきち1」のように番号が付く。今日の 2 頭目は「トト3」）。
-ページに書いてあるのは見出しの頭数・名前（alt）・写真だけで、性別・年齢・毛色は無い。写真は 2026-11-26 の返事で photo: no。
+1 頭 = 大きい写真（幅 690px）を含む p。名前は画像の alt にしか無く（今日の 2 頭目は「トト3」）、読まない（奈良市と同じ）。
+ページに書いてあるのは見出しの頭数・写真だけで、性別・年齢・毛色も無い。写真は 2026-11-26 の返事で photo: no。
 fixture の ..._wb<日付>.html は Wayback Machine の保存ページの本文（div.detail_free）だけを抜いたもの（12 版）。
 """
 
@@ -69,7 +69,8 @@ def test_registry_dog_note_has_the_basis_of_photo_no():
 def test_dog_today_two_dogs_are_read_from_the_big_photos():
     c = _run(_today())
     assert c.status == "ok", c.error
-    assert [(a["name"], a["species"]) for a in c.result.animals] == [("ぽんきち", "dog"), ("トト", "dog")]   # 2 頭目の alt は「トト3」
+    assert [a["species"] for a in c.result.animals] == ["dog", "dog"]
+    assert all(not a.get("name") for a in c.result.animals)   # 名前は画像の alt にしか無いので読まない（奈良市 city_nara-2 と同じ。2026-11-30）
     assert [a["image_url"].rsplit("/", 1)[1] for a in c.result.animals] == ["160209.jpg", "161773.jpg"]
     assert all(a["source_url"] == SOURCES[DOG].url for a in c.result.animals)
     assert _hits(_today()) == []

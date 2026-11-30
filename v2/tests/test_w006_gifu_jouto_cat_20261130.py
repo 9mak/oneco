@@ -87,13 +87,15 @@ def test_cat_zero_days_are_zero(day: str):
 
 def test_cat_closed_banner_is_not_an_animal():
     """2025-12-10 の版は大きさ 600px の「受付終了」の画像が先頭にある。猫 8 頭のうちに数えない。"""
-    names = [a["name"] for a in _run(_wb("20251210")).result.animals]
-    assert "受付終了" not in names and names[0] == "つぶみそ" and len(names) == 8
+    animals = _run(_wb("20251210")).result.animals
+    assert len(animals) == 8 and all("153856" not in a["image_url"] for a in animals)   # 受付終了の画像は /uploaded/image/153856.jpg
 
 
-def test_cat_names_come_from_the_big_photo_alt_without_the_thumbnail_numbers():
-    c = _run(_wb("20251208"))
-    assert [a["name"] for a in c.result.animals] == ["つぶみそ", "まんぷく", "たらふく", "いっぷく", "フェル", "ディナ", "ドマ", "ゼラン"]
+def test_cat_names_are_not_read_from_the_photo_alt():
+    """名前は画像の alt にしか無く、alt は名前とは限らないので読まない（奈良市 city_nara-2 と同じ。2026-11-30）。"""
+    for day in ("20251208", "20260417"):
+        animals = _run(_wb(day)).result.animals
+        assert animals and all(not a.get("name") for a in animals), day
 
 
 def test_cat_page_that_changed_its_layout_is_not_called_zero():
