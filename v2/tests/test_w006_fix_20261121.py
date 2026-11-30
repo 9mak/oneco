@@ -3,6 +3,7 @@
 fixture は 2026-11-21 に取った実ページ（script・style を落とした）。
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 from collector.extract import build
@@ -21,7 +22,10 @@ def _fx(name: str) -> str:
 
 
 def _run(slug: str, html: str) -> Collected:
-    return collect_one(SOURCES[slug], FakeFetcher({SOURCES[slug].url: html}))
+    src = SOURCES[slug]
+    if src.mode == "link_only":  # 船橋市は 11/30 の返事でリンクのみ。レシピは残してあるので、読み方の試験はレシピ側を直接動かす
+        src = replace(src, mode="recipe")
+    return collect_one(src, FakeFetcher({src.url: html}))
 
 
 def _animals(c: Collected) -> list[dict]:

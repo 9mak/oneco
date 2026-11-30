@@ -1020,10 +1020,11 @@ sources:
   verified_address_url: "https://www.city.funabashi.lg.jp/kurashi/doubutsu/003/p013242.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_funabashi-1.yaml
   enabled: true
-  note: "2026-11-07 W006 監査 F-02: ページは「動物愛護指導センターに収容し、元の飼い主を探している犬・猫」で、飼い主不明のまま保護された子の定義（stray）にも当たりうる。同型の収容公示ページ約 140 件が sheltered なので揃えて sheltered のまま。福山-2 は同趣旨の文を根拠に stray へ変えており、収容公示ページ全体の kind の基準（stray か sheltered か）は持ち主の判断待ち（OPERATIONS.md か台帳の凡例に 1 行で決める）"
+  photo: "no"
+  note: "2026-11-07 W006 監査 F-02: ページは「動物愛護指導センターに収容し、元の飼い主を探している犬・猫」で、飼い主不明のまま保護された子の定義（stray）にも当たりうる。同型の収容公示ページ約 140 件が sheltered なので揃えて sheltered のまま。福山-2 は同趣旨の文を根拠に stray へ変えており、収容公示ページ全体の kind の基準（stray か sheltered か）は持ち主の判断待ち（OPERATIONS.md か台帳の凡例に 1 行で決める） 2026-11-30 船橋市動物愛護指導センターから、市の「著作権・リンク・免責事項」を確認のうえ適切に扱い、写真は転載・使用しないでと返事（T630）。その規約は文章も画像も無断の複製・転用を禁じていて、文字も含むかがはっきりしないので、聞き直すまで写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す。POLICY.md 方針 11）。以前の note にある、写真を ok とした記述はこの返事で取り消す。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_funabashi.py
     requires_js: false
@@ -1040,11 +1041,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.funabashi.lg.jp/kurashi/doubutsu/003/p013242.html"
   verified_address_url: "https://www.city.funabashi.lg.jp/kurashi/doubutsu/003/p013242.html"
+  note: 2026-11-30 船橋市動物愛護指導センターから、市の「著作権・リンク・免責事項」を確認のうえ適切に扱い、写真は転載・使用しないでと返事（T630）。その規約は文章も画像も無断の複製・転用を禁じていて、文字も含むかがはっきりしないので、聞き直すまで写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す。POLICY.md 方針 11）。以前の note にある、写真を ok とした記述はこの返事で取り消す。
   kind: adoption
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_funabashi-2.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_funabashi.py
     requires_js: false
@@ -2797,12 +2800,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.hiroshima.lg.jp/living/pet-doubutsu/1021301/1026245/1037461.html"
   verified_address_url: "https://www.city.hiroshima.lg.jp/living/pet-doubutsu/1021301/1026245/1037461.html"
+  note: 2026-11-30 広島市動物愛護センターから、写真は表示して構わないと返事（T630）。写真を出す。
   kind: stray
   species: dog
   mode: recipe
   recipe: recipes/city_hiroshima-1.yaml
   enabled: true
-  photo: pending
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_hiroshima.py
     requires_js: false
@@ -2819,12 +2823,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.hiroshima.lg.jp/living/pet-doubutsu/1021301/1026245/1037461.html"
   verified_address_url: "https://www.city.hiroshima.lg.jp/living/pet-doubutsu/1021301/1026245/1037461.html"
+  note: 2026-11-30 広島市動物愛護センターから、写真は表示して構わないと返事（T630）。写真を出す。
   kind: stray
   species: cat
   mode: recipe
   recipe: recipes/city_hiroshima-2.yaml
   enabled: true
-  photo: pending
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_hiroshima.py
     requires_js: false
@@ -3667,11 +3672,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.city.otsu.lg.jp/soshiki/021/1442/g/pet/mayoi/1387775941679.html"
   verified_address_url: "https://www.city.otsu.lg.jp/soshiki/021/1442/g/pet/mayoi/1387775941679.html"
+  note: 2026-11-30 大津市動物愛護センターから、写真は表示しないでほしいと返事（写真のお伺いへの答え。T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。
   kind: stray
   species: mixed
   mode: recipe
   recipe: recipes/city_otsu.yaml
   enabled: true
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_otsu.py
     requires_js: false
@@ -6083,7 +6090,8 @@ sources:
   mode: recipe
   recipe: recipes/city_hachinohe-1.yaml
   enabled: true
-  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集のリンク先そのもの。2026-10-07 の実ページはカメ 2 頭（犬猫以外は種別その他で載せる）。写真は PDF へのリンクだけで img が無いため写真なし（保護日で動物として通る）。0 頭の日の文言（「現在、捕獲・収容されている迷子動物はいません。」）と、犬・猫・ニワトリ・カメが載った日の種類の書き方（「雑種(犬)」「雑種(猫)」「ニワトリ(品種不明)」等）は Wayback 2020〜2026 の版で確認済み（T519v）。番号は日ごとに 1 から振り直され、写真の無い子の ID は番号だけで決まるため、別の日に別の子が同じ番号になると ID が重なる。八戸市周辺町村（三戸郡・おいらせ町）と譲渡対象の動物は青森県動物愛護センター（aomori_animal）の側。 T656 直し 2 回目（2026-11-21）。クサガメの species が空だったので、species の map に「ガメ」「かめ」を足して other にした。"
+  photo: ok
+  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集のリンク先そのもの。2026-10-07 の実ページはカメ 2 頭（犬猫以外は種別その他で載せる）。写真は PDF へのリンクだけで img が無いため写真なし（保護日で動物として通る）。0 頭の日の文言（「現在、捕獲・収容されている迷子動物はいません。」）と、犬・猫・ニワトリ・カメが載った日の種類の書き方（「雑種(犬)」「雑種(猫)」「ニワトリ(品種不明)」等）は Wayback 2020〜2026 の版で確認済み（T519v）。番号は日ごとに 1 から振り直され、写真の無い子の ID は番号だけで決まるため、別の日に別の子が同じ番号になると ID が重なる。八戸市周辺町村（三戸郡・おいらせ町）と譲渡対象の動物は青森県動物愛護センター（aomori_animal）の側。 T656 直し 2 回目（2026-11-21）。クサガメの species が空だったので、species の map に「ガメ」「かめ」を足して other にした。 2026-11-30 八戸市保健所衛生課から、写真の表示は特に問題ない、リンクはトップページに限らず自由（画像・PDF への直接リンクは不可）、広告も問題ないと返事（T630）。写真を出す。リンクは個別の画像・PDF ではなくページに張る。"
 - slug: city_hachinohe-2
   name: 八戸市保健所（譲渡対象動物）
   municipality: 八戸市保健所
@@ -6099,7 +6107,8 @@ sources:
   mode: recipe
   recipe: recipes/city_hachinohe-2.yaml
   enabled: true
-  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集のリンク先（迷子動物 7863）から「動物の譲渡」→「譲渡動物情報」と辿った一覧。2026-10-06 は犬猫以外の節にクサガメ 1 頭（犬・猫は 0 頭）。動物が載った日の作りは Wayback 2025-07・2025-11・2026-04 と 2026-10-06 の実ページで確認済み（T519v。1 つの表に動物が行で並び、「譲渡決まりました」の行は載せない）。0 頭の日の文言は猫の節がサイト側の書き間違いで「犬」になる版（2026-06）もある。"
+  photo: ok
+  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集のリンク先（迷子動物 7863）から「動物の譲渡」→「譲渡動物情報」と辿った一覧。2026-10-06 は犬猫以外の節にクサガメ 1 頭（犬・猫は 0 頭）。動物が載った日の作りは Wayback 2025-07・2025-11・2026-04 と 2026-10-06 の実ページで確認済み（T519v。1 つの表に動物が行で並び、「譲渡決まりました」の行は載せない）。0 頭の日の文言は猫の節がサイト側の書き間違いで「犬」になる版（2026-06）もある。 2026-11-30 八戸市保健所衛生課から、写真の表示は特に問題ない、リンクはトップページに限らず自由（画像・PDF への直接リンクは不可）、広告も問題ないと返事（T630）。写真を出す。リンクは個別の画像・PDF ではなくページに張る。"
 - slug: city_morioka-1
   name: 盛岡市保健所（譲渡情報・新しい飼い主を募集）
   municipality: 盛岡市保健所
@@ -6165,7 +6174,8 @@ sources:
   mode: recipe
   recipe: recipes/city_otaru-1.yaml
   enabled: true
-  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集のリンク先そのもの。小樽市犬管理所に収容している迷い犬（犬のみ）のページ。2026-10-05〜07 は「現在、収容犬はいません。」で 0 頭（empty_text で確認）。動物が載った日の作りは Wayback 2022-03・2022-04（迷い犬 M3-2 の 1 頭。保護年月日・保護場所・犬種・性別・体格・特徴と写真）で確認済み（T519v）。2023-06 以降の 1 節の作りで動物が載った日の保存は無い。「小樽飼い主探しサポート」（docs/2020101100124）はボランティアのサイト（外部）で、飼い主個人の連絡先を保健所経由で伝える仕組みのため載せない。"
+  photo: ok
+  note: "環境省リンク集から追加（2026-10-05 T519）。リンク集のリンク先そのもの。小樽市犬管理所に収容している迷い犬（犬のみ）のページ。2026-10-05〜07 は「現在、収容犬はいません。」で 0 頭（empty_text で確認）。動物が載った日の作りは Wayback 2022-03・2022-04（迷い犬 M3-2 の 1 頭。保護年月日・保護場所・犬種・性別・体格・特徴と写真）で確認済み（T519v）。2023-06 以降の 1 節の作りで動物が載った日の保存は無い。「小樽飼い主探しサポート」（docs/2020101100124）はボランティアのサイト（外部）で、飼い主個人の連絡先を保健所経由で伝える仕組みのため載せない。 2026-11-30 小樽市保健所生活衛生課から、示した条件（画像は保存せず市のサーバーの画像を参照する・出典のリンクを付ける・電話と所在地は市のページの記載だけを載せる）なら写真の表示は差し支えないと返事（T630）。写真を出す。小樽飼い主探しサポート（city_otaru-2）は今回の返事の対象外で変えない。"
 - slug: city_koriyama-1
   name: 郡山市保健所（保護している犬・猫）
   municipality: 郡山市
@@ -9973,10 +9983,11 @@ sources:
   verified_address_url: "https://www.city.funabashi.lg.jp/kurashi/doubutsu/003/p015893.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_funabashi-3.yaml
   enabled: true
-  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目。市民の掲示板のうち迷子）。動物愛護指導センターに寄せられた、個人等で保護している動物（「保護動物一覧」。センターに収容されている動物ではない。収容は city_funabashi-1）。2026-11-17 時点で猫 3。情報公開期間は届出日から約 1 か月。区分は sheltered だが、施設で保護中ではなく市民の保護で、センターに問い合わせた上で保護した方に照会する必要がある。写真の規約は CC BY・無断転載禁止なので photo: ok（写真が付くのは一部の行）。0 頭の日は Wayback 2025-02 に見つかった（保護動物一覧の表が見出し行だけ。同じ日に迷子動物一覧は 5 件）ので、表はあるが動物の行が無い日だけ 0 頭にする。種類の欄が「雑種」だけの日（Wayback 2026-08）は毛色の語（キジトラ＝猫）で犬猫を決め、決まらなければ種別なし。 T656 直し 2 回目（2026-11-21）: 表に「動物種」列が増えて（8 列から 9 列）列の位置で読んでいた性別・毛色がずれたので、列を見出しの語で読むようにした（動物種が無い古い版も読める）。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目。市民の掲示板のうち迷子）。動物愛護指導センターに寄せられた、個人等で保護している動物（「保護動物一覧」。センターに収容されている動物ではない。収容は city_funabashi-1）。2026-11-17 時点で猫 3。情報公開期間は届出日から約 1 か月。区分は sheltered だが、施設で保護中ではなく市民の保護で、センターに問い合わせた上で保護した方に照会する必要がある。写真の規約は CC BY・無断転載禁止なので photo: ok（写真が付くのは一部の行）。0 頭の日は Wayback 2025-02 に見つかった（保護動物一覧の表が見出し行だけ。同じ日に迷子動物一覧は 5 件）ので、表はあるが動物の行が無い日だけ 0 頭にする。種類の欄が「雑種」だけの日（Wayback 2026-08）は毛色の語（キジトラ＝猫）で犬猫を決め、決まらなければ種別なし。 T656 直し 2 回目（2026-11-21）: 表に「動物種」列が増えて（8 列から 9 列）列の位置で読んでいた性別・毛色がずれたので、列を見出しの語で読むようにした（動物種が無い古い版も読める）。 2026-11-30 船橋市動物愛護指導センターから、市の「著作権・リンク・免責事項」を確認のうえ適切に扱い、写真は転載・使用しないでと返事（T630）。その規約は文章も画像も無断の複製・転用を禁じていて、文字も含むかがはっきりしないので、聞き直すまで写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す。POLICY.md 方針 11）。以前の note にある、写真を ok とした記述はこの返事で取り消す。'
 - slug: city_funabashi-4
   name: 船橋市（飼い主さんが探している迷子動物）
   municipality: 船橋市
@@ -9989,11 +10000,11 @@ sources:
   verified_address_url: "https://www.city.funabashi.lg.jp/kurashi/doubutsu/003/p015893.html"
   kind: lost
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/city_funabashi-4.yaml
   enabled: true
-  photo: pending
-  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目。市民の掲示板のうち迷子）。仕様の一覧に無かったが、city_funabashi-3 と同じページの「迷子動物一覧」＝迷子の動物を探している飼い主さんから動物愛護指導センターに寄せられた情報（飼い主が探している迷子は載せるというおまえさん決定の対象）。2026-11-17 時点で猫 3（Wayback 2026-05 にはオカメインコも載った）。飼い主が届けた迷子の写真は、おまえさん 2026-11-10「迷子の写真だけは出さなければいい」で止めていた。2026-11-22 おまえさん決定（POLICY.md 方針 5）により、飼い主の写真だからという理由では写真を止めない。自治体の可の返事がまだ無いので、確認が取れるまで出さない（photo は pending）。迷子の写真は自治体に改めて聞く（T630）。0 頭の日は Wayback 2025-02 に見つかった（保護動物一覧の表が見出し行だけ。同じ日に迷子動物一覧は 5 件）ので、表はあるが動物の行が無い日だけ 0 頭にする。種類の欄が「雑種」だけの日（Wayback 2026-08）は毛色の語（キジトラ＝猫）で犬猫を決め、決まらなければ種別なし。 T656 直し 2 回目（2026-11-21）: 表に「動物種」列が増えて（8 列から 9 列）列の位置で読んでいた性別・毛色がずれたので、列を見出しの語で読むようにした（動物種が無い古い版も読める）。'
+  photo: "no"
+  note: '掲載漏れの棚卸しで追加（2026-11-17 W006 T640 2 回目。市民の掲示板のうち迷子）。仕様の一覧に無かったが、city_funabashi-3 と同じページの「迷子動物一覧」＝迷子の動物を探している飼い主さんから動物愛護指導センターに寄せられた情報（飼い主が探している迷子は載せるというおまえさん決定の対象）。2026-11-17 時点で猫 3（Wayback 2026-05 にはオカメインコも載った）。飼い主が届けた迷子の写真は、おまえさん 2026-11-10「迷子の写真だけは出さなければいい」で止めていた。2026-11-22 おまえさん決定（POLICY.md 方針 5）により、飼い主の写真だからという理由では写真を止めない。自治体の可の返事がまだ無いので、確認が取れるまで出さない（photo は pending）。迷子の写真は自治体に改めて聞く（T630）。0 頭の日は Wayback 2025-02 に見つかった（保護動物一覧の表が見出し行だけ。同じ日に迷子動物一覧は 5 件）ので、表はあるが動物の行が無い日だけ 0 頭にする。種類の欄が「雑種」だけの日（Wayback 2026-08）は毛色の語（キジトラ＝猫）で犬猫を決め、決まらなければ種別なし。 T656 直し 2 回目（2026-11-21）: 表に「動物種」列が増えて（8 列から 9 列）列の位置で読んでいた性別・毛色がずれたので、列を見出しの語で読むようにした（動物種が無い古い版も読める）。 2026-11-30 船橋市動物愛護指導センターから、市の「著作権・リンク・免責事項」を確認のうえ適切に扱い、写真は転載・使用しないでと返事（T630）。その規約は文章も画像も無断の複製・転用を禁じていて、文字も含むかがはっきりしないので、聞き直すまで写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す。POLICY.md 方針 11）。以前の note にある、写真を ok とした記述はこの返事で取り消す。'
 - slug: pref_tottori-2
   name: 鳥取県（ペットを捜しています・飼い主が探している迷子）
   municipality: 鳥取県
