@@ -57,7 +57,7 @@ def test_chiba_1_values_with_spaces_stop_at_the_next_label():
             .replace("特徴：</p>", "特徴：赤い首輪　人なれしている</p>"))
     a = _run("city_chiba-1", html).animals[0]
     assert _pick(a, "location", "color", "sex", "note") == {
-        "location": "若葉区御殿町 公園付近", "color": "茶 黒", "sex": "オス", "note": "赤い首輪 人なれしている"}
+        "location": "若葉区御殿町 公園付近", "color": "茶 黒", "sex": "オス", "note": None}  # 特徴は読まない（11/30）
 
 
 def test_chiba_1_empty_days_are_zero_not_failed():
@@ -91,9 +91,9 @@ def test_chiba_4_groups_like_chiba_5():
     assert b23["image_url"] is None and b09["image_url"] is None and b01["image_url"] is None
     assert _pick(b23, "shelter_date", "location", "breed", "color", "sex", "size", "note") == {
         "shelter_date": "令和7年7月2日", "location": "四街道市鹿放が丘", "breed": "雑種", "color": "茶",
-        "sex": "メス", "size": "中型", "note": "顔が柴犬、老犬"}
+        "sex": "メス", "size": "中型", "note": None}  # 特徴は読まない（11/30）
     assert b09["size"] is None                  # 「体格：」が空。次の「特徴：…」を値にしない
-    assert b01["note"] == "紺色の首輪(汚れあり)、5歳~10歳程度、足と顔が茶色、人懐っこい、断尾"
+    assert b01["note"] is None   # 特徴は読まない（11/30）
     assert res.dropped == []
 
 
@@ -112,7 +112,7 @@ def test_chiba_6_today_takes_photo_and_items():
     assert _pick(a, "management_no", "image_url", "species", "shelter_date", "location", "breed", "color", "sex", "size") == {
         "management_no": "A-5069", "image_url": IMG + "a5069.jpg", "species": "other", "shelter_date": "令和7年11月1日",
         "location": "美浜区打瀬付近", "breed": "セキセイインコ", "color": "イエローとグリーン", "sex": "メス", "size": "小"}
-    assert a["note"] == "嘴は黄色 鼻は薄いピンク 頭は黄色 胴体は黄緑色 羽に薄い黒模様あり ほっぺに逆三角形の青模様"
+    assert a["note"] is None   # 特徴は読まない（11/30）
 
 
 def test_chiba_6_three_animals_keep_their_own_photos():

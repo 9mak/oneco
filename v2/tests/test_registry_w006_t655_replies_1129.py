@@ -80,7 +80,7 @@ LINK_ONLY = {
     "nagano_hello_animal-1": "2026-11-26",
     "nagano_hello_animal-2": "2026-11-26",
     **dict.fromkeys(IWATE, "2026-11-26"),
-    **{f"city_chiba-{i}": "2026-11-26" for i in range(1, 10)},
+    # 千葉市 9 ページは 11/30 の返事（単なる事実の情報とリンクなら可）で recipe に戻した。test_registry_w006_chiba_facts_1130.py
 }
 
 ALREADY_LINK_ONLY = {

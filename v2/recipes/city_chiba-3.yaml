@@ -9,7 +9,6 @@ fields:
   color: {label: "色"}
   sex: {label: "性別"}
   size: {label: "体格"}
-  note: {label: "特徴"}
 species:
   from: text
   allow_other: true
