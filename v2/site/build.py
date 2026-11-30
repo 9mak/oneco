@@ -87,8 +87,8 @@ SPECIES = {"dog": "犬", "cat": "猫", "other": "その他"}
 LICENSES = {"cc-by-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/deed.ja")}
 # 写真の出典・ライセンスの表示の文言（公開ページの文。差し替えるときはここだけ直す。{who} は出典の名前（元ページへのリンク）、
 # {license} はライセンスのリンク、{name} は出典の名前）。個体ページの写真の下と、情報源の一覧の行で使う（T660）
-PHOTO_CREDIT_TEMPLATE = "写真の出典: {who}（{license}）。写真は加工せず、枠の大きさに合わせて大きさだけ変えて全体を表示しています。"
-SOURCE_LICENSE_TEMPLATE = "（写真は {license}。出典: {name}）"
+PHOTO_CREDIT_TEMPLATE = "写真は{who}のページから加工せず表示しています（{license}）。切り抜かず、枠に収まる大きさで全体を見せています。"
+SOURCE_LICENSE_TEMPLATE = "（写真の出典: {name}・{license}）"
 KINDS = {"adoption": "里親募集", "sheltered": "保護中", "stray": "保護中", "lost": "飼い主が探してます"}
 GROUPS = {"adopt": "里親募集", "missing": "迷子情報"}
 MISSING_SUB = {"sheltered": "shelter", "stray": "shelter", "lost": "lost"}   # 迷子情報の内訳の絞り込み
@@ -698,7 +698,7 @@ def source_license(data: dict[str, Any], slug: Any) -> tuple[str, str, str] | No
 def photo_credit(data: dict[str, Any], a: dict[str, Any]) -> str:
     """個体ページの写真の下の出典とライセンスの表示（CC BY 4.0 の表示: 出典の名前と元ページ・ライセンスの名称と URI・改変の有無）。
     写真が出ている子で、掲載元に license があるときだけ。写真は object-fit: contain で切り抜かず全体を出しているので、
-    「加工せず、大きさだけ枠に合わせている」と書く。CSS を cover などに変えたらこの文も直す（試験で CSS を確かめている）。"""
+    「加工せず、切り抜かず、枠に収まる大きさで全体を見せている」と書く。CSS を cover などに変えたらこの文も直す（試験で CSS を確かめている）。"""
     if not safe_url(a.get("image_url")):
         return ""
     lic = source_license(data, a.get("source"))
