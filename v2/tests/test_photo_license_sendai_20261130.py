@@ -88,8 +88,7 @@ def test_detail_page_shows_attribution_license_and_modification_note(tmp_path: P
     lic = f'<a href="{DEED}" rel="license noopener" target="_blank">CC BY 4.0</a>'
     assert credit == f'<p class="photo-credit">{build.PHOTO_CREDIT_TEMPLATE.format(who=who, license=lic)}</p>'
     assert "{who}" in build.PHOTO_CREDIT_TEMPLATE and "{license}" in build.PHOTO_CREDIT_TEMPLATE
-    # 写真は切り抜かず全体を出す（object-fit: contain）ので、切り抜きとは書かない
-    assert "切り抜" not in credit
+    # 「切り抜かず全体を見せている」という文の事実は CSS の試験（test_modification_note_matches_the_css）で確かめる
     # 写真の直後（本文より前）にある
     assert html.index("<img") < html.index('class="photo-credit"') < html.index('class="detail-body"')
 
