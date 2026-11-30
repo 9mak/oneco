@@ -143,12 +143,12 @@ def test_iwate_hub_and_other_akita_pref_page_are_untouched() -> None:
 
 
 @pytest.mark.parametrize("slug", SENDAI)
-def test_sendai_stays_pending_until_the_cc_by_condition_is_met(slug: str) -> None:
-    # 条件つきの可（CC BY に基づいて掲載）。今の子のページは「掲載元」の名前とリンクだけで、ライセンスの表示が無い
+def test_sendai_photo_ok_with_cc_by_after_the_credit_is_shown(slug: str) -> None:
+    # 条件つきの可（CC BY に基づいて掲載）。11/30 に子のページと情報源の一覧に出典と CC BY 4.0 の表示を入れたので ok にした（T660）
     s = SOURCES[slug]
-    assert (s.mode, s.enabled, s.photo) == ("recipe", True, "pending")
+    assert (s.mode, s.enabled, s.photo, s.license) == ("recipe", True, "ok", "cc-by-4.0")
     note = NOTES[slug]
-    assert "2026-11-25" in note and "CC BY" in note and "pending" in note
+    assert "2026-11-25" in note and "CC BY" in note and "2026-11-30" in note and "pending" not in note
 
 
 @pytest.mark.parametrize("slug", ["pref_akita-2", "pref_akita-3"])
