@@ -37,6 +37,8 @@ class Source:
     # 値は site/build.py の LICENSES にあるものだけ。書いていない掲載元は表示を変えない
     license: str | None = None
     attribution: str | None = None
+    # 情報源の一覧のリンクの語。書いていない掲載元は「自治体のページ」（例: 宮城県の 9 ページは「宮城県公式ホームページへ」）
+    link_label: str | None = None
     legacy: dict[str, Any] = field(default_factory=dict)
 
     @property
