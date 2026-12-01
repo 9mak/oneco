@@ -3744,7 +3744,8 @@ sources:
   mode: recipe
   recipe: recipes/city_kumamoto-1.yaml
   enabled: true
-  photo: pending
+  photo: ok
+  note: '2026-12-01 熊本市動物愛護センターから返事: センターが収容している動物は写真を含めて載せてよい、一般の方が保護している動物は掲載情報の取扱いや保護者の意向確認の観点から写真を控えてほしい。2026-12-02 おまえさん決定（子ごとに出し分ける）: センターで保護している子だけ写真を出す（記事の文で判定。本文に「センターで保護しています」がある子だけ。文が無い・言い方が変わった・「市民の方が保護しています」の子は出さない）。出さない子の写真の枠は、ほかの止めている子と同じ。'
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_kumamoto.py
     requires_js: false
@@ -3766,7 +3767,8 @@ sources:
   mode: recipe
   recipe: recipes/city_kumamoto-2.yaml
   enabled: true
-  photo: pending
+  photo: ok
+  note: '2026-12-01 熊本市動物愛護センターから返事: センターが収容している動物は写真を含めて載せてよい、一般の方が保護している動物は掲載情報の取扱いや保護者の意向確認の観点から写真を控えてほしい。2026-12-02 おまえさん決定（子ごとに出し分ける）: センターで保護している子だけ写真を出す（記事の文で判定。本文に「センターで保護しています」がある子だけ。文が無い・言い方が変わった・「市民の方が保護しています」の子は出さない）。出さない子の写真の枠は、ほかの止めている子と同じ。'
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_kumamoto.py
     requires_js: false

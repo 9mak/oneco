@@ -356,6 +356,13 @@ def check_recipe_change(old: dict | None, new: dict) -> list[str]:
     old_allow = set(_as_list(_image_spec(old or {}).get("allow")))
     if set(_as_list(_image_spec(new).get("allow"))) - old_allow:
         out.append("v3 写真の指定（image.allow）を AI が足している・広げている")
+    # 写真を出す子の条件（image_if_text）は人だけが決める。消す・文を足すと、自治体が控えてほしいと言った子の写真が出る
+    if old and old.get("image_if_text"):
+        o_words, n_words = set(_as_list(old.get("image_if_text"))), set(_as_list(new.get("image_if_text")))
+        if not n_words:
+            out.append("v3 写真を出す子の条件（image_if_text）を消している")
+        elif n_words - o_words:
+            out.append("v3 写真を出す子の条件（image_if_text）を AI が足している・広げている")
     if not old:
         return out
     ofields, nfields = old.get("fields") or {}, new.get("fields") or {}

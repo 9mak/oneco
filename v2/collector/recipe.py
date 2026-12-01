@@ -78,12 +78,13 @@ class Recipe:
     id_by_management_no: list[str] = field(default_factory=list)   # 同じ写真を共有する子のうち、この管理番号（前方一致）の行は写真でなく管理番号から ID を作る。先に載った子が消えても残った子の ID が写真由来（消えた子の ID）に移らないよう、先頭の子以外を固定する
     split_names: bool = False       # 名前が「、」で 2 つ以上並び、ほかの項目が全員共通か名前ごとに書いてある 1 件を 1 匹ずつに分ける（POLICY.md 方針 24。岩手県の保健所「(左)三郎、(右)二郎」「オス×2」）。collector/members.py
     unique_management_no: bool = False   # 同じ管理番号の行が 2 つ以上あるとき、先の行だけ採る（上が最新で下に古い掲載が残るページ。鹿児島市 保護犬）。写真の有無で ID が別になるので「同じ ID」の判定では重なりを捨てられない
+    image_if_text: list[str] = field(default_factory=list)   # 行の文にこの文のどれかがある子だけ写真を出す（許すものを数える。文が無い・言い方が変わった子は出さない側）。出さない子も ID は写真の URL から作り、収集の結果には image_url を残さず photo_withheld を付ける（熊本市の迷子: 「センターで保護しています」の子だけ）
     source_url: str | None = None   # PDF の子の元ページリンク。既定は入口ページ（日次で差し替わる PDF は翌日 404 になる）。"doc" で PDF そのもの
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> Recipe:
         known = {k: v for k, v in raw.items() if k in cls.__dataclass_fields__}
-        for key in ("empty_text", "empty_text_each", "empty_text_entries", "empty_selector"):
+        for key in ("empty_text", "empty_text_each", "empty_text_entries", "empty_selector", "image_if_text"):
             if isinstance(known.get(key), str):
                 known[key] = [known[key]]
         return cls(**known)

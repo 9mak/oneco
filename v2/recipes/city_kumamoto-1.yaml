@@ -1,3 +1,6 @@
+# 2026-12-02 熊本市の返事（12/1）: センターが収容している動物は写真を含めて載せてよい。一般の方が保護している動物は写真を控えてほしい。
+#   記事の本文の「センターで保護しています」がある子だけ写真を出す（image_if_text。許すものを数える。文が無い・言い方が変わった・「市民の方が保護しています」の子は出さない側）。
+#   出さない子も ID は写真の URL から作るので変わらない。収集の結果に image_url は残さない（photo_withheld）。
 # 熊本市（迷子犬一覧） https://www.city.kumamoto.jp/doubutuaigo/list03612.html
 # 一覧ページの div.kijiArea > ul.kijilist > li.loadbox の記事リンクを個別ページ（kijiNNNNNNNN）へ辿る。1 頭 = 1 記事。
 # 個別ページは table.templateForOneImages に写真、table.__wys_table（保護場所/種類/毛色/性別/推定年齢/首輪/体格）に属性。
@@ -11,6 +14,7 @@ steps:
     # 記事が 1 件の日は一覧を出さず script の location.href で記事へ飛ばす（猫 city_kumamoto-2 で 2026-11-12 に確認。同じ CMS）
     script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"
 rows: "body"
+image_if_text: ["センターで保護しています"]
 image: "table.templateForOneImages img@src"
 fields:
   breed: {label: "種類"}

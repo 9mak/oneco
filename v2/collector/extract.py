@@ -456,6 +456,9 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
                     expired += 1
                     continue
             img_abs, img_raw = image_url(recipe, row, f)   # f: image.match_field（行の管理番号を含む写真を文書全体から探す）用
+            # 写真を出す子を行の文で絞る（image_if_text）。出さない子も、ID・動物とみなす条件・種別の判定は写真を見つけたものとして進め
+            # （ID は写真の URL から作る。出さなくなっても変わらない）、収集の結果に載せる image_url だけを落とす
+            withheld = bool(img_abs and recipe.image_if_text and not any(w in row.text() for w in recipe.image_if_text))
             dv = f.pop("detail", None)   # 個体ページの URL（相対可）。写真の無い子でも個体ページがあれば動物とみなす
             has_key = looks_like_mgmt(f.get("management_no")) or looks_like_date(f.get("shelter_date")) or bool(dv)
             if not img_abs and not has_key:
@@ -526,9 +529,11 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
                     "contact_scope": source.contact_scope,
                     "kind": source.kind,
                     "species": species,
-                    "image_url": img_abs,
+                    "image_url": None if withheld else img_abs,
                     "source_url": source_url,
                 }
+                if withheld:
+                    animal["photo_withheld"] = True   # 掲載元には写真があるが、この子は出さない（サイトの枠は「写真は自治体のページでご確認ください」）
                 for k in FIELD_NAMES:
                     animal[k], n = mask_contacts(fields.get(k))   # ID は上で決め済み（置き換えで ID が変わらない）
                     res.contacts_masked += n
