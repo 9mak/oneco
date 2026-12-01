@@ -15,7 +15,6 @@ import re
 from pathlib import Path
 
 import yaml
-
 from collector.ai_repair import check_recipe_change
 from collector.fetch import FakeFetcher
 from collector.recipe import Recipe
