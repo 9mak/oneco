@@ -360,6 +360,10 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
 
     if "empty_text" in raw:
         c.str_list("empty_text", raw["empty_text"])
+    if "image_if_text" in raw:
+        items = c.str_list("image_if_text", raw["image_if_text"])
+        if not items or any(not s.strip() for s in items):
+            c.err("image_if_text: 1 個以上の空でない文が要る（空の文はどの行にも含まれ、全部の子に写真を出してしまう）")
     if "empty_text_all" in raw:
         eta = raw["empty_text_all"]
         if not isinstance(eta, list):

@@ -1479,8 +1479,9 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
     prepare_out(out)
     # 掲載元には写真があるが、確認が取れるまで・不可で止めている子（枠に「写真は自治体のページでご確認ください」と出す）
     hidden = no_photo_sources(data)
+    # 子ごとに止めた子（収集で photo_withheld。熊本市の迷子: センターの子だけ写真を出す）は image_url が既に無く、同じ枠・ボタンにする
     withheld = {str(a.get("id")) for a in data.get("animals", [])
-                if isinstance(a, dict) and a.get("source") in hidden and a.get("image_url")}
+                if isinstance(a, dict) and ((a.get("source") in hidden and a.get("image_url")) or a.get("photo_withheld"))}
     stripped = strip_photos(data)
     if stripped is not data:
         data, data_path = stripped, None
