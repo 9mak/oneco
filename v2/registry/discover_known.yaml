@@ -57,7 +57,7 @@ domains:
   city.fukuoka.lg.jp: {status: covered, slugs: [city_fukuoka_interim-1, city_fukuoka_interim-2], note: "リンク集は福岡市（wannyan.city.fukuoka.lg.jp）を指す。わんにゃんよかネットは閉鎖したので、市の公式サイトの「センターに収容されている犬・猫」をリンクだけで載せる（2026-11-19 返事・T630）"}
   fapscsite.com: {status: covered, slugs: [fapscsite-1, fapscsite-2, fapscsite-3], note: "リンク集は福井市（city.fukui.lg.jp）を指し、そこから案内される専用サイト（福井県動物愛護センターの公示・譲渡情報）"}
   ikutopia.com: {status: covered, slugs: [ikutopia-1], note: "リンク集は新潟市（city.niigata.lg.jp）を指し、その譲渡猫ページの「動物ふれあいセンター」の節から案内される別サイト（いくとぴあ食花）"}
-  wannyan-musubi.pref.miyagi.jp: {status: covered, slugs: [wannyan_musubi_miyagi-1, wannyan_musubi_miyagi-2], note: "リンク集は宮城県（pref.miyagi.jp）を指し、その保健所の譲渡ページが「今後は本サイトに掲載」と案内する県の譲渡情報サイト（県の収容犬猫のみ）"}
+  wannyan-musubi.pref.miyagi.jp: {status: covered, slugs: [wannyan_musubi_miyagi-1], note: "リンク集は宮城県（pref.miyagi.jp）を指し、その保健所の譲渡ページが「今後は本サイトに掲載」と案内する県の譲渡情報サイト。2026-12-01 の返事（個別ページへの直接リンクは控え、トップページへ）で、トップページへのリンクだけの 1 行にした（-2 は台帳から外した）"}
 
 # --- discover --pages（ページ単位。T641）。キーは正規化した URL（スキーム・www・末尾の / と index.html を除き、クエリは残す。collector.discover.norm）
 # collector discover --pages --notify は、ここに無い候補だけを Discord に送る。status・note・slugs の意味は domains: と同じ。

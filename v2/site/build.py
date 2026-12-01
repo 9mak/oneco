@@ -1026,7 +1026,7 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
         for s in by_pref[p]:
             status = str(s.get("status") or "")
             url = safe_url(s.get("url"))
-            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">自治体のページ</a>' if url else ""
+            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(str(s.get("link_label") or "自治体のページ"))}</a>' if url else ""
             kind = KINDS.get(str(s.get("kind")), "")
             sp = source_species(s)
             if status == "ok":
@@ -1546,6 +1546,7 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
     # 写真の利用許諾（T660）も台帳の今の値にそろえる。台帳に無ければ None（掲載元の表示は変わらない）
     lic = {str(s.get("slug")): {"license": s["license"], "attribution": s.get("attribution")}
            for s in reg.get("sources", []) if isinstance(s, dict) and s.get("license")}
+    label = {str(s.get("slug")): str(s["link_label"]) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("link_label")}
     sources = []
     for row in data.get("sources", []):
         s = row
@@ -1553,6 +1554,11 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
             slug = str(row.get("slug"))
             # 台帳に license が無い掲載元は、収集データに残っていた license も外す（license を外した台帳の変更が次の build で効く）
             s = {**row, "photo": photo[slug], **(lic.get(slug) or {k: None for k in ("license", "attribution") if k in row})}
+            # リンクの語（link_label）も台帳の今の値にそろえる。台帳に無ければ収集データに残っていた値も外す
+            if slug in label:
+                s["link_label"] = label[slug]
+            elif "link_label" in row:
+                s["link_label"] = None
         sources.append(s)
     return {**data, "sources": sources}
 

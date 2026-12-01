@@ -4,9 +4,9 @@
   静岡県（11/25）・福島県 11 ページ（11/25。リンクも手続きなし）・岡山県（11/26）・鹿児島市 2 ページ（11/26）・
   秋田県動物愛護センター（11/26。ワンニャピアあきたの 2 ページと、センターが当面の情報紹介に使うよう指定した県のサイトの
   代わりの 2 ページ）。
-条件つきの可で、条件を満たすまで写真を出さない（pending のまま）:
-  仙台市 3 ページ（11/25。CC BY に基づいて掲載する条件。今のサイトの子のページには CC BY のライセンスの表示〔名称と URI〕が
-  無いので、表示を入れるか、市から今の出し方で足りると返事が来るまで出さない）。
+条件つきの可（11/25）:
+  仙台市 3 ページ（CC BY に基づいて掲載する条件。当初は表示が無いので pending にしたが、11/30 に表示を入れ、12/1 の市の返事で
+  ok・CC BY 4.0 にした。test_registry_sendai_cc_by_20261130.py）。
 写真だけ不可（写真を外し、文字とリンクは残す。POLICY.md 方針 10）:
   鳥取市 3 掲載元（11/25）・さいたま市 4 ページ（11/25）・岐阜県（11/26）・東大阪市 3 ページ（11/27）。
 リンクのみ（写真も文字も載せない。レシピは許諾が変わったときのために残す）:
@@ -143,12 +143,13 @@ def test_iwate_hub_and_other_akita_pref_page_are_untouched() -> None:
 
 
 @pytest.mark.parametrize("slug", SENDAI)
-def test_sendai_stays_pending_until_the_cc_by_condition_is_met(slug: str) -> None:
-    # 条件つきの可（CC BY に基づいて掲載）。今の子のページは「掲載元」の名前とリンクだけで、ライセンスの表示が無い
+def test_sendai_photo_ok_with_cc_by_after_the_credit_is_shown(slug: str) -> None:
+    # 条件つきの可（CC BY に基づいて掲載）。11/30 に子のページと情報源の一覧に出典と CC BY 4.0 の表示を入れ（T660）、
+    # 12/1 に市から、仙台市 HP の明記と該当ページのリンクがあれば表示は求めないと返事が来たので ok にした
     s = SOURCES[slug]
-    assert (s.mode, s.enabled, s.photo) == ("recipe", True, "pending")
+    assert (s.mode, s.enabled, s.photo, s.license) == ("recipe", True, "ok", "cc-by-4.0")
     note = NOTES[slug]
-    assert "2026-11-25" in note and "CC BY" in note and "pending" in note
+    assert "2026-11-25" in note and "CC BY" in note and "2026-11-30" in note and "pending" not in note
 
 
 @pytest.mark.parametrize("slug", ["pref_akita-2", "pref_akita-3"])

@@ -16,7 +16,8 @@ from collector.run import Collected, collect_one
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
 # 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
-_LINK_ONLY_NOW = {"nagano_hello_animal-1", "nagano_hello_animal-2", "pref_iwate_kennan", "pref_iwate_oshu"}
+# 2026-12-01 の返事で宮城県の保健所・センターのページもリンクのみになった（pref_miyagi-6）
+_LINK_ONLY_NOW = {"nagano_hello_animal-1", "nagano_hello_animal-2", "pref_iwate_kennan", "pref_iwate_oshu", "pref_miyagi-6"}
 SOURCES = {
     s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
     for s in load_sources(ROOT / "registry" / "sources.yaml")
