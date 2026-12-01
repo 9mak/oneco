@@ -123,6 +123,13 @@ def test_cats_read_all_three_pages_with_trial_notes():
     assert {"キョロ", "ふみ"} <= set(by_name)
 
 
+def test_notes_do_not_double_the_period():
+    # 備考が「…必要です。」で終わる子に、次の項目を「。」でつなぐと「。。」になっていた（12/2 reviewer minor。タフ・キョロ・ふみ・草助）
+    for slug in (DOG, CAT):
+        notes = [a["note"] for a in _collect(slug).result.animals if a.get("note")]
+        assert notes and not [n for n in notes if "。。" in n], slug
+
+
 def test_ids_come_from_the_photo_and_do_not_move_when_a_cat_leaves_the_list():
     pages, redirects = _site(CAT)
     a = {x["name"]: x["id"] for x in collect_one(SOURCES[CAT], FakeFetcher(pages, redirects=redirects)).result.animals}

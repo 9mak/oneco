@@ -1067,7 +1067,12 @@ def field_value(spec: Any, row: Row) -> str | None:
             v = field_value(sub, row)
             if v and v not in parts:
                 parts.append(v)
-        return str(spec.get("sep", " ")).join(parts) or None
+        # 前の値がすでに sep で終わっていれば重ねない（熊本市の備考「…必要です。」に「。」でつなぎ「。。」になっていた。2026-12-02 T643）
+        sep = str(spec.get("sep", " "))
+        out = ""
+        for p in parts:
+            out += p if not out or out.endswith(sep) else sep + p
+        return out or None
     val: str | None = None
     base_text = row.field_text()
     from_heading = spec.get("from") == "heading"   # 行より前の直近の見出しから取る（越谷の管理番号 h3、広島の整理番号 h2）
