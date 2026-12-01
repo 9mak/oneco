@@ -3826,6 +3826,40 @@ sources:
   enabled: true
   photo: pending
   note: '掲載漏れの棚卸しで追加（2026-11-29 W006）。熊本市動物愛護センター「迷子動物情報」の「飼い主さんが探しています」の不明動物（犬・猫以外）のページ（2026-11-29 は 0 頭）。保護中の迷子（city_kumamoto-1・-2 は list03612・list03615）とは別のページ。親の list03634 は 3 ページの合算なので足さない。保護中の迷子と同じ CMS で、一覧の記事（kijiNNNNNNNN）を辿る。記事の「不明情報」の表が 1 頭分で、1 つの記事に 2 頭いる日もある。熊本市から写真の可の返事がまだ無く、規約でも可と言えないので、確認が取れるまで写真を出さない（photo は pending）。電話と所在地は 3 ページのフッターに書いてあるもの。'
+- slug: city_kumamoto-6
+  name: 熊本市（愛護センターの譲渡犬）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/SearchList.aspx?c_id=3&kbn=jdog
+  verified_at: '2026-12-02'
+  verified_phone_url: "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/SearchList.aspx?c_id=3&kbn=jdog"
+  verified_address_url: "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/SearchList.aspx?c_id=3&kbn=jdog"
+  kind: adoption
+  species: dog
+  mode: recipe
+  recipe: recipes/city_kumamoto-6.yaml
+  enabled: true
+  photo: pending
+  note: '熊本市動物愛護センターの譲渡犬（飼い主を募集している犬）。熊本市の 12/1 の返事（当センターで譲渡先を募集している動物も紹介してほしい）を受けて足した（2026-12-02 W006 T643）。入口は、センターの「愛護センターの譲渡犬」の検索結果（SearchList.aspx?c_id=3&kbn=jdog。検索ボタンを押さなくても GET で全件が出る。2026-12-02 は63件、10 件ずつのページ送り）。親の「愛護センターからの譲渡」（list03629）は 44 件で全件ではなく（検索結果にある子が抜けている）、「譲渡後（あの子は今）」の記事も混ざるので読まない。1 頭 = 1 記事で、一覧のリンク（detail.aspx）は記事（kijiNNNNNNNN）へ転送される。「トライアル中」の子は載せて、状態を note に出す（2026-10-07 方針）。「新しい飼い主さんが決まりました」の子は載せない（方針 21）。写真は、熊本市の返事が迷子の写真についてだけで譲渡の子の写真の可否が書かれていないので photo: pending（方針 1。返信で聞く）。電話と所在地は一覧ページのフッターに書いてあるもの。'
+- slug: city_kumamoto-7
+  name: 熊本市（愛護センターの譲渡猫）
+  municipality: 熊本市
+  prefecture: 熊本県
+  phone: 096-380-2153
+  address: 〒861-8045 熊本市東区小山2丁目11-1
+  url: https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/SearchList.aspx?c_id=3&kbn=jcat
+  verified_at: '2026-12-02'
+  verified_phone_url: "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/SearchList.aspx?c_id=3&kbn=jcat"
+  verified_address_url: "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/SearchList.aspx?c_id=3&kbn=jcat"
+  kind: adoption
+  species: cat
+  mode: recipe
+  recipe: recipes/city_kumamoto-7.yaml
+  enabled: true
+  photo: pending
+  note: '熊本市動物愛護センターの譲渡猫（飼い主を募集している猫）。熊本市の 12/1 の返事（当センターで譲渡先を募集している動物も紹介してほしい）を受けて足した（2026-12-02 W006 T643）。入口は、センターの「愛護センターの譲渡猫」の検索結果（SearchList.aspx?c_id=3&kbn=jcat。検索ボタンを押さなくても GET で全件が出る。2026-12-02 は26件、10 件ずつのページ送り）。親の「愛護センターからの譲渡」（list03629）は 44 件で全件ではなく（検索結果にある子が抜けている）、「譲渡後（あの子は今）」の記事も混ざるので読まない。1 頭 = 1 記事で、一覧のリンク（detail.aspx）は記事（kijiNNNNNNNN）へ転送される。「トライアル中」の子は載せて、状態を note に出す（2026-10-07 方針）。「新しい飼い主さんが決まりました」の子は載せない（方針 21）。写真は、熊本市の返事が迷子の写真についてだけで譲渡の子の写真の可否が書かれていないので photo: pending（方針 1。返信で聞く）。電話と所在地は一覧ページのフッターに書いてあるもの。'
 - slug: kumamoto_doubutuaigo-1
   name: 熊本県動物愛護センター（センター譲渡犬）
   municipality: 熊本県動物愛護センター

@@ -1,0 +1,34 @@
+# 熊本市（愛護センターの譲渡猫） https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/SearchList.aspx?c_id=3&kbn=jcat （2026-12-02 T643 で追加）
+# センターの「愛護センターの譲渡猫」検索結果。検索ボタンを押さなくても GET で全件が出る（2026-12-02 は 26 件・10 件ずつ 3 ページ。ページ送りは li.next の「次へ」）。
+# 親の list03629（愛護センターからの譲渡）は全件ではなく（検索結果にいる猫 2 頭〔子猫のキョロ・ふみ〕が抜けている）、「譲渡後（あの子は今）」の記事も混ざるので読まない。
+# 1 頭 = 1 記事。一覧のリンクは detail.aspx?c_id=3&id=NNNNN&kbn=jcat で、記事（kijiNNNNNNNN）へ転送される（迷子 city_kumamoto-2 と同じ CMS）。
+# 記事の table.__wys_table（性別/推定年齢/性格など/相性の合うご家庭/備考/3段階評価）に属性。種類の欄は無い（猫は品種を書かない）。犬版 city_kumamoto-6 は同じ作り。
+# 名前は見出しから状態の語を除いたもの（見出しは「てつこ　トライアル中（～12/8）」「クレボ（トライアル中　11/28まで）」のように状態が混ざる。写真の alt は名前でない子がいる〔キョロの alt は「パイン」〕ので使わない）。
+# トライアル中の子（見出しの「トライアル中…」の部分）は載せて note の頭に出す（2026-10-07 方針。city_tottori-2 と同じ）。
+# 「新しい飼い主さんが決まりました」の見出しの子は載せない（方針 21）。
+# 0 頭の日は 1 ページ目に「データがありません。」と出る作り（ページ送りの範囲外で確かめた。子のいる日には出ない）。
+steps:
+  - paginate: "ul.changePageLink li.next a@href"
+  - follow_all: "ul.fukugolist li.loadbox div.kijiTitle a@href"
+rows: "#mainShosai"
+row_filter:
+  field_lacks: {title: ["決まりました", "譲渡済", "譲渡決定"]}
+# 写真は本文（div.danraku）の 1 枚目。概要の写真（div.kijiGaiyo のサムネイル）は無い子がいる（ココ）ので ID の元にしない。「新しいウインドウで」の小さな画像は除く
+image: {selector: "div.danraku img@src", exclude: ["newwin"]}
+fields:
+  title: {selector: "h1.title"}   # 除外判定用。animals には出ない
+  # 見出しから状態の語を除く。join は取れなかった値を飛ばすので、前の形（「トライアル中です。(名前)」）か後ろの形（「てつこ　トライアル中（～12/8）」→「てつこ」。状態の無い見出しはそのまま）のどちらかだけが当たる
+  name:
+    join:
+      - {selector: "h1.title", regex: "^トライアル中です。[(（](.+)[)）]$"}
+      - {selector: "h1.title", regex: "^(?!トライアル中です。)(.+?)(?:[\\s　]*[（(]トライアル中[^)）]*[)）]|[\\s　]+トライアル中.*)?$"}
+    sep: ""
+  sex: {label: "性別"}
+  age: {label: "推定年齢"}
+  note:
+    join:
+      - {selector: "h1.title", regex: "(トライアル中(?:です。|（～\\d+/\\d+）|[ 　]+\\d+/\\d+まで)?)"}
+      - {label: "備考"}
+      - {label: "性格など"}
+    sep: "。"
+empty_text: ["データがありません"]

@@ -98,7 +98,7 @@ pages:
   city.machida.tokyo.jp/iryo/hokenjo/pet/mayoi/search.html: {status: excluded, note: "町田市「ペットの行方不明情報」の 1 ページ版。更新日が 2026-06-01 のまま止まった古いページで、今の公開データの子（city_machida-2〜4 の 120 頭）は 1 頭も載っていない。今の一覧は pet_fumei/search_dog・search_cat・search_sonota の 3 ページ（2026-11-18 試運転・#131 レビュー Q7）"}
   nyantomo.jp/%e9%87%8c%e8%a6%aa%e3%81%ab%e3%81%aa%e3%82%8a%e3%81%9f%e3%81%84-2: {status: excluded, note: "ニャン友ねっとわーく北海道「里親になりたい」。NPO のサイトの案内ページ。団体自身のサイトなので載せない（POLICY.md 方針 9。2026-11-18 試運転）"}
   city.takasaki.gunma.jp/docs/2014011900189: {status: covered, slugs: [city_takasaki-4], note: "高崎市「一般の方が保護している動物一覧（猫、その他）」の旧 URL（ページID 3988）。page/3988.html から読んでいる（2026-11-18 試運転）"}
-  city.kumamoto.jp/doubutuaigo/list03629.html: {status: pending, note: "熊本市「愛護センターからの譲渡」（全 45 件。後日談の記事・種別の欄なし・古い掲載が混ざる）。#129 で判断保留。足し方はオーナーの判断待ち（T640）"}
+  city.kumamoto.jp/doubutuaigo/list03629.html: {status: covered, slugs: [city_kumamoto-6, city_kumamoto-7], note: "熊本市「愛護センターからの譲渡」。全 44 件だが、センターの譲渡犬・譲渡猫の検索結果（SearchList.aspx?kbn=jdog 63 件・jcat 26 件）にいる子が抜けていて、「譲渡後（あの子は今）」の記事 12 件も混ざる。台帳は検索結果の 2 ページ（city_kumamoto-6 譲渡犬・-7 譲渡猫）を読む（2026-12-02 T643）"}
   city.kumamoto.jp/doubutuaigo/list03634.html: {status: covered, slugs: [city_kumamoto-3, city_kumamoto-4, city_kumamoto-5], note: "熊本市「飼い主さんが探しています」。不明犬・不明猫・不明動物（犬・猫以外）の 3 ページの合算（2026-11-29 は不明猫の 4 件と同じ）で、3 ページを台帳に足した（2026-11-29）"}
   nyantomo.jp/2023/08/29/noraneko-satooya: {status: excluded, note: "ニャン友ねっとわーく北海道の記事（譲渡の条件）。動物の一覧ではない（2026-11-18 試運転）"}
   city.kawagoe.saitama.jp/kurashi/s-kankyo/1002982/1002989/1022867.html: {status: excluded, note: "川越市「飼い主のいない猫との付き合い方」。啓発のページで動物の一覧ではない（2026-11-18 試運転）"}
