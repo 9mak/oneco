@@ -92,12 +92,13 @@ def test_site_without_registry_treats_source_without_photo_as_pending(tmp_path: 
 
 def test_real_registry_photo_decisions_20261122():
     """11/22 に確かめた掲載元: 奈良市の譲渡（11/17 に可の返事）と神戸市（規約で二次利用可）は出す。
-    新潟県 -2・-3 は規約が無断転載禁止で可の返事が無いので止める（T655 で聞く）。"""
+    新潟県 -2・-3 は規約が無断転載禁止で可の返事が無いので止める（T655 で聞く）。
+    2026-12-02 に新潟県動物愛護センターから「表示しないでほしい」と返事が来たので、-2・-3 は pending から no に変えた。"""
     srcs = {s.slug: s for s in load_sources()}
     assert srcs["city_nara-2"].photo == "ok"
     assert srcs["city_kobe"].photo == "ok"
-    assert srcs["pref_niigata-2"].photo == "pending"
-    assert srcs["pref_niigata-3"].photo == "pending"
+    assert srcs["pref_niigata-2"].photo == "no"
+    assert srcs["pref_niigata-3"].photo == "no"
 
 
 def test_real_registry_photo_values_are_known():
