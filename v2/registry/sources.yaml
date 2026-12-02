@@ -1206,14 +1206,14 @@ sources:
   mode: recipe
   recipe: recipes/city_wakayama.yaml
   enabled: true
-  photo: pending
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_wakayama.py
     requires_js: false
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
-  note: 1 つの枠に 2 匹（写真 1 枚を共有）が載ることがあり、その枠は 1 件として数える（エンジンは 1 行 = 1 頭。2026-09-29 反証で確認）
+  note: 1 つの枠に 2 匹（写真 1 枚を共有）が載ることがあり、その枠は 1 件として数える（エンジンは 1 行 = 1 頭。2026-09-29 反証で確認） 2026-12-02 和歌山市動物愛護管理センターから、11/21 の追伸（譲渡候補 city_wakayama と迷子保護動物 city_wakayama-2 の 2 ページを挙げた）に、画像の転載は「表示しないでほしい」（更新の時期によっては、住民等へ譲渡済みの犬猫が載ったままになることがあるため）、センターのページへのリンクは問題ないと返事（T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。
 - slug: city_wakayama-2
   name: 和歌山市動物愛護管理センター（迷子保護動物）
   municipality: 和歌山市動物愛護管理センター
@@ -1229,8 +1229,8 @@ sources:
   mode: recipe
   recipe: recipes/city_wakayama-2.yaml
   enabled: true
-  photo: pending
-  note: "2026-11-07 W006 監査 C で追加。「迷子保護動物情報」（保護中の迷子動物。飼い主への返還が目的で譲渡ではない）。city_wakayama（譲渡候補）とは別ページ。写真の扱いは city_wakayama に合わせる"
+  photo: "no"
+  note: "2026-11-07 W006 監査 C で追加。「迷子保護動物情報」（保護中の迷子動物。飼い主への返還が目的で譲渡ではない）。city_wakayama（譲渡候補）とは別ページ。写真の扱いは city_wakayama に合わせる 2026-12-02 和歌山市動物愛護管理センターから、11/21 の追伸（譲渡候補 city_wakayama と迷子保護動物 city_wakayama-2 の 2 ページを挙げた）に、画像の転載は「表示しないでほしい」（更新の時期によっては、住民等へ譲渡済みの犬猫が載ったままになることがあるため）、センターのページへのリンクは問題ないと返事（T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。"
 - slug: pref_wakayama
   name: 和歌山県（保護犬猫情報）
   municipality: 和歌山県
@@ -1870,7 +1870,8 @@ sources:
   mode: recipe
   recipe: recipes/city_hirakata.yaml
   enabled: true
-  note: "2026-11-07 確認: 写真のブロックの次の兄弟ブロックに表（種類・性別・毛色・体格・首輪・収容地域・その他）がある作りで、以前は写真だけで項目が全部空だった。表の見出しの列から読む。"
+  photo: "no"
+  note: "2026-11-07 確認: 写真のブロックの次の兄弟ブロックに表（種類・性別・毛色・体格・首輪・収容地域・その他）がある作りで、以前は写真だけで項目が全部空だった。表の見出しの列から読む。 2026-12-02 枚方市保健所 保健衛生課から、11/26 のお伺い（この収容動物のページを挙げた）に、写真は「表示しないでほしい」と返事（T655）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。あわせて、収容動物のページは迷子の犬猫の情報だけなので、譲渡動物のページ（0000021704.html）も情報源に足してほしいとの依頼があり、city_hirakata-2 として足した（2026-12-03）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_hirakata.py
     requires_js: false
@@ -4958,8 +4959,8 @@ sources:
   mode: recipe
   recipe: recipes/pref_gunma-1.yaml
   enabled: true
-  photo: pending
-  note: "2026-11-20 T656 地区ごとに同じ「現在、保管期間中の犬はおりません。」が出る一覧で、1 地区に子がいる日にも他の地区の文が当たっていた empty_text を外し、3 地区の見出し付きの文が全部そろった日だけ 0 頭にする（11/19 の版は文が「動物は」から「犬は」に変わっていた）。"
+  photo: "no"
+  note: "2026-11-20 T656 地区ごとに同じ「現在、保管期間中の犬はおりません。」が出る一覧で、1 地区に子がいる日にも他の地区の文が当たっていた empty_text を外し、3 地区の見出し付きの文が全部そろった日だけ 0 頭にする（11/19 の版は文が「動物は」から「犬は」に変わっていた）。 2026-12-02 群馬県動物愛護センターから、11/21 の追伸（-1〜-3 の 3 ページを挙げた）に、リンクは差し支えないが、動物写真の掲載は断っていると返事（T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_gunma.py
     requires_js: false
@@ -4976,12 +4977,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.gunma.jp/page/179441.html"
   verified_address_url: "https://www.pref.gunma.jp/page/179441.html"
+  note: 2026-12-02 群馬県動物愛護センターから、11/21 の追伸（-1〜-3 の 3 ページを挙げた）に、リンクは差し支えないが、動物写真の掲載は断っていると返事（T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。
   kind: sheltered
   species: dog
   mode: recipe
   recipe: recipes/pref_gunma-2.yaml
   enabled: true
-  photo: pending
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_gunma.py
     requires_js: false
@@ -4998,12 +5000,13 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.gunma.jp/page/167499.html"
   verified_address_url: "https://www.pref.gunma.jp/page/167499.html"
+  note: 2026-12-02 群馬県動物愛護センターから、11/21 の追伸（-1〜-3 の 3 ページを挙げた）に、リンクは差し支えないが、動物写真の掲載は断っていると返事（T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。
   kind: sheltered
   species: cat
   mode: recipe
   recipe: recipes/pref_gunma-3.yaml
   enabled: true
-  photo: pending
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_gunma.py
     requires_js: false

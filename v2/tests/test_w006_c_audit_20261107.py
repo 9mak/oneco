@@ -159,7 +159,7 @@ WK2 = "https://www.city.wakayama.wakayama.jp/kurashi/kenko_iryo/1009125/1035775/
 def test_wakayama_stray_page_reads_the_small_dog():
     assert "city_wakayama-2" in SOURCES
     s = SOURCES["city_wakayama-2"]
-    assert s.url == WK2 and s.kind == "stray" and s.photo == "pending"
+    assert s.url == WK2 and s.kind == "stray" and s.photo == "no"   # 2026-12-02 和歌山市「表示しないでほしい」（T630）
     (a,) = _animals("city_wakayama-2", _fx("w006c_city_wakayama-2_20261107.html"))
     assert a["species"] == "dog"
     assert (a["management_no"], a["breed"], a["location"], a["sex"]) == ("2026-10-29-1", "小型犬", "平井", "メス")
