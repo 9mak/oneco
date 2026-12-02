@@ -2,7 +2,8 @@
 
 - 枚方市保健所 保健衛生課（11/26 のお伺い。city_hirakata の収容動物のページを挙げた）: 写真は「表示しないでほしい」。
   あわせて、収容動物のページは迷子の犬猫だけなので、譲渡動物のページ（0000021704.html）も情報源に足してほしいとの依頼
-  → city_hirakata を photo no。譲渡動物のページを city_hirakata-2 として足す（同じ課のページなので photo no）。
+  → city_hirakata を photo no。譲渡動物のページを city_hirakata-2 として足す。譲渡動物のページの写真は市に聞いていないので
+  photo pending（返信で聞く。2026-12-03 おまえさん「市に聞く」。それまで写真は出さない。POLICY.md 方針 1）。
 - 群馬県動物愛護センター（11/21 の追伸。-1〜-3 の 3 ページを挙げた）: リンクは差し支えない、動物写真の掲載は断る
   → pref_gunma-1〜-3 を photo no。
 - 和歌山市動物愛護管理センター（11/21 の追伸。譲渡候補と迷子保護動物の 2 ページを挙げた）: 画像の転載は「表示しないでほしい」
@@ -12,6 +13,7 @@
 公開リポジトリなので、note に担当者の名前やメールの原文は書かない（要旨だけ）。
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -28,7 +30,7 @@ DATE = "2026-12-02"
 HIRAKATA = ["city_hirakata", "city_hirakata-2"]
 GUNMA = ["pref_gunma-1", "pref_gunma-2", "pref_gunma-3"]
 WAKAYAMA = ["city_wakayama", "city_wakayama-2"]
-DECLINED = [*HIRAKATA, *GUNMA, *WAKAYAMA]
+DECLINED = ["city_hirakata", *GUNMA, *WAKAYAMA]
 JOUTO = "city_hirakata-2"
 JOUTO_URL = "https://www.city.hirakata.osaka.jp/0000021704.html"
 
@@ -85,10 +87,10 @@ def test_hirakata_note_says_the_city_asked_for_the_adoption_page() -> None:
     assert JOUTO in added and "譲渡動物" in added
 
 
-def test_hirakata_adoption_page_is_in_the_registry_without_photos() -> None:
+def test_hirakata_adoption_page_is_in_the_registry_without_photos_until_the_city_answers() -> None:
     s = SOURCES[JOUTO]
     assert (s.url, s.kind, s.species, s.mode, s.enabled, s.photo) == (
-        JOUTO_URL, "adoption", "mixed", "recipe", True, "no")
+        JOUTO_URL, "adoption", "mixed", "recipe", True, "pending")
     assert (s.prefecture, s.municipality) == ("大阪府", "枚方市")
     assert s.name == "枚方市（譲渡動物）"
     assert (ROOT / "recipes" / f"{JOUTO}.yaml").exists()
@@ -106,7 +108,8 @@ def test_hirakata_adoption_page_contact_is_what_the_page_says() -> None:
 
 def test_hirakata_adoption_note_has_the_basis() -> None:
     n = NOTES[JOUTO]
-    assert DATE in n and "T655" in n and "方針 10" in n and "方針 13" in n
+    assert DATE in n and "T655" in n and re.search(r"方針 1(?![0-9])", n) and "方針 13" in n
+    assert "聞く" in n and "photo no" not in n
     assert "@" not in n and "様" not in n and "さん" not in n
 
 
