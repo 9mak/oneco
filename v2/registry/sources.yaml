@@ -4974,8 +4974,8 @@ sources:
     list_link_pattern: null
     pdf_link_pattern: null
 - slug: pref_gunma-2
-  name: 群馬県動物愛護センター東部支所（保護犬）
-  municipality: 群馬県動物愛護センター東部支所
+  name: 群馬県動物愛護センター東部出張所（保護犬）
+  municipality: 群馬県動物愛護センター東部出張所
   prefecture: 群馬県
   phone: 0276-55-0731
   address: 群馬県太田市西本町41-34（太田保健福祉事務所内1階）
@@ -4983,7 +4983,7 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.gunma.jp/page/179441.html"
   verified_address_url: "https://www.pref.gunma.jp/page/179441.html"
-  note: 2026-12-02 群馬県動物愛護センターから、11/21 の追伸（-1〜-3 の 3 ページを挙げた）に、リンクは差し支えないが、動物写真の掲載は断っていると返事（T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。
+  note: 2026-12-02 群馬県動物愛護センターから、11/21 の追伸（-1〜-3 の 3 ページを挙げた）に、リンクは差し支えないが、動物写真の掲載は断っていると返事（T630）。写真だけ外し、文字とリンクは残す（POLICY.md 方針 10）。 2026-12-04 公開名と municipality を、実ページの題名「東部出張所管内で収容した犬の一覧」と本文の「群馬県動物愛護センター（東部出張所）」に合わせて、「東部支所」から「東部出張所」に直した（子の ID は slug から作るので変わらない）。
   kind: sheltered
   species: dog
   mode: recipe
