@@ -8,9 +8,12 @@
 - -12 迷子になっている動物の情報（zumohokennshonomaigoninaxtuteirudoubutu.html。家庭で飼育していていなくなった動物。lost）
 - -13 家庭で飼育中の動物の譲渡情報（kateidesiikutyuunodoubutunozyoutozyouhou.html）: 飼い主の手放しなのでリンクのみ（方針 41）
 同じページの「住民が飼い主を探してます。」の表（見かけた日時・場所。住民が見かけた子で、保護しているとも飼い主が探しているとも
-書いていない）は、方針に扱いが無いのでどの slug でも読まない。
+書いていない）は、目撃情報と同じく外す（POLICY.md 方針 58）のでどの slug でも読まない。
+-11・-12 の 0 頭は「子の表が 1 つも無い日」（連絡先〔時間・電話〕の表と、-11 は保護の表・見かけた表を除いた表が無い日）。
+見出しの言い方が変わった子の表（「行方不明になった日時」など）がある日は 0 頭と確定しない（2026-12-06 reviewer M3・方針 52）。
 ネットワークなし。fixture は 2026-12-06 の実ページの本文と Wayback の版。-12 の Wayback 2026-04-22 の版は、いなくなった場所の
-番地（個人の住所の可能性がある）を町名まで削った。
+番地（個人の住所の可能性がある）を町名まで削った。公開データでは掲載元が書いた場所を番地までそのまま出す（方針 66）が、
+個人の住所を fixture に残さないため。
 """
 
 from pathlib import Path
@@ -323,3 +326,48 @@ def test_lost_page_with_only_an_empty_template_is_not_zero() -> None:
     start = html.index("<p>　迷子動物２</p>")
     end = html.index("</div>", start)
     assert _collect("pref_shimane-12", html[:start] + html[end:]).status != "empty"
+
+
+# --- 0 頭の根拠は「子の表が 1 つも無い」こと（2026-12-06 reviewer M3・方針 52） -----------------------------------------
+TAIL = '<h2 class="news">飼い犬・飼い猫を迷子にさせないために</h2>'
+OTHER_WORDING = (
+    "<table><tbody><tr><th>行方不明になった日時</th><th>場所</th><th>動物の種類</th><th>性別</th>"
+    "<th>毛色</th><th>年齢</th><th>大きさ</th><th>その他</th></tr>"
+    "<tr><th>令和8年12月1日</th><th>出雲市今市町</th><th>猫・雑種</th><th>メス</th><th>三毛</th>"
+    "<th>3歳</th><th>中</th><th></th></tr></tbody></table>"
+)
+
+
+def test_lost_page_with_a_child_table_headed_in_other_words_is_not_zero() -> None:
+    # 見出しが「行方不明になった日時」の子の表がある日は、読めなくても 0 頭と確定しない（読めなかった扱いで通知される）
+    html = _fx("12_zero_20261206")
+    assert html.count(TAIL) == 1
+    c = _collect("pref_shimane-12", html.replace(TAIL, OTHER_WORDING + TAIL, 1))
+    assert c.status != "empty"
+
+
+def test_lost_page_zero_day_keeps_the_contact_table() -> None:
+    # 0 頭の日にもある連絡先の表（caption「確認事項」。時間・電話）は子の表に数えない
+    html = _fx("12_zero_20261206")
+    assert "確認事項" in html and "電話" in html
+    assert _collect("pref_shimane-12", html).status == "empty"
+
+
+def test_residents_lost_with_a_child_table_headed_in_other_words_is_not_zero() -> None:
+    # 2026-05-13 の版（保護の表だけ）に、見出しの言い方が違う子の表を足した日は 0 頭と確定しない
+    html = _fx("10_wb20260513")
+    assert html.count(TAIL) == 1
+    c = _collect("pref_shimane-11", html.replace(TAIL, OTHER_WORDING + TAIL, 1))
+    assert c.status != "empty"
+    # 今日のいなくなった子の表の見出しだけが変わった日も同じ
+    today = _fx("10_20261206").replace("いなくなった日時", "行方不明になった日時")
+    assert _collect("pref_shimane-11", today).status != "empty"
+
+
+def test_residents_lost_zero_day_ignores_the_sheltered_and_seen_tables() -> None:
+    # 今日のページからいなくなった子の表を除くと、連絡先・保護・見かけたの表だけが残る。それは 0 頭
+    html = _fx("10_20261206")
+    start = html.index("<p>住民が探してます。</p>")
+    end = html.index("</table>", start) + len("</table>")
+    c = _collect("pref_shimane-11", html[:start] + html[end:])
+    assert c.status == "empty", c.error
