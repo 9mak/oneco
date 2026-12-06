@@ -47,7 +47,17 @@ SUBMIT_FORM_KEYS = {"form", "set", "require", "repeat_while", "max"}
 MAX_FORM_SET = 20
 RENDER_KEYS = {"wait_for", "wait_ms"}
 RENDER_JSON_KEYS = {"match", "path", "follow", "max", "render"}
-ROW_FILTER_KEYS = {"text_has_any", "text_lacks", "min_text_length", "field_lacks", "field_has_any", "field_required", "field_not_past"}
+ROW_FILTER_KEYS = {
+    "text_has_any",
+    "text_lacks",
+    "min_text_length",
+    "field_lacks",
+    "field_has_any",
+    "field_required",
+    "field_not_past",
+    "text_lacks_unless",
+}
+TEXT_LACKS_UNLESS_KEYS = {"lacks", "unless"}
 IMAGE_KEYS = {"selector", "exclude", "allow", "scope", "stop_at", "strip_query", "match_field"}
 FIELD_SPEC_KEYS = {
     "selector", "attr", "label", "regex", "default", "index", "header", "header_row", "from", "join", "sep",
@@ -468,6 +478,16 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
                         c.err(f"row_filter.{k}: {len(fl)} 項目 > {MAX_LIST_ITEMS}")
                     for name, words in fl.items():
                         c.str_list(f"row_filter.{k}.{name}", words)
+        if "text_lacks_unless" in rf:
+            lu = c.keys(
+                "row_filter.text_lacks_unless", rf["text_lacks_unless"], TEXT_LACKS_UNLESS_KEYS
+            )
+            for k in sorted(TEXT_LACKS_UNLESS_KEYS):
+                where = f"row_filter.text_lacks_unless.{k}"
+                words = c.str_list(where, lu[k]) if k in lu else []
+                # 空の語はどの行にも含まれる（lacks なら全部の行を捨て、unless なら何も捨てない）
+                if not words or "" in words:
+                    c.err(f"{where}: 空でない語が 1 個以上要る（空の語は書けない）")
 
     if "image" in raw:
         img = raw["image"]
