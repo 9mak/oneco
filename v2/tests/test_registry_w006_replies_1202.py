@@ -117,9 +117,14 @@ def test_notes_have_no_personal_names_or_mail_text(slug: str) -> None:
     assert "@" not in added and "様" not in added and "さん" not in added
 
 
+# 後から link_label を付けた掲載元。2026-12-06 島根県の保健所のトップへのリンクのみ（POLICY.md 方針 61。行き先が一覧でなく
+# 保健所のページだと分かるよう「◯◯保健所のページへ」。test_registry_w006_shimane_policy61_1206.py）
+LATER_LABELS = {f"pref_shimane-{n}" for n in range(21, 26)}
+
+
 def test_link_label_defaults_to_none_and_only_miyagi_has_it() -> None:
     assert Source.__dataclass_fields__["link_label"].default is None
-    assert {slug for slug, s in SOURCES.items() if s.link_label} == set(MIYAGI)
+    assert {slug for slug, s in SOURCES.items() if s.link_label} == set(MIYAGI) | LATER_LABELS
 
 
 def _sources_page(tmp_path: Path, labels: dict[str, str | None]) -> str:
