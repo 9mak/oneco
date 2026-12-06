@@ -6,15 +6,16 @@
 収容の節は 1 頭 = caption「益公示2025-007」「管理番号：益公示2026-001（…）」の表 1 つ。0 頭の日は「現在、収容動物情報はありません。」
 （Wayback 2024-05〜2025-11 の 0 頭の版と 2026-12-06 に出て、子のいた 2025-11-05・2026-05-18 の版には出ない）。
 
-足さなかったもの:
-- 隠岐保健所の「保護動物情報」（oki_hoken/hogo.html）は 2026-12-06 は HTTP 404（子のいない日にページが無くなる作り。譲渡の jouto.html と同じ）
-- 益田保健所の「住民の方からの譲渡希望動物の情報」（juuminnjoutoitiran.html）は、飼い主の手放しか住民が保護した子かがページに書いていない
-  （方針 41 のリンクのみか、方針 6 の里親募集かを決められない）ので、判断待ちで足していない
+益田保健所の「住民の方からの譲渡希望動物の情報」（juuminnjoutoitiran.html）は pref_shimane-20 でリンクのみ（方針 41）。ページに
+「住民の方が譲渡を希望されている動物」「譲受希望の方、譲渡希望の方どちらにもお相手の連絡先をお伝えします」とあり、飼い主の手放し
+（2026-12-06 #194 reviewer m2。最初の版では「手放しか保護した子かが書いていない」として足していなかったが、事実と違った）。
+隠岐保健所の「保護動物情報」（oki_hoken/hogo.html）は子のいない日にページが無くなる作りで、URL を直接は台帳に入れない（方針 61）。
 ネットワークなし。fixture は 2026-12-06 の実ページの本文と Wayback の版。
 """
 
 from pathlib import Path
 
+import yaml
 from bs4 import BeautifulSoup
 from collector.extract import empty_hits
 from collector.fetch import FakeFetcher
@@ -25,6 +26,12 @@ from collector.run import Collected, collect_one
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
 SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+RAW = {
+    d["slug"]: d
+    for d in yaml.safe_load((ROOT / "registry" / "sources.yaml").read_text(encoding="utf-8"))[
+        "sources"
+    ]
+}
 BASE = "https://www.pref.shimane.lg.jp/infra/nature/animal/"
 URL = BASE + "masuda_hoken/doubutuaigo/hogosyudoubutu.html"
 DATA = BASE + "masuda_hoken/doubutuaigo/hogosyudoubutu.data/"
@@ -142,4 +149,34 @@ def test_the_two_slugs_do_not_read_each_others_section() -> None:
 def test_pages_not_added() -> None:
     urls = {s.url for s in SOURCES.values()}
     assert BASE + "oki_hoken/hogo.html" not in urls
-    assert BASE + "masuda_hoken/doubutuaigo/juuminnjoutoitiran.html" not in urls
+
+
+JUUMIN = BASE + "masuda_hoken/doubutuaigo/juuminnjoutoitiran.html"
+
+
+def test_residents_handover_page_is_link_only() -> None:
+    s = SOURCES["pref_shimane-20"]
+    assert (s.kind, s.mode, s.photo, s.enabled, s.species, s.recipe) == (
+        "adoption",
+        "link_only",
+        "no",
+        True,
+        "mixed",
+        None,
+    )
+    assert (s.url, s.municipality, s.prefecture) == (JUUMIN, "島根県 益田保健所", "島根県")
+    # 電話は同ページの「益田保健所衛生指導課（0856-31-9552）」、所在地はページ下の案内欄
+    assert (s.phone, s.address) == ("0856-31-9552", "〒698-0007 島根県益田市昭和町13-1")
+    assert s.verified_phone_url == JUUMIN and s.verified_address_url == JUUMIN
+    n = str(RAW["pref_shimane-20"].get("note") or "")
+    assert "飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）" in n
+    assert "2026-12-06" in n and "譲受希望の方、譲渡希望の方どちらにも" in n
+    c = collect_one(s, FakeFetcher({}))
+    assert c.status == "link_only" and c.result is None
+
+
+def test_shelter_note_does_not_say_the_handover_page_is_unclear() -> None:
+    # 最初の版の -19 の note は「手放しか住民が保護した子かがページに書いていない」としていたが、事実と違った
+    n = str(RAW["pref_shimane-19"].get("note") or "")
+    assert "書いていない" not in n
+    assert "pref_shimane-20" in n
