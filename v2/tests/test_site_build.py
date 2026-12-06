@@ -66,7 +66,11 @@ def test_generates_index_animals_sitemap(built):
         h = _read(page)
         assert a["id"] in h
         assert a["municipality"] in h
-        assert "自治体の公式ページを見る" in h   # 2026-11-15 UI 刷新: 連絡の枠のボタン
+        # 2026-11-15 UI 刷新: 連絡の枠のボタン。2026-12-06 から里親募集の子はボタンでなく文中のリンク（POLICY.md 方針 63）
+        if a["kind"] == "adoption":
+            assert "譲渡の条件や注意事項は" in h and "自治体の公式ページを見る" not in h
+        else:
+            assert "自治体の公式ページを見る" in h
         assert 'property="og:title"' in h
     sitemap = _read(out / "sitemap.xml")
     for a in data["animals"]:
