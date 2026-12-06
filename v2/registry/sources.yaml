@@ -2779,7 +2779,7 @@ sources:
   recipe: recipes/pref_shimane-7.yaml
   photo: pending
   enabled: true
-  note: "益田保健所の「保護している動物の情報」ページの「譲渡対象動物」の節。島根県の譲渡動物情報のうち益田（pref_shimane-3 の note を参照）。同じページの収容動物・負傷動物の節（表 1 つ = 1 頭）は迷子・収容で、このページには足していない（益田保健所の収容動物は台帳に無い）。2026-11-29 の譲渡対象動物は 0 頭（「現在、譲渡動物情報はありません。」）。この文は Wayback の 2025-05・2025-11・2026-05 の版（譲渡動物 0 頭）に出て、譲渡犬のいた 2024-09 の版（表の caption「譲渡動物一覧（詳細は画像をクリックしてください）」に 1 頭）には出ない。電話は同ページの「益田保健所衛生指導課」、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+  note: "益田保健所の「保護している動物の情報」ページの「譲渡対象動物」の節。島根県の譲渡動物情報のうち益田（pref_shimane-3 の note を参照）。同じページの収容動物・負傷動物の節（表 1 つ = 1 頭）は迷子・収容で、2026-12-06 に別の slug（pref_shimane-19）で足した。2026-11-29 の譲渡対象動物は 0 頭（「現在、譲渡動物情報はありません。」）。この文は Wayback の 2025-05・2025-11・2026-05 の版（譲渡動物 0 頭）に出て、譲渡犬のいた 2024-09 の版（表の caption「譲渡動物一覧（詳細は画像をクリックしてください）」に 1 頭）には出ない。電話は同ページの「益田保健所衛生指導課」、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
 - slug: pref_shimane-8
   name: 島根県 雲南保健所（保護収容動物情報）
   municipality: 島根県 雲南保健所
@@ -2964,6 +2964,23 @@ sources:
   photo: "no"
   enabled: true
   note: "浜田保健所の「住民の方が(家庭で)飼育している動物の新しい飼い主を募集しています」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「浜田保健所に収容されている動物の譲渡動物情報とは別に、住民の方が（家庭で）飼育している譲渡動物情報です。」「※保健所からの譲渡ではありません。」とある（2026-12-06 に実ページを確認。表「住民の方が新しい飼い主を募集中」が 10 件。種類はどれも雑種で、備考から猫と分かる）。保護された子とは混ぜず、写真も文字も載せない。電話は同ページの「衛生指導課（電話：0855-29-5558）」、所在地は同ページ下の案内欄。個人の連絡先はページに無い。"
+- slug: pref_shimane-19
+  name: 島根県 益田保健所（収容動物・負傷動物）
+  municipality: 島根県 益田保健所
+  prefecture: 島根県
+  phone: 0856-31-9552
+  address: 〒698-0007 島根県益田市昭和町13-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-19.yaml
+  photo: pending
+  enabled: true
+  note: "益田保健所の「保護している動物の情報」ページの「収容動物・負傷動物」の節（保健所が収容した迷子・負傷の犬・猫）。同じページの「譲渡対象動物」の節は pref_shimane-7 で、区分が違うので同じ URL で slug を分けた（docs/RECIPE.md の前例）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。1 頭 = caption「益公示2025-007」などの表 1 つ（収容日・画像・保護場所・動物種 品種・大きさ・性別）。2026-12-06 は 0 頭（「現在、収容動物情報はありません。」）。この文は Wayback の 0 頭の版（2024-05〜2025-11）に出て、子のいた 2025-11-05（猫・犬の 2 頭）・2026-05-18（猫 1 頭）の版には出ない。益田保健所の「住民の方からの譲渡希望動物の情報」（juuminnjoutoitiran.html）は、飼い主の手放しか住民が保護した子かがページに書いていないので足していない（判断待ち）。電話は同ページの「問い合わせ先：益田保健所衛生指導課（0856-31-9552）」、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
 - slug: city_fukuyama-1
   name: 福山市（迷い犬）
   municipality: 福山市
