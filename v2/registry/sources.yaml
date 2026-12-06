@@ -2914,6 +2914,56 @@ sources:
   photo: "no"
   enabled: true
   note: "県央保健所の「家庭で飼育中の動物の譲渡情報」（トップのリンクの語は「譲渡動物情報」）。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「このコーナーでは県央保健所に収容されている動物の譲渡情報とは別に、現在、ご自分の家庭で飼っておられる動物を譲りたいと希望されている方の情報を掲載しています。」「※保健所からの動物譲渡ではありません。」とある（2026-12-06 に実ページを確認。表「住民の方からの譲渡動物一覧」に猫 4・犬 1）。保護された子とは混ぜず、写真も文字も載せない。電話は同ページの「衛生指導課（TEL：0854-84-9812）」、所在地は同ページ下の案内欄。個人の連絡先はページに無い。"
+- slug: pref_shimane-16
+  name: 島根県 浜田保健所（収容動物情報）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5537
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/koji/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/koji/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/koji/"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-16.yaml
+  photo: pending
+  enabled: true
+  note: "浜田保健所の「収容動物情報」（公示情報トップ。保健所が収容した犬・猫の公示）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので、浜田保健所のトップから辿れるページを足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。浜田保健所のトップの「飼い主の方が迷子になった動物を探しています」（maigodoubutuno.html）は 2026-12-06 は HTTP 404（2026-03 までは子のいる版がある。子のいない日にページが無くなる作りとみられ、足すと毎日読めない通知になるので足していない）。一覧（ul.page_list。松江保健所の pref_shimane と同じ作り）から公示のページを辿り、caption「収容動物」の表 1 つを 1 頭として読む（管理番号・保護日・保護地・公示期間・写真）。犬か猫かは詳細 PDF にしか無いので種別なし。2026-12-06 は 1 頭（26-022。負傷動物のため写真なし）。0 頭は一覧の ul.page_list が空の日（Wayback 2025-04-26・2026-06-09）。電話は公示のページに衛生指導課の番号が無く、同ページ下の案内欄の「浜田保健所 電話：0855-29-5537（代表）」。所在地も同じ案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-17
+  name: 島根県 浜田保健所（住民の方が保護している迷子動物）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5558
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/volunteer-jyoutojyouhou1.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/volunteer-jyoutojyouhou1.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/volunteer-jyoutojyouhou1.html"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-17.yaml
+  photo: pending
+  enabled: true
+  note: "浜田保健所の「住民の方が保護されている動物の情報」（表「住民の方が保護している迷子動物」。住民のもとで保護されている迷子。POLICY.md 方針 7）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので、浜田保健所のトップから辿れるページを足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。浜田保健所のトップの「飼い主の方が迷子になった動物を探しています」（maigodoubutuno.html）は 2026-12-06 は HTTP 404（2026-03 までは子のいる版がある。子のいない日にページが無くなる作りとみられ、足すと毎日読めない通知になるので足していない）。2026-12-06 は 1 頭（種類の欄が「不明（茶白）」で犬猫の別が無いので種別なし。写真はページに data: URI で埋め込まれていて読まない）。2023〜2024 の版は「住民の方の保護中動物の譲渡情報」という別の作りで、今の表の作りの 0 頭の日の版が無いので 0 頭の根拠は書かない（方針 52）。個人の連絡先はページに無い。電話は同ページの「衛生指導課（電話：0855-29-5558）」、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-18
+  name: 島根県 浜田保健所（住民の方が飼育している動物の新しい飼い主募集）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5558
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/jumin_kainusibosyu.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/jumin_kainusibosyu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/jumin_kainusibosyu.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  note: "浜田保健所の「住民の方が(家庭で)飼育している動物の新しい飼い主を募集しています」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「浜田保健所に収容されている動物の譲渡動物情報とは別に、住民の方が（家庭で）飼育している譲渡動物情報です。」「※保健所からの譲渡ではありません。」とある（2026-12-06 に実ページを確認。表「住民の方が新しい飼い主を募集中」が 10 件。種類はどれも雑種で、備考から猫と分かる）。保護された子とは混ぜず、写真も文字も載せない。電話は同ページの「衛生指導課（電話：0855-29-5558）」、所在地は同ページ下の案内欄。個人の連絡先はページに無い。"
 - slug: city_fukuyama-1
   name: 福山市（迷い犬）
   municipality: 福山市

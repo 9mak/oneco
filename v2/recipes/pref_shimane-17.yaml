@@ -1,0 +1,20 @@
+# 島根県 浜田保健所 住民の方が保護している迷子動物の情報 https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/volunteer-jyoutojyouhou1.html
+# 住民のもとで保護されている迷子（POLICY.md 方針 7。「浜田保健所に保護・収容されている収容動物情報とは別に、住民の方のもとで保護されている動物の情報です」）。
+# caption「住民の方が保護している迷子動物」の表に、見出し行（保護日・画像・種類・性別・年齢・体格・保護地・備考）と 1 頭 = 1 行（2026-12-06）。列は見出しの語で読む。
+# 写真はページに data: URI で埋め込まれていて読まない（写真なし）。種類の欄に犬・猫と書いていない子（2026-12-06 の「不明（茶白）」）は種別なし。
+# 2023〜2024 の版（Wayback）は「住民の方の保護中動物の譲渡情報」という別の作りのページで、今の表の作りになってからの 0 頭の日の版が無い。
+# 0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。個人の連絡先はページに無い（問い合わせは衛生指導課）。
+rows: "table:has(caption:-soup-contains('住民の方が保護している')) tr:not(:first-child)"
+image: "img@src"
+fields:
+  shelter_date: {label: "保護日", header_row: true}
+  species: {label: "種類", header_row: true}
+  breed: {label: "種類", header_row: true, regex: "^(?:(?:犬|猫)\\s*[・･]\\s*)?(?!(?:犬|猫)$)(.+)$"}
+  sex: {label: "性別", header_row: true}
+  age: {label: "年齢", header_row: true}
+  size: {label: "体格", header_row: true}
+  location: {label: "保護地", header_row: true}
+  note: {label: "備考", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}
