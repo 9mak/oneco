@@ -2980,7 +2980,23 @@ sources:
   recipe: recipes/pref_shimane-19.yaml
   photo: pending
   enabled: true
-  note: "益田保健所の「保護している動物の情報」ページの「収容動物・負傷動物」の節（保健所が収容した迷子・負傷の犬・猫）。同じページの「譲渡対象動物」の節は pref_shimane-7 で、区分が違うので同じ URL で slug を分けた（docs/RECIPE.md の前例）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。1 頭 = caption「益公示2025-007」などの表 1 つ（収容日・画像・保護場所・動物種 品種・大きさ・性別）。2026-12-06 は 0 頭（「現在、収容動物情報はありません。」）。この文は Wayback の 0 頭の版（2024-05〜2025-11）に出て、子のいた 2025-11-05（猫・犬の 2 頭）・2026-05-18（猫 1 頭）の版には出ない。益田保健所の「住民の方からの譲渡希望動物の情報」（juuminnjoutoitiran.html）は、飼い主の手放しか住民が保護した子かがページに書いていないので足していない（判断待ち）。電話は同ページの「問い合わせ先：益田保健所衛生指導課（0856-31-9552）」、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+  note: "益田保健所の「保護している動物の情報」ページの「収容動物・負傷動物」の節（保健所が収容した迷子・負傷の犬・猫）。同じページの「譲渡対象動物」の節は pref_shimane-7 で、区分が違うので同じ URL で slug を分けた（docs/RECIPE.md の前例）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。1 頭 = caption「益公示2025-007」などの表 1 つ（収容日・画像・保護場所・動物種 品種・大きさ・性別）。2026-12-06 は 0 頭（「現在、収容動物情報はありません。」）。この文は Wayback の 0 頭の版（2024-05〜2025-11）に出て、子のいた 2025-11-05（猫・犬の 2 頭）・2026-05-18（猫 1 頭）の版には出ない。益田保健所の「住民の方からの譲渡希望動物の情報」（juuminnjoutoitiran.html）は飼い主の手放しなので pref_shimane-20 でリンクのみ（方針 41）。電話は同ページの「問い合わせ先：益田保健所衛生指導課（0856-31-9552）」、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-20
+  name: 島根県 益田保健所（住民の方からの譲渡希望動物）
+  municipality: 島根県 益田保健所
+  prefecture: 島根県
+  phone: 0856-31-9552
+  address: 〒698-0007 島根県益田市昭和町13-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/juuminnjoutoitiran.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/juuminnjoutoitiran.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/juuminnjoutoitiran.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  note: "益田保健所の「住民の方からの譲渡希望動物の情報」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「ここでは、現在、益田保健所管内で住民の方が譲渡を希望されている動物の情報提供を行っています。」「譲受希望の方、譲渡希望の方どちらにもお相手の連絡先をお伝えしますので、当人同士で直接やり取りをしてください。」「※保健所は譲渡の条件交渉には介入しません。」とある（2026-12-06 に実ページを確認。表「譲渡希望動物一覧」に猫 2 件）。保護された子とは混ぜず、写真も文字も載せない。最初の #194 では「手放しか保護した子かが書いていない」として足していなかったが、reviewer の指摘（m2）で直した。電話は同ページの「益田保健所衛生指導課（0856-31-9552）」、所在地は同ページ下の案内欄。個人の連絡先はページに無い。"
 - slug: city_fukuyama-1
   name: 福山市（迷い犬）
   municipality: 福山市
