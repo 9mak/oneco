@@ -2,9 +2,11 @@
 # https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html
 # 同じページの住民が保護している子（pref_shimane-10）と区分が違うので slug を分けた（docs/RECIPE.md「1 つのページに区分が混ざるとき」）。
 # 1 頭 = 見出し行に「いなくなった日時」（2026-12-06）か「迷子になった日時」（Wayback 2024-11）のある表 1 つ（次の行が値、写真は表の直後の p）。
-# 「住民が飼い主を探してます。」の表（見かけた日時）は、住民が見かけた子で、飼い主が探しているとも保護しているとも書いていないので読まない。
-# 0 頭の日: このページの節（h2「住民の方が保護…の一覧」）があり、いなくなった・迷子になった子の表が 1 つも無い日（Wayback 2026-05-13・2025 年の版。
-#   保護している子の表だけが載る）。表が残っているのに読めない日は 0 頭にしない。
+# 「住民が飼い主を探してます。」の表（見かけた日時）は、住民が見かけた子で、飼い主が探しているとも保護しているとも書いていないので読まない
+# （目撃情報と同じく外す。POLICY.md 方針 58）。
+# 0 頭の日: このページの節（h2「住民の方が保護…の一覧」）があり、連絡先の表（時間・電話）・保護の表（caption「…保護されている…」）・
+#   見かけた表を除いた表が 1 つも無い日（Wayback 2026-05-13 は保護の表だけ）。見出しの言い方が違う子の表（「行方不明になった日時」など）が
+#   ある日や、表が残っているのに読めない日は 0 頭にしない（2026-12-06 #194 reviewer M3・方針 52）。
 rows: "table:has(th:-soup-contains('いなくなった日時')), table:has(th:-soup-contains('迷子になった日時'))"
 image: {selector: "img@src", scope: self_or_next_siblings}
 fields:
@@ -22,4 +24,4 @@ species:
   map: {"犬": dog, "猫": cat}
 empty_absent:
   page: "h2:-soup-contains('住民の方が保護')"
-  none: "table:has(th:-soup-contains('いなくなった')), table:has(th:-soup-contains('迷子になった'))"
+  none: "table:not(:has(th:-soup-contains('時間')):has(td:-soup-contains('電話'))):not(:has(caption:-soup-contains('保護されている'))):not(:has(th:-soup-contains('見かけた')))"
