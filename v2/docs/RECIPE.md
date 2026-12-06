@@ -101,6 +101,8 @@ species:
 empty_text_entries: ["投稿がありません"]   # 入口の一覧の全部がこの文を出した日だけ 0 頭（犬の一覧だけ空の日は子がいる）
 ```
 
+`follow` / `follow_all` で a 要素から辿った文書は、そのリンクの文字（`link_text`）も持ち、`species: {from: link_text, map: {"犬": dog, "猫": cat}}` で種別の根拠にできる。辿った先のページに犬猫の別が無く、一覧のリンクの文字にだけ書いてあるとき（浜田保健所の公示の一覧「【浜田保健所】収容した猫の公示情報を掲載しました。」。pref_shimane-16。2026-12-06）。入口の文書と、a でない要素（iframe など）から辿った文書は `link_text` を持たず、種別なしになる。
+
 詳細ページに犬猫の別が書かれていないサイトで「柄が三毛なら猫、それ以外は犬」のような既定値を置くと、猫を犬と表示する（長崎で 3 頭が実際に誤っていた）。サイト自身の分類（絞り込み・見出し・URL）があるなら、それを根拠にする。
 
 ## 子ごとに写真を出し分ける（`image_if_text`）
@@ -220,6 +222,7 @@ species:
   from: heading                 # heading | field | text
   selector: "h3"                # heading: 行より前にある直近の見出し
   # from: field なら fields.species の値、from: text なら行のテキスト全体、from: url なら文書の URL（dog.pdf / cat.pdf で分かれるとき）
+  # from: parent_url なら辿ってきた元の一覧の URL、from: link_text なら辿ってきたリンクの文字（下記）
   map: {"犬": dog, "猫": cat, "ねこ": cat, "イヌ": dog}   # 部分一致。どれにも当たらなければ種別なし（下記）
   # allow_other: true           # どれにも当たらない子を other（犬猫以外）にする。map に当たらない＝犬猫以外、と言い切れる一覧だけ
   # infer: true                 # 下記

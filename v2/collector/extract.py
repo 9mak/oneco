@@ -109,6 +109,8 @@ def resolve_species(source: Source, recipe: Recipe, row: Row, fields: dict[str, 
         text = row.doc.url          # dog.pdf / cat.pdf のように文書の URL で決まるとき
     elif src == "parent_url":
         text = row.doc.parent_url   # 辿ってきた元の一覧の URL（?animal-type=cat）で決まるとき。サイト自身の絞り込みが種別の根拠（長崎犬猫ネット）
+    elif src == "link_text":
+        text = row.doc.link_text    # 辿ってきたリンクの文字（「収容した猫の公示情報を掲載しました」）で決まるとき（浜田保健所 pref_shimane-16。2026-12-06）
     else:
         text = row.text()
     if text:
