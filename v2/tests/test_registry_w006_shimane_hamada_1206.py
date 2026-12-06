@@ -4,8 +4,9 @@
 - -16 収容動物情報（公示。koji/）: 松江保健所（pref_shimane）と同じ作りの一覧（ul.page_list）から、公示のページ（1 頭 = 表 1 つ）を辿る（sheltered）
 - -17 住民の方が保護している迷子動物の情報（volunteer-jyoutojyouhou1.html）: 住民が保護している迷子（sheltered。方針 7）
 - -18 住民の方が（家庭で）飼育している動物の新しい飼い主を募集（jumin_kainusibosyu.html）: 飼い主の手放しなのでリンクのみ（方針 41）
-「飼い主の方が迷子になった動物を探しています」（maigodoubutuno.html）は、2026-12-06 は HTTP 404（2026-03 までは子のいる版がある）。
-子のいない日にページが無くなる作りとみられ、足すと毎日読めない通知になるので足さない（県央 top2.html と同じ）。
+「飼い主の方が迷子になった動物を探しています」（maigodoubutuno.html）は、2026-12-06 は HTTP 404（2026-03 までは子のいる版がある。
+トップに「対象動物がいない場合はリンク先のページが表示されません」）。URL は台帳に入れず、保健所のトップ（hamada_hoken/）を
+リンクのみで足す（pref_shimane-25。方針 61。test_registry_w006_shimane_policy61_1206.py）。
 ネットワークなし。fixture は 2026-12-06 の実ページの本文と Wayback の版。-17 の写真はページに data: URI で埋め込まれていて
 （1 枚 50 万字ほど）、fixture では中身を「AAAA」に縮めた（data: URI の写真はどのみち読まない）。
 """
