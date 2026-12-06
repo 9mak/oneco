@@ -169,7 +169,7 @@ def test_other_excluded_rows_are_untouched() -> None:
 
 
 # 後から同じ理由（飼い主の手放し）でリンクのみにした掲載元。2026-12-06 島根県の保健所のページ（test_registry_w006_shimane_*_1206.py）
-LATER = {"pref_shimane-13"}
+LATER = {"pref_shimane-13", "pref_shimane-15"}
 
 
 def test_only_targets_carry_this_phrase() -> None:

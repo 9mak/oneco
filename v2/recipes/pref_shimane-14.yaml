@@ -1,0 +1,20 @@
+# 島根県 県央保健所 住民の方が保護されている動物情報 https://www.pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/zyuumin_hogo.html
+# 住民が保護している迷子の犬・猫（POLICY.md 方針 7）。表 1 つに、見出し行（写真・保護日時・発見場所・種類・性別・毛色・年齢・備考）と、1 頭 = 1 行。
+# 値の行も th で書かれている（2026-12-06）ので、見出し行の次からの行を読み、列は見出しの語で読む（header_row）。
+# 写真のリンク先（juumin-animal.html）は 1 枚のページを使い回す詳細ページで、2026-12-06 は性別が一覧（オス）と違う（メス）。辿らず、一覧の行を出す。
+# 0 頭の日の書き方は未確認（Wayback にこのページの版が無い）。0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+# 個人の連絡先はページに無い（問い合わせは県央保健所衛生指導課）。
+rows: "table:has(th:-soup-contains('保護日時')):has(th:-soup-contains('発見場所')) tr:not(:first-child)"
+image: "img@src"
+fields:
+  shelter_date: {label: "保護日時", header_row: true}
+  location: {label: "発見場所", header_row: true}
+  species: {label: "種類", header_row: true}
+  breed: {label: "種類", header_row: true, regex: "^(?:(?:犬|猫)\\s*[・･]\\s*)?(?!(?:犬|猫)$)(.+)$"}
+  sex: {label: "性別", header_row: true}
+  color: {label: "毛色", header_row: true}
+  age: {label: "年齢", header_row: true}
+  note: {label: "備考", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}
