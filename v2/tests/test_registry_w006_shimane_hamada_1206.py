@@ -80,7 +80,7 @@ def test_handover_page_is_link_only_and_says_why() -> None:
 
 
 # --- -16 収容動物情報（公示） --------------------------------------------------------------------------------------------
-def test_notice_of_today_is_one_injured_animal_without_photo_or_species() -> None:
+def test_notice_of_today_is_one_injured_cat_without_photo() -> None:
     c = _koji(
         {
             KOJI: _fx("16_list_20261206"),
@@ -90,7 +90,8 @@ def test_notice_of_today_is_one_injured_animal_without_photo_or_species() -> Non
     assert c.status == "ok", c.error
     assert c.result is not None
     (a,) = c.result.animals
-    # 犬か猫かは詳細 PDF にしか無いので種別なし。写真の欄は「負傷動物のため写真の掲載はありません」
+    # 公示のページに犬猫の別は無い（詳細 PDF にだけある）。一覧のリンクの文字「収容した猫の公示情報を掲載しました」で猫にする
+    # （2026-12-06 #194 reviewer m1）。写真の欄は「負傷動物のため写真の掲載はありません」
     assert (
         a["management_no"],
         a["shelter_date"],
@@ -104,7 +105,7 @@ def test_notice_of_today_is_one_injured_animal_without_photo_or_species() -> Non
         "26-022",
         "令和8年12月1日",
         "浜田市竹迫町",
-        None,
+        "cat",
         "負傷動物のため写真の掲載はありません 公示期間：令和8年12月2日~12月9日",
         None,
         "sheltered",
@@ -122,13 +123,25 @@ def test_notice_of_2025_10_reads_the_dog_with_photos() -> None:
     assert c.status == "ok", c.error
     assert c.result is not None
     (a,) = c.result.animals
-    assert (a["management_no"], a["shelter_date"], a["location"], a["note"]) == (
+    # 一覧のリンクの文字「迷子犬の収容動物情報を更新しました」で犬にする
+    assert (a["management_no"], a["shelter_date"], a["location"], a["note"], a["species"]) == (
         "2025-16",
         "令和7年10月20日",
         "浜田市旭町丸原",
         "公示期間：令和7年10月22日~10月29日",
+        "dog",
     )
     assert a["image_url"] == KOJI + "syuyou.data/kouji1.jpg"
+
+
+def test_notice_species_stays_unknown_when_the_link_text_does_not_say_it() -> None:
+    # リンクの文字に犬・猫が無い日は、今までどおり種別なし
+    lst = _fx("16_list_20261206").replace("収容した猫の公示情報", "収容動物の公示情報")
+    c = _koji({KOJI: lst, KOJI + "syuyou2.html": _fx("16_syuyou2_20261206")})
+    assert c.status == "ok", c.error
+    assert c.result is not None
+    (a,) = c.result.animals
+    assert a["species"] is None and a["management_no"] == "26-022"
 
 
 def test_zero_day_is_the_empty_list() -> None:
