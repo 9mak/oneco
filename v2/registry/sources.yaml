@@ -2780,6 +2780,23 @@ sources:
   photo: pending
   enabled: true
   note: "益田保健所の「保護している動物の情報」ページの「譲渡対象動物」の節。島根県の譲渡動物情報のうち益田（pref_shimane-3 の note を参照）。同じページの収容動物・負傷動物の節（表 1 つ = 1 頭）は迷子・収容で、このページには足していない（益田保健所の収容動物は台帳に無い）。2026-11-29 の譲渡対象動物は 0 頭（「現在、譲渡動物情報はありません。」）。この文は Wayback の 2025-05・2025-11・2026-05 の版（譲渡動物 0 頭）に出て、譲渡犬のいた 2024-09 の版（表の caption「譲渡動物一覧（詳細は画像をクリックしてください）」に 1 頭）には出ない。電話は同ページの「益田保健所衛生指導課」、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-8
+  name: 島根県 雲南保健所（保護収容動物情報）
+  municipality: 島根県 雲南保健所
+  prefecture: 島根県
+  phone: 0854-42-9515
+  address: 〒699-1396 島根県雲南市木次町里方531-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-8.yaml
+  photo: pending
+  enabled: true
+  note: "雲南保健所の「保護収容動物情報」（保健所が収容した迷子の犬・猫。公示期間は掲載日を除き 7 日間）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。【猫】【犬】の節に 1 頭ずつ写真と縦の表（管理番号・収容日・収容場所・動物種別・大きさ・種類・性別・年齢・毛色・備考）で載る（Wayback 2026-03-14 の犬 1 頭の版）。2026-12-06 は 0 頭。0 頭は、猫の節の「現在、迷子の猫の収容はありません。」と犬の節の「現在、迷子の犬の収容はありません。」が両方出た日だけ（片方の文は、もう片方の節に子がいる日にも出る。2026-03-14 は犬 1 頭の日に猫の文が出ている）。2024 年までの PDF への箇条書きの作りは読まない（その日は読めなかった扱い）。電話は同ページの「電話番号:0854-42-9515」（譲渡のページ pref_shimane-4 の 0854-42-9667 とは別の番号）、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1。島根県の可の返事は松江保健所の収容の 2 ページだけ）"
 - slug: city_fukuyama-1
   name: 福山市（迷い犬）
   municipality: 福山市

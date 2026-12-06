@@ -71,7 +71,9 @@ def test_new_sources_are_adoption_recipes_with_photos_held(slug: str) -> None:
 
 
 def test_pages_do_not_overlap_the_existing_shimane_sources() -> None:
-    old = {s.url for s in SOURCES.values() if s.prefecture == "島根県" and s.slug not in URL}
+    # 2026-11-29 の時点の島根県の掲載元は松江保健所の収容動物 2 ページだけだった（保健所の迷子・収容のページは
+    # 2026-12-06 に pref_shimane-8 から足した。test_registry_w006_shimane_*_1206.py）
+    old = {SOURCES[s].url for s in ("pref_shimane", "pref_shimane-2")}
     assert old == {
         BASE + "matsue_hoken/doubutu/",
         BASE + "matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html",
