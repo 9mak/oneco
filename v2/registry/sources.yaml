@@ -5126,7 +5126,7 @@ sources:
   verified_at: '2026-10-15'
   verified_phone_url: "https://animal-net.pref.nagasaki.jp/syuuyou"
   verified_address_url: "https://animal-net.pref.nagasaki.jp/syuuyou"
-  note: "県のまとめページ。個体の収容先（保健所）は別のことがある。T656 直し 2 回目（2026-11-21）。ページは保健所に収容された子の里親募集（「終生の里親を募集します」。収容日・収容場所の欄は空のことが多い）なのに区分が sheltered だったので adoption にし、名前を募集中一覧に寄せた（長崎県への 11/11 のお伺いで「里親募集（譲渡）として載せている子のページにも広告が出ます」と伝えてある）。収容場所が空の子の場所に次の見出し「問い合わせ先」が入るのも直した。"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある。T656 直し 2 回目（2026-11-21）。ページは保健所に収容された子の里親募集（「終生の里親を募集します」。収容日・収容場所の欄は空のことが多い）なのに区分が sheltered だったので adoption にし、名前を募集中一覧に寄せた（長崎県への 11/11 のお伺いで「里親募集（譲渡）として載せている子のページにも広告が出ます」と伝えてある）。収容場所が空の子の場所に次の見出し「問い合わせ先」が入るのも直した。 2026-12-06 おまえさん決定（POLICY.md 方針 57）。備考に「飼主さまからのご連絡をお待ちしております」など飼い主の名乗り出を待つ文がある子（公示中。12/6 は 27 頭中 4 頭）は、同じページを読む animal_net_nagasaki-5（保護中）に分けて、ここからは外した。"
   kind: adoption
   species: mixed
   mode: recipe
@@ -5211,6 +5211,24 @@ sources:
     pdf: false
     list_link_pattern: a[href*='/animal/no-']
     pdf_link_pattern: null
+- slug: animal_net_nagasaki-5
+  name: 長崎犬猫ネット（保健所収容・飼い主からの連絡待ち）
+  municipality: 長崎犬猫ネット
+  prefecture: 長崎県
+  phone: 095-895-2364
+  address: 〒850-8570 長崎県長崎市尾上町3-1（長崎県 県民生活環境部 生活衛生課）
+  contact_scope: operator
+  url: https://animal-net.pref.nagasaki.jp/syuuyou
+  verified_at: '2026-10-15'
+  verified_phone_url: "https://animal-net.pref.nagasaki.jp/syuuyou"
+  verified_address_url: "https://animal-net.pref.nagasaki.jp/syuuyou"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある。2026-12-06 おまえさん決定（POLICY.md 方針 57）で animal_net_nagasaki-1（募集中一覧・保健所収容）から分けた。同じページのうち、備考に「飼主さまからのご連絡をお待ちしております」「飼い主様からのご連絡をお待ちしております」など飼い主の名乗り出を待つ文がある子（公示中。12/6 は 27 頭中 4 頭: No.20278・20246・20220・20069）は里親募集でなく保護中なので、ここで保護中として出す。個体ページの見出しの印はどの子も「【収容】」で同じなので、見分けるのは備考の文だけ。電話・所在地・写真の扱いは -1 と同じ（-1 の電話・所在地は県の生活衛生課の窓口で、子のいる保健所は個体ページの問い合わせ先）。"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/animal_net_nagasaki-5.yaml
+  enabled: true
+  photo: pending
 - slug: city_sasebo-1
   name: 佐世保市（保護犬）
   municipality: 佐世保市
