@@ -14,12 +14,19 @@ from collector.registry import Source
 
 LIST = "https://example.lg.jp/koji/"
 SPECIES = {"from": "link_text", "map": {"犬": "dog", "猫": "cat"}}
+FIELDS = {
+    "management_no": {"label": "管理番号", "header_row": True},
+    "location": {"label": "保護地", "header_row": True},
+    "size": {"label": "大きさ", "header_row": True},
+}
 
 
 def _notice(no: str) -> str:
+    # 種別なしの子も載るよう、写真の無い子に要る記述の項目を 2 つ（保護地・大きさ）持たせる（extract._empty_or_closed）
     return (
-        "<html><body><table><caption>収容動物</caption><tr><th>管理番号</th><th>保護日</th></tr>"
-        f"<tr><td>{no}</td><td>令和8年12月1日</td></tr></table></body></html>"
+        "<html><body><table><caption>収容動物</caption>"
+        "<tr><th>管理番号</th><th>保護日</th><th>保護地</th><th>大きさ</th></tr>"
+        f"<tr><td>{no}</td><td>令和8年12月1日</td><td>浜田市殿町</td><td>中</td></tr></table></body></html>"
     )
 
 
@@ -53,7 +60,7 @@ def test_follow_all_takes_the_species_from_the_link_text() -> None:
     raw = {
         "steps": [{"follow_all": "ul.page_list a@href"}],
         "rows": "table",
-        "fields": {"management_no": {"label": "管理番号", "header_row": True}},
+        "fields": FIELDS,
         "species": SPECIES,
     }
     got = _run(
@@ -72,7 +79,7 @@ def test_follow_takes_the_link_text_of_an_a_element_only() -> None:
     raw = {
         "steps": [{"follow": "a.go@href"}],
         "rows": "table",
-        "fields": {"management_no": {"label": "管理番号", "header_row": True}},
+        "fields": FIELDS,
         "species": SPECIES,
     }
     lst = '<html><body><a class="go" href="/koji/a.html">収容した猫の公示</a></body></html>'
@@ -90,7 +97,7 @@ def test_follow_takes_the_link_text_of_an_a_element_only() -> None:
 def test_entry_document_has_no_link_text() -> None:
     raw = {
         "rows": "table",
-        "fields": {"management_no": {"label": "管理番号", "header_row": True}},
+        "fields": FIELDS,
         "species": SPECIES,
     }
     assert _run(raw, {LIST: _notice("26-020").replace("収容動物", "収容した猫")}) == {
