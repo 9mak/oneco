@@ -1,1 +1,0 @@
-"""notification-manager ドメイン層"""

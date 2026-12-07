@@ -1,10 +1,11 @@
 MIT License
 
-NOTE: This license covers the source code only. Collected animal data
-(data/, output/, snapshots/, and the production database) is reproduced
-from municipal government publications, remains the property of the
-respective municipalities, and is NOT covered by this license. See
-README.md "ライセンス" and https://oneco.pet/about/ for the data terms.
+NOTE: This license covers the source code only. The animal information
+published on oneco.pet (including data.json) and the municipal pages
+saved as test fixtures under v2/tests/fixtures are reproduced from
+municipal government publications, remain the property of the respective
+municipalities, and are NOT covered by this license. See README.md
+"ライセンス" and https://oneco.pet/about/ for the data terms.
 
 
 Copyright (c) 2026 oneco contributors

@@ -13,8 +13,6 @@ exclude = [
     "build",
     "dist",
     "*.egg-info",
-    "alembic/versions/*.py",  # Auto-generated migrations
-    "frontend/node_modules",
 ]
 
 # Python version
@@ -73,24 +71,6 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 [lint.per-file-ignores]
 # Ignore import errors in __init__.py files
 "__init__.py" = ["F401", "F403"]
-# Ignore assert statements in tests
-"tests/**/*.py" = ["S101", "PLR2004", "B017", "RUF043"]
-# FastAPI lifespan で global 変数管理は許容
-"src/data_collector/infrastructure/api/app.py" = ["PLW0603"]
-# 外部API スキーマのフィールド名はキャメルケースが仕様
-"src/notification_manager/infrastructure/api/schemas.py" = ["N815"]
-# datetime as Date は既存コード (外部API命名に合わせている)
-"src/syndication_service/api/routes.py" = ["N812"]
-# for ループ変数のシャドウは既存コード
-"src/notification_manager/domain/conversation.py" = ["PLW2901"]
-# rule-based サイトadapter群: テキスト解析で line/chunk の正規化用に同名再代入は妥当
-"src/data_collector/adapters/rule_based/sites/*.py" = ["PLW2901", "N806", "N802"]
-# 前方参照 (TYPE_CHECKING 未使用) は既存コード負債
-"src/data_collector/services/*.py" = ["F821"]
-"src/data_collector/adapters/kochi_adapter.py" = ["F821"]
-# try ブロック内の条件付き import は既存コード
-"src/notification_manager/adapters/line_adapter.py" = ["F401"]
-
 # --- v2（保護犬猫の日次収集。2026-10 に CI 化した時点の既存コード負債。ロジックは変えず ignore で緑にする） ---
 # 新規ルール違反を増やさないため v2 全体への一括 ignore でなく、実際に出た規則だけ列挙する
 "v2/**/*.py" = [
@@ -107,7 +87,6 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
 [lint.isort]
 # Import sorting configuration
-known-first-party = ["data_collector", "notification_manager", "syndication_service"]
 section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
 
 [lint.pydocstyle]
