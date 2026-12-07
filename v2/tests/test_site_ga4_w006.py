@@ -113,10 +113,12 @@ def test_animal_page_emits_click_events_and_attrs_only_when_ga4_is_set(tmp_path:
     assert "affiliate_click" not in animal_off
 
 
-def test_about_discloses_the_click_events_sent_from_animal_pages(tmp_path: Path) -> None:
+def test_about_does_not_list_the_click_event_details(tmp_path: Path) -> None:
     about = _build(tmp_path, {**CONFIG, "ga4_id": GA})["about/index.html"]
-    # 個体ページのボタンを押したとき、押したボタン・その子の種別（種類と区分）・都道府県を GA4 へ送ることを説明する
-    # （data-species と data-kind の両方を送るので、区分も書く。#144 reviewer minor）
-    for word in ("公式ページ", "電話", "広告", "どのボタン", "種別", "区分", "都道府県"):
-        assert word in about, word
-    assert "電話番号は送" in about  # 番号そのものは送らないことも明記
+    # 2026-12-07 の決定: 個体ページのボタンの計測の細目（押したボタン・種別・都道府県・管理番号）を並べた 2 段落目は消す。
+    # Google の規約が求める説明（使っていること・Cookie・Google の案内ページへのリンク）は 1 段落目にあり、
+    # 押したボタンの記録は 1 段落目の「閲覧の情報（見たページ…など）」に入る。細目の段落は読む人に伝わらず、
+    # 「子の管理番号」は事実とも違っていた（送っているのは oneco の中の ID）
+    for gone in ("どのボタンを押したか", "子の管理番号", "電話番号は送りません"):
+        assert gone not in about, gone
+    assert "閲覧の情報" in about
