@@ -7,12 +7,20 @@
 自治体のページで見てもらう。404 を 0 頭と読む仕組みは作らない。消えるページの URL を直接台帳に入れない（子のいない日にリンクが切れる）。
 電話・所在地は保健所のトップのページで確かめられたものだけ（方針 17）。情報源の一覧のリンクの語は、行き先が保健所のページだと
 分かるよう link_label にする（宮城県「宮城県公式ホームページへ」の前例）。ネットワークなし。
+
+2026-12-07（方針 68「県ごとの個別の要件を増やさない」）: 県央・浜田の住民のページ 4 つも、トップに「…がいない場合はリンク先の
+ページが表示されません」とある消えるページなので、子のいる日も例外を作らず方針 61 を当てる。県央の 2 つ（住民が保護している動物
+zyuumin_hogo.html・家庭で飼育中の動物の譲渡 zyuminzyouto.html。旧 -14・-15）は、同じトップ・同じ区分のリンク（-21・-22）が
+あるので台帳から外す。浜田の 2 つ（住民が保護している迷子 volunteer-jyoutojyouhou1.html・住民が飼育している動物の新しい飼い主
+募集 jumin_kainusibosyu.html）は -17・-18 を浜田保健所のトップのリンクのみにする。消えるページは、毎月の別ページの検出
+（discover --pages）で候補に出ないよう、discover_known.yaml の pages: に、扱っている掲載元を付けて載せる。
 """
 
 from pathlib import Path
 
 import pytest
 import yaml
+from collector.discover import load_known_pages, norm
 from collector.registry import load_sources
 from collector.run import collect_one
 
@@ -55,6 +63,24 @@ NEW = {
         BASE + "hamada_hoken/maigodoubutuno.html",
         HAMADA,
     ),
+    # 2026-12-07（方針 68）: 浜田の住民のページ 2 つも、トップのリンクのみ
+    "pref_shimane-17": (
+        BASE + "hamada_hoken/",
+        "sheltered",
+        BASE + "hamada_hoken/volunteer-jyoutojyouhou1.html",
+        HAMADA,
+    ),
+    "pref_shimane-18": (
+        BASE + "hamada_hoken/",
+        "adoption",
+        BASE + "hamada_hoken/jumin_kainusibosyu.html",
+        HAMADA,
+    ),
+}
+# 2026-12-07（方針 68）: 県央の住民のページ 2 つは、同じトップ・同じ区分のリンク（-21・-22）に任せて台帳に入れない
+KENOU_RESIDENTS = {
+    BASE + "kenou_hoken/zyuumin_hogo.html": "pref_shimane-21",
+    BASE + "kenou_hoken/zyuminzyouto.html": "pref_shimane-22",
 }
 
 
@@ -106,3 +132,25 @@ def test_one_source_per_kind_and_health_center() -> None:
     # 同じトップを指す 2 件（保護と譲渡）は kind で分かれる。同じ保健所・同じ kind のリンクのみを重ねて足さない
     keys = [(SOURCES[s].url, SOURCES[s].kind) for s in NEW]
     assert len(keys) == len(set(keys))
+
+
+def test_kenou_residents_pages_are_left_to_the_top_links() -> None:
+    # 旧 -14（住民が保護している動物）・-15（家庭で飼育中の動物の譲渡）は台帳から外し、読み方のレシピも残さない
+    assert "pref_shimane-14" not in SOURCES and "pref_shimane-15" not in SOURCES
+    for gone in ("pref_shimane-14", "pref_shimane-17"):
+        assert not (ROOT / "recipes" / f"{gone}.yaml").exists(), gone
+    urls = {s.url for s in SOURCES.values()}
+    for page, top in KENOU_RESIDENTS.items():
+        assert page not in urls
+        assert (SOURCES[top].url, SOURCES[top].mode) == (BASE + "kenou_hoken/", "link_only")
+
+
+def test_vanishing_pages_are_known_to_the_page_discovery() -> None:
+    # 毎月の別ページの検出で候補に出さない（status: covered と、扱っている掲載元）
+    known = load_known_pages()
+    pages = {gone: slug for slug, (_, _, gone, _) in NEW.items()} | KENOU_RESIDENTS
+    for page, slug in pages.items():
+        k = known.get(norm(page))
+        assert k is not None, page
+        assert (k.status, k.slugs) == ("covered", [slug]), page
+        assert "方針 61" in k.note, page

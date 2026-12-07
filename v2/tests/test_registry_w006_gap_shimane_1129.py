@@ -83,7 +83,8 @@ def test_pages_do_not_overlap_the_existing_shimane_sources() -> None:
 
 def test_the_two_prefectural_offices_without_a_page_today_are_not_added() -> None:
     # 県央（kenou_hoken/top2.html）・隠岐（oki_hoken/jouto.html）は、譲渡動物がいない日はページが無い（2026-11-29 は 404）。足していない
-    # （県央保健所の別のページ〔住民が保護している動物など〕は 2026-12-06 に足した。test_registry_w006_shimane_kenou_1206.py）
+    # （県央保健所の住民のページ〔住民が保護している動物など〕も消えるページで、2026-12-07 に方針 61・68 でトップのリンクに任せた。
+    # test_registry_w006_shimane_policy61_1206.py）
     urls = {s.url for s in SOURCES.values()}
     assert BASE + "kenou_hoken/top2.html" not in urls and BASE + "oki_hoken/jouto.html" not in urls
 
