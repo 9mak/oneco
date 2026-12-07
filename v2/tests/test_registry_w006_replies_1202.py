@@ -118,8 +118,9 @@ def test_notes_have_no_personal_names_or_mail_text(slug: str) -> None:
 
 
 # 後から link_label を付けた掲載元。2026-12-06 島根県の保健所のトップへのリンクのみ（POLICY.md 方針 61。行き先が一覧でなく
-# 保健所のページだと分かるよう「◯◯保健所のページへ」。test_registry_w006_shimane_policy61_1206.py）
-LATER_LABELS = {f"pref_shimane-{n}" for n in range(21, 26)}
+# 保健所のページだと分かるよう「◯◯保健所のページへ」。test_registry_w006_shimane_policy61_1206.py）。-21〜-25 と、
+# 2026-12-07 に同じ形にした浜田の住民のページ -17・-18（方針 61・68）
+LATER_LABELS = {f"pref_shimane-{n}" for n in (17, 18, *range(21, 26))}
 
 
 def test_link_label_defaults_to_none_and_only_miyagi_has_it() -> None:
