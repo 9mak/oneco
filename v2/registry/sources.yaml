@@ -2,7 +2,7 @@
 # kind: adoption=譲渡対象 sheltered=収容中 stray=迷子収容（飼い主不明で収容）
 # species: dog | cat | mixed（mixed はレシピ側で決める）
 # mode: recipe（レシピで読む）| link_only（動物は読まずリンクだけ出す）
-# legacy: 旧 adapter の場所。レシピを書くときの手がかりで、読み取りには使わない
+# legacy: 旧 adapter の場所。レシピを書くときの手がかりで、読み取りには使わない（v1 のコードは 2026-12-07 に消した。場所は git の履歴で見られる）
 sources:
 - slug: city_yokkaichi_pdf
   name: 四日市市（保護動物情報）
