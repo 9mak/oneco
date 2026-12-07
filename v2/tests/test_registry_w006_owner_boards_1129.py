@@ -168,9 +168,14 @@ def test_other_excluded_rows_are_untouched() -> None:
     assert KNOWN["city.koshigaya.saitama.jp/kurashi_shisei/fukushi/hokenjo/pet/jouto/keijiban.html"]["slugs"] == ["city_koshigaya-5"]
 
 
+# 後から同じ理由（飼い主の手放し）でリンクのみにした掲載元。2026-12-06 島根県の保健所のページ（test_registry_w006_shimane_*_1206.py）
+# 2026-12-07: 県央の -15 は方針 61・68 で台帳から外した（県央保健所のトップのリンク -22 に任せる）
+LATER = {"pref_shimane-13", "pref_shimane-18", "pref_shimane-20"}
+
+
 def test_only_targets_carry_this_phrase() -> None:
     carriers = sorted(k for k, d in RAW.items() if PHRASE in str(d.get("note") or ""))
-    assert carriers == sorted(NEW)
+    assert carriers == sorted(set(NEW) | LATER)
 
 
 def test_existing_neighbours_are_not_changed() -> None:

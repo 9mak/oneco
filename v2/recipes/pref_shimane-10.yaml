@@ -1,0 +1,25 @@
+# 島根県 出雲保健所 住民の方が保護及び捜索されている動物の情報（のうち、住民が保護している迷子）
+# https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html
+# 住民が自宅で保護している迷子の犬・猫（POLICY.md 方針 7）。1 頭 = caption「住民の方が保護されている猫の情報１」などの表 1 つ
+# （見出し行: 保護された日時・保護された場所・動物の種類・性別・毛色・年齢・大きさ・その他、次の行が値、写真は表の 3 行目か表の直後の p）。
+# 同じページの「住民が飼い主を探してます。」（見かけた日時。住民が見かけた子）と「住民が探してます。」（いなくなった日時。lost で pref_shimane-11）の表は読まない。
+# 動物の種類が「雑種」だけの子は、caption の「猫の情報」「犬の情報」で犬猫を決める。
+# 2025 年までの版（Wayback 2024-11・2025-03・07・11・2026-04）は caption が「詳細１」…で、保護していない子
+# （「保護されていなが自宅によくに来る。」「※迷い猫が自宅に来る」）の表と同じ書き方なので読まない（その日は読めなかった扱い）。
+# 0 頭の日の書き方は未確認（今の caption になった 2026-05 以降の Wayback の版はどれも子のいる日）。0 頭の文言は書かず、行が取れない日は
+# 読めなかった扱いにして通知させる（POLICY.md 方針 52）。個人の連絡先はページに無い（問い合わせは出雲保健所）。
+rows: "table:has(caption:-soup-contains('保護されている'))"
+image: {selector: "img@src", scope: self_or_next_siblings}
+fields:
+  shelter_date: {label: "保護された日時", header_row: true}
+  location: {label: ["保護された場所", "保護場所"], header_row: true}
+  species: {join: [{label: "動物の種類", header_row: true}, {selector: "caption"}]}
+  breed: {label: "動物の種類", header_row: true, regex: "^(?:(?:犬|猫)\\s*[・･]\\s*)?(?!(?:犬|猫)$)(.+)$"}
+  sex: {label: "性別", header_row: true}
+  color: {label: "毛色", header_row: true}
+  age: {label: "年齢", header_row: true}
+  size: {label: "大きさ", header_row: true}
+  note: {label: "その他", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}

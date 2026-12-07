@@ -2711,7 +2711,7 @@ sources:
   recipe: recipes/pref_shimane-3.yaml
   photo: pending
   enabled: true
-  note: "松江保健所（松江市・島根県共同設置）の「譲渡動物情報」（保健所にいる譲渡犬・猫の表）。里親募集の掲載元が 1 つも無かった島根県に足した（2026-11-29 POLICY.md 方針 13。台帳の pref_shimane・pref_shimane-2 は同じ保健所の収容動物）。島根県の譲渡動物情報は保健所ごとのページで、松江（pref_shimane-3）・雲南（-4）・出雲（-5）・浜田（-6）・益田（-7）を足した。県央・隠岐は、譲渡動物がいない日はリンク先のページ自体が無くなる作り（2026-11-29 はどちらも HTTP 404）で、足すと毎日読めない通知になるので足していない。2026-11-29 は 3 行のうち「譲渡済」の 2 行を除く 1 頭（子犬）。列の位置が 2025-04 に変わったので見出しの語で読む。電話・所在地は同ページの案内欄。同じ保健所の別ページ（pref_shimane・-2）は photo: ok だが、このページの写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+  note: "松江保健所（松江市・島根県共同設置）の「譲渡動物情報」（保健所にいる譲渡犬・猫の表）。里親募集の掲載元が 1 つも無かった島根県に足した（2026-11-29 POLICY.md 方針 13。台帳の pref_shimane・pref_shimane-2 は同じ保健所の収容動物）。島根県の譲渡動物情報は保健所ごとのページで、松江（pref_shimane-3）・雲南（-4）・出雲（-5）・浜田（-6）・益田（-7）を足した。県央・隠岐は、譲渡動物がいない日はリンク先のページ自体が無くなる作り（2026-11-29 はどちらも HTTP 404）なので、ページの URL は台帳に入れず、保健所のトップをリンクのみで足した（2026-12-06。pref_shimane-22・-24。方針 61）。2026-11-29 は 3 行のうち「譲渡済」の 2 行を除く 1 頭（子犬）。列の位置が 2025-04 に変わったので見出しの語で読む。電話・所在地は同ページの案内欄。同じ保健所の別ページ（pref_shimane・-2）は photo: ok だが、このページの写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
 - slug: pref_shimane-4
   name: 島根県 雲南保健所（譲渡動物情報）
   municipality: 島根県 雲南保健所
@@ -2779,7 +2779,277 @@ sources:
   recipe: recipes/pref_shimane-7.yaml
   photo: pending
   enabled: true
-  note: "益田保健所の「保護している動物の情報」ページの「譲渡対象動物」の節。島根県の譲渡動物情報のうち益田（pref_shimane-3 の note を参照）。同じページの収容動物・負傷動物の節（表 1 つ = 1 頭）は迷子・収容で、このページには足していない（益田保健所の収容動物は台帳に無い）。2026-11-29 の譲渡対象動物は 0 頭（「現在、譲渡動物情報はありません。」）。この文は Wayback の 2025-05・2025-11・2026-05 の版（譲渡動物 0 頭）に出て、譲渡犬のいた 2024-09 の版（表の caption「譲渡動物一覧（詳細は画像をクリックしてください）」に 1 頭）には出ない。電話は同ページの「益田保健所衛生指導課」、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+  note: "益田保健所の「保護している動物の情報」ページの「譲渡対象動物」の節。島根県の譲渡動物情報のうち益田（pref_shimane-3 の note を参照）。同じページの収容動物・負傷動物の節（表 1 つ = 1 頭）は迷子・収容で、2026-12-06 に別の slug（pref_shimane-19）で足した。2026-11-29 の譲渡対象動物は 0 頭（「現在、譲渡動物情報はありません。」）。この文は Wayback の 2025-05・2025-11・2026-05 の版（譲渡動物 0 頭）に出て、譲渡犬のいた 2024-09 の版（表の caption「譲渡動物一覧（詳細は画像をクリックしてください）」に 1 頭）には出ない。電話は同ページの「益田保健所衛生指導課」、所在地は同ページ下の案内欄。写真は確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-8
+  name: 島根県 雲南保健所（保護収容動物情報）
+  municipality: 島根県 雲南保健所
+  prefecture: 島根県
+  phone: 0854-42-9515
+  address: 〒699-1396 島根県雲南市木次町里方531-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-8.yaml
+  photo: pending
+  enabled: true
+  note: "雲南保健所の「保護収容動物情報」（保健所が収容した迷子の犬・猫。公示期間は掲載日を除き 7 日間）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。【猫】【犬】の節に 1 頭ずつ写真と縦の表（管理番号・収容日・収容場所・動物種別・大きさ・種類・性別・年齢・毛色・備考）で載る（Wayback 2026-03-14 の犬 1 頭の版）。2026-12-06 は 0 頭。0 頭は、猫の節の「現在、迷子の猫の収容はありません。」と犬の節の「現在、迷子の犬の収容はありません。」が両方出た日だけ（片方の文は、もう片方の節に子がいる日にも出る。2026-03-14 は犬 1 頭の日に猫の文が出ている）。2024 年までの PDF への箇条書きの作りは読まない（その日は読めなかった扱い）。電話は同ページの「電話番号:0854-42-9515」（譲渡のページ pref_shimane-4 の 0854-42-9667 とは別の番号）、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1。島根県の可の返事は松江保健所の収容の 2 ページだけ）"
+- slug: pref_shimane-9
+  name: 島根県 出雲保健所（迷子動物・負傷動物情報）
+  municipality: 島根県 出雲保健所
+  prefecture: 島根県
+  phone: 0853-21-8788
+  address: 〒693-0021 島根県出雲市塩冶町223-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/maigodoubutuzyouhouitirann.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/maigodoubutuzyouhouitirann.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/maigodoubutuzyouhouitirann.html"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-9.yaml
+  photo: pending
+  enabled: true
+  note: "出雲保健所の「迷子動物・負傷動物情報一覧」（保健所が収容した迷子・負傷の犬・猫の表。収容期間中に飼い主が見つかった子は削除される）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので、出雲保健所のトップから辿れるページを足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。表の作りは数か月ごとに変わる（caption・列・見出しのセルが td か th か。Wayback 2025-05〜2026-07）ので、1 列目が管理番号で「動物・品種」の列がある表を読み、管理番号のほかは見出しの語で読む。管理番号のリンク先の個体ページは番号を使い回すので辿らない。2026-12-06 は 0 頭（見出し行だけの表）。0 頭は、その表の 2 行目以降のセルが全部空の日（見出し行だけ・値の無い雛形の行だけ。2026-06-07・2025-11-11 の版も同じ）。0 頭の文言は無い。電話は同ページの出雲保健所（動物管理課・動物担当）の 0853-21-8788、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1。島根県の可の返事は松江保健所の収容の 2 ページだけ）"
+- slug: pref_shimane-10
+  name: 島根県 出雲保健所（住民の方が保護している動物）
+  municipality: 島根県 出雲保健所
+  prefecture: 島根県
+  phone: 0853-21-8788
+  address: 〒693-0021 島根県出雲市塩冶町223-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-10.yaml
+  photo: pending
+  enabled: true
+  note: "出雲保健所の「住民の方が保護及び捜索されている動物の情報」のうち、住民が自宅で保護している迷子（caption「住民の方が保護されている猫の情報１」などの表。POLICY.md 方針 7）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので、出雲保健所のトップから辿れるページを足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。同じページのいなくなった子の表は lost で pref_shimane-11。「住民が飼い主を探してます。」の表（見かけた日時。住民が見かけた子で、保護しているとも飼い主が探しているとも書いていない）は、目撃情報と同じく外す（方針 58）。2026-12-06 は 2 頭（猫）。2025 年までの版は caption が「詳細１」…で保護していない子の表と見分けられないので読まない。0 頭の日の書き方は未確認で（今の caption になった 2026-05 以降の版はどれも子のいる日）0 頭の根拠は書かない（方針 52）。個人の連絡先はページに無い。電話は同ページの出雲保健所（動物管理課・動物担当）の 0853-21-8788、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1。島根県の可の返事は松江保健所の収容の 2 ページだけ）"
+- slug: pref_shimane-11
+  name: 島根県 出雲保健所（住民の方が探している動物）
+  municipality: 島根県 出雲保健所
+  prefecture: 島根県
+  phone: 0853-21-8788
+  address: 〒693-0021 島根県出雲市塩冶町223-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/juuminnnokatagahogosareteirudoubutu.html"
+  kind: lost
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-11.yaml
+  photo: pending
+  enabled: true
+  note: "出雲保健所の「住民の方が保護及び捜索されている動物の情報」のうち、住民の飼い犬・飼い猫がいなくなった子（見出しに「いなくなった日時」か「迷子になった日時」がある表。飼い主が探している迷子）。同じページの保護している子（pref_shimane-10）と区分が違うので slug を分けた。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので、出雲保健所のトップから辿れるページを足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。2026-12-06 は 1 頭（猫）。0 頭は、このページの節（h2「住民の方が保護…の一覧」）があり、連絡先の表・保護の表・見かけた表を除いた表が 1 つも無い日（Wayback 2026-05-13 など。見出しの言い方が違う子の表がある日は 0 頭にしない。方針 52）。電話は同ページの出雲保健所（動物管理課・動物担当）の 0853-21-8788、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1。島根県の可の返事は松江保健所の収容の 2 ページだけ）"
+- slug: pref_shimane-12
+  name: 島根県 出雲保健所（迷子になっている動物）
+  municipality: 島根県 出雲保健所
+  prefecture: 島根県
+  phone: 0853-21-8788
+  address: 〒693-0021 島根県出雲市塩冶町223-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zumohokennshonomaigoninaxtuteirudoubutu.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zumohokennshonomaigoninaxtuteirudoubutu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zumohokennshonomaigoninaxtuteirudoubutu.html"
+  kind: lost
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-12.yaml
+  photo: pending
+  enabled: true
+  note: "出雲保健所の「迷子になっている動物の情報」（家庭で飼育していて、いなくなった動物。飼い主が探している迷子）。迷子動物・負傷動物情報一覧（pref_shimane-9）からリンクがある。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので、出雲保健所のトップから辿れるページを足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。1 頭 = 見出しに「いなくなった日時」のある表 1 つと直後の写真。2026-12-06 は 0 頭（節の下に飾りの絵だけで表が無い）。0 頭は連絡先の表（時間・電話）を除いた表が 1 つも無い日だけ（見出しの言い方が違う子の表や、値の無い雛形の表だけが残る日は読めなかった扱い。Wayback 2024-12〜2026-04 は雛形の表と子の表が並ぶ）。電話は同ページの出雲保健所（動物管理課・動物担当）の 0853-21-8788、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1。島根県の可の返事は松江保健所の収容の 2 ページだけ）"
+- slug: pref_shimane-13
+  name: 島根県 出雲保健所（家庭で飼育中の動物の譲渡情報）
+  municipality: 島根県 出雲保健所
+  prefecture: 島根県
+  phone: 0853-21-8788
+  address: 〒693-0021 島根県出雲市塩冶町223-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/kateidesiikutyuunodoubutunozyoutozyouhou.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/kateidesiikutyuunodoubutunozyoutozyouhou.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/kateidesiikutyuunodoubutunozyoutozyouhou.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  note: "出雲保健所の「家庭で飼育中の動物の譲渡情報」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「出雲保健所に収容されている動物の譲渡情報とは別に、現在、ご家庭で飼っておられる動物を譲りたいと希望されている方の情報を掲載しています。」とある（2026-12-06 に実ページを確認。表「飼い主募集」に猫 3 件）。保護された子とは混ぜず、写真も文字も載せない。電話は同ページの「お問い合わせ先：出雲保健所(0853-21-8788)」、所在地は同ページ下の案内欄。個人の連絡先はページに無い。"
+- slug: pref_shimane-16
+  name: 島根県 浜田保健所（収容動物情報）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5537
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/koji/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/koji/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/koji/"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-16.yaml
+  photo: pending
+  enabled: true
+  note: "浜田保健所の「収容動物情報」（公示情報トップ。保健所が収容した犬・猫の公示）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので、浜田保健所のトップから辿れるページを足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。浜田保健所のトップの「飼い主の方が迷子になった動物を探しています」（maigodoubutuno.html）は 2026-12-06 は HTTP 404（2026-03 までは子のいる版がある。トップに「対象動物がいない場合はリンク先のページが表示されません」）。URL は台帳に入れず、保健所のトップをリンクのみで足した（pref_shimane-25。方針 61）。一覧（ul.page_list。松江保健所の pref_shimane と同じ作り）から公示のページを辿り、caption「収容動物」の表 1 つを 1 頭として読む（管理番号・保護日・保護地・公示期間・写真）。公示のページに犬猫の別は無く（詳細 PDF にだけある）、一覧のリンクの文字（「収容した猫の公示情報を掲載しました」「迷子犬の収容動物情報を更新しました」）で決める（書いていない日は種別なし）。2026-12-06 は 1 頭（26-022。猫。負傷動物のため写真なし）。0 頭は一覧の ul.page_list が空の日（Wayback 2025-04-26・2026-06-09）。電話は公示のページに衛生指導課の番号が無く、同ページ下の案内欄の「浜田保健所 電話：0855-29-5537（代表）」。所在地も同じ案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-17
+  name: 島根県 浜田保健所（住民の方が保護している迷子動物）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5537
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/
+  verified_at: '2026-12-07'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/"
+  kind: sheltered
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  link_label: 浜田保健所のページへ
+  note: "浜田保健所の「住民の方が保護している迷子動物の情報」（hamada_hoken/volunteer-jyoutojyouhou1.html。住民のもとで保護されている迷子。POLICY.md 方針 7）への入口として、浜田保健所のトップ（hamada_hoken/）をリンクのみで載せる。volunteer-jyoutojyouhou1.html はトップに「※保護されている動物がいない場合はリンク先のページが表示されません」とある。子のいない日にページごと消える掲載元は、保健所のページをリンクのみで足す（POLICY.md 方針 61。2026-12-06）。2026-12-06・12-07 は子が 1 頭いて開けたが、県ごとの例外は作らない（方針 68。2026-12-07）ので、子のいる日も oneco には子を出さず自治体のページで見てもらう。消えるページの URL を台帳に入れると子のいない日にリンクが切れるので、入口のある保健所のトップを url にする。電話はトップのページに衛生指導課の番号が無く、同ページ下の案内欄の「浜田保健所 電話：0855-29-5537（代表）」。所在地も同じ案内欄。"
+- slug: pref_shimane-18
+  name: 島根県 浜田保健所（住民の方が飼育している動物の新しい飼い主募集）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5537
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/
+  verified_at: '2026-12-07'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  link_label: 浜田保健所のページへ
+  note: "浜田保健所の「住民の方が(家庭で)飼育している動物の新しい飼い主を募集しています」（hamada_hoken/jumin_kainusibosyu.html）。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「浜田保健所に収容されている動物の譲渡動物情報とは別に、住民の方が（家庭で）飼育している譲渡動物情報です。」「※保健所からの譲渡ではありません。」とある（2026-12-06 に実ページを確認）。トップに「※対象動物がいない場合はリンク先のページが表示されません」とある、子のいない日にページごと消える掲載元なので、ページの URL は台帳に入れず、入口のある浜田保健所のトップ（hamada_hoken/）を url にする（POLICY.md 方針 61・68。2026-12-07）。保護された子とは混ぜず、写真も文字も載せない。電話はトップのページに衛生指導課の番号が無く、同ページ下の案内欄の「浜田保健所 電話：0855-29-5537（代表）」。所在地も同じ案内欄。個人の連絡先はページに無い。"
+- slug: pref_shimane-19
+  name: 島根県 益田保健所（収容動物・負傷動物）
+  municipality: 島根県 益田保健所
+  prefecture: 島根県
+  phone: 0856-31-9552
+  address: 〒698-0007 島根県益田市昭和町13-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_shimane-19.yaml
+  photo: pending
+  enabled: true
+  note: "益田保健所の「保護している動物の情報」ページの「収容動物・負傷動物」の節（保健所が収容した迷子・負傷の犬・猫）。同じページの「譲渡対象動物」の節は pref_shimane-7 で、区分が違うので同じ URL で slug を分けた（docs/RECIPE.md の前例）。島根県の迷子・収容が台帳に松江保健所の 2 ページ（pref_shimane・-2）しか無かったので足した（2026-12-06 W006 T662。POLICY.md 方針 13・26）。1 頭 = caption「益公示2025-007」などの表 1 つ（収容日・画像・保護場所・動物種 品種・大きさ・性別）。2026-12-06 は 0 頭（「現在、収容動物情報はありません。」）。この文は Wayback の 0 頭の版（2024-05〜2025-11）に出て、子のいた 2025-11-05（猫・犬の 2 頭）・2026-05-18（猫 1 頭）の版には出ない。益田保健所の「住民の方からの譲渡希望動物の情報」（juuminnjoutoitiran.html）は飼い主の手放しなので pref_shimane-20 でリンクのみ（方針 41）。電話は同ページの「問い合わせ先：益田保健所衛生指導課（0856-31-9552）」、所在地は同ページ下の案内欄。写真は規約でも自治体からも可と確認できていないので photo: pending（方針 1）"
+- slug: pref_shimane-20
+  name: 島根県 益田保健所（住民の方からの譲渡希望動物）
+  municipality: 島根県 益田保健所
+  prefecture: 島根県
+  phone: 0856-31-9552
+  address: 〒698-0007 島根県益田市昭和町13-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/juuminnjoutoitiran.html
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/juuminnjoutoitiran.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/juuminnjoutoitiran.html"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  note: "益田保健所の「住民の方からの譲渡希望動物の情報」。飼い主が自分のペットを手放すための掲示板なのでリンクのみ（POLICY.md 方針 41）。ページに「ここでは、現在、益田保健所管内で住民の方が譲渡を希望されている動物の情報提供を行っています。」「譲受希望の方、譲渡希望の方どちらにもお相手の連絡先をお伝えしますので、当人同士で直接やり取りをしてください。」「※保健所は譲渡の条件交渉には介入しません。」とある（2026-12-06 に実ページを確認。表「譲渡希望動物一覧」に猫 2 件）。保護された子とは混ぜず、写真も文字も載せない。最初の #194 では「手放しか保護した子かが書いていない」として足していなかったが、reviewer の指摘（m2）で直した。電話は同ページの「益田保健所衛生指導課（0856-31-9552）」、所在地は同ページ下の案内欄。個人の連絡先はページに無い。"
+- slug: pref_shimane-21
+  name: 島根県 県央保健所（保護動物情報）
+  municipality: 島根県 県央保健所
+  prefecture: 島根県
+  phone: 0854-84-9806
+  address: 〒694-0041 島根県大田市長久町長久ハ7-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/"
+  kind: sheltered
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  link_label: 県央保健所のページへ
+  note: "県央保健所が保護している動物の情報（kenou_hoken/top.html）への入口として、県央保健所のトップ（kenou_hoken/）をリンクのみで載せる。top.html はトップに「（保護動物がいない場合はリンク先のページが表示されません。）」とあり、2026-12-06 は HTTP 404（Wayback でも 2017・2022-10・2025-11 に 404）。子のいない日にページごと消える掲載元は、保健所のページをリンクのみで足す（POLICY.md 方針 61。2026-12-06）。毎日の通知に出さず、子のいる日も oneco には子を出さず自治体のページで見てもらう。消えるページの URL を台帳に入れると子のいない日にリンクが切れるので、入口のある保健所のトップを url にする。情報源の一覧のリンクの語は link_label で行き先（保健所のページ）を示す。電話は同ページの「迷い犬、迷い猫、譲渡動物いずれもお問い合わせは、島根県県央保健所衛生指導課（TEL：0854-84-9806）」、所在地は同ページ下の案内欄。県央保健所のトップの「住民の方が保護している動物情報」（kenou_hoken/zyuumin_hogo.html）も、子のいない日に消えるページなので台帳に入れず、このリンクに任せる（方針 61・68。2026-12-07）。"
+- slug: pref_shimane-22
+  name: 島根県 県央保健所（譲渡動物情報）
+  municipality: 島根県 県央保健所
+  prefecture: 島根県
+  phone: 0854-84-9806
+  address: 〒694-0041 島根県大田市長久町長久ハ7-1
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  link_label: 県央保健所のページへ
+  note: "県央保健所で新しい飼い主を募集している動物の情報（kenou_hoken/top2.html）への入口として、県央保健所のトップ（kenou_hoken/）をリンクのみで載せる。top2.html はトップに「（対象動物がいない場合はリンク先のページが表示されません）」とあり、2026-11-29・12-06 は HTTP 404。子のいない日にページごと消える掲載元は、保健所のページをリンクのみで足す（POLICY.md 方針 61。2026-12-06）。毎日の通知に出さず、子のいる日も oneco には子を出さず自治体のページで見てもらう。消えるページの URL を台帳に入れると子のいない日にリンクが切れるので、入口のある保健所のトップを url にする。情報源の一覧のリンクの語は link_label で行き先（保健所のページ）を示す。電話は同ページの「迷い犬、迷い猫、譲渡動物いずれもお問い合わせは、島根県県央保健所衛生指導課（TEL：0854-84-9806）」、所在地は同ページ下の案内欄。県央保健所のトップの「家庭で飼育中の動物の譲渡情報」（kenou_hoken/zyuminzyouto.html）も、子のいない日に消えるページなので台帳に入れず、このリンクに任せる（方針 61・68。2026-12-07）。"
+- slug: pref_shimane-23
+  name: 島根県 隠岐保健所（保護動物情報）
+  municipality: 島根県 隠岐保健所
+  prefecture: 島根県
+  phone: 08512-2-9715
+  address: 〒685-0015 島根県隠岐郡隠岐の島町港町塩口24
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/oki_hoken/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/oki_hoken/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/oki_hoken/"
+  kind: sheltered
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  link_label: 隠岐保健所のページへ
+  note: "隠岐保健所で保護している動物の情報（oki_hoken/hogo.html）への入口として、隠岐保健所のトップ（oki_hoken/）をリンクのみで載せる。hogo.html はトップに「（保護動物がいない場合はリンク先のページが表示されません）」とあり、2026-12-06 は HTTP 404。子のいない日にページごと消える掲載元は、保健所のページをリンクのみで足す（POLICY.md 方針 61。2026-12-06）。毎日の通知に出さず、子のいる日も oneco には子を出さず自治体のページで見てもらう。消えるページの URL を台帳に入れると子のいない日にリンクが切れるので、入口のある保健所のトップを url にする。情報源の一覧のリンクの語は link_label で行き先（保健所のページ）を示す。電話は同ページの「隠岐保健所環境衛生課（TEL：08512-2-9715）」、所在地は同ページ下の案内欄。"
+- slug: pref_shimane-24
+  name: 島根県 隠岐保健所（譲渡動物情報）
+  municipality: 島根県 隠岐保健所
+  prefecture: 島根県
+  phone: 08512-2-9715
+  address: 〒685-0015 島根県隠岐郡隠岐の島町港町塩口24
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/oki_hoken/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/oki_hoken/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/oki_hoken/"
+  kind: adoption
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  link_label: 隠岐保健所のページへ
+  note: "隠岐保健所で収容している譲渡動物の情報（oki_hoken/jouto.html）への入口として、隠岐保健所のトップ（oki_hoken/）をリンクのみで載せる。jouto.html はトップに「（譲渡動物がいない場合はリンク先のページが表示されません）」とあり、2026-11-29・12-06 は HTTP 404。子のいない日にページごと消える掲載元は、保健所のページをリンクのみで足す（POLICY.md 方針 61。2026-12-06）。毎日の通知に出さず、子のいる日も oneco には子を出さず自治体のページで見てもらう。消えるページの URL を台帳に入れると子のいない日にリンクが切れるので、入口のある保健所のトップを url にする。情報源の一覧のリンクの語は link_label で行き先（保健所のページ）を示す。電話は同ページの「隠岐保健所環境衛生課（TEL：08512-2-9715）」、所在地は同ページ下の案内欄。"
+- slug: pref_shimane-25
+  name: 島根県 浜田保健所（飼い主の方が迷子になった動物を探しています）
+  municipality: 島根県 浜田保健所
+  prefecture: 島根県
+  phone: 0855-29-5537
+  address: 〒697-0041 島根県浜田市片庭町254
+  url: https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/
+  verified_at: '2026-12-06'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/"
+  kind: lost
+  species: mixed
+  mode: link_only
+  photo: "no"
+  enabled: true
+  link_label: 浜田保健所のページへ
+  note: "浜田保健所の「飼い主の方が迷子になった動物を探しています」（hamada_hoken/maigodoubutuno.html。家庭で飼育していて、いなくなった動物）への入口として、浜田保健所のトップ（hamada_hoken/）をリンクのみで載せる。maigodoubutuno.html はトップに「※対象動物がいない場合はリンク先のページが表示されません」とあり、2026-12-06 は HTTP 404（Wayback 2025-12・2026-03 は子のいる版）。子のいない日にページごと消える掲載元は、保健所のページをリンクのみで足す（POLICY.md 方針 61。2026-12-06）。毎日の通知に出さず、子のいる日も oneco には子を出さず自治体のページで見てもらう。消えるページの URL を台帳に入れると子のいない日にリンクが切れるので、入口のある保健所のトップを url にする。情報源の一覧のリンクの語は link_label で行き先（保健所のページ）を示す。電話はトップのページに衛生指導課の番号が無く、同ページ下の案内欄の「浜田保健所 電話：0855-29-5537（代表）」。所在地も同じ案内欄。"
 - slug: city_fukuyama-1
   name: 福山市（迷い犬）
   municipality: 福山市

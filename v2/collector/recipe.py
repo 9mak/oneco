@@ -106,6 +106,9 @@ class Doc:
     rendered: bool = False
     captured: list[Any] = field(default_factory=list)   # 描画中に捕まえた JSON 応答（render_json 用）
     parent_url: str | None = None   # follow / follow_all で辿ってきた元の文書の URL（species.from: parent_url 用。入口は None）
+    # follow / follow_all で a 要素から辿ったとき、そのリンクの文字（species.from: link_text 用。浜田保健所の公示の一覧
+    # 「収容した猫の公示情報を掲載しました」。2026-12-06）。入口の文書・a でない要素（iframe 等）から辿った文書は None
+    link_text: str | None = None
 
     @property
     def is_pdf(self) -> bool:
@@ -281,6 +284,13 @@ def visible_text(el: Tag) -> str:
 
 
 # --- セレクタ -----------------------------------------------------------------
+def _link_text(el: Tag | None) -> str | None:
+    """辿ったリンクの文字（species.from: link_text 用）。a 要素のときだけ。iframe の title や img の alt は使わない。"""
+    if el is None or el.name != "a":
+        return None
+    return visible_text(el) or None
+
+
 def parse_sel(spec: str) -> tuple[str, str]:
     """'a.x@href' → ('a.x', 'href')。@ が無ければ href。"""
     if "@" in spec:
@@ -440,6 +450,7 @@ class Executor:
                 self.trace.append(f"follow → {url}")
                 child = self._get(url, render=step.get("rendered", False))
                 child.parent_url = d.url
+                child.link_text = _link_text(el)
                 out.append(child)
         elif "follow_text" in step:
             words = step["follow_text"] if isinstance(step["follow_text"], list) else [step["follow_text"]]
@@ -462,10 +473,10 @@ class Executor:
             failed: list[tuple[str, FetchError]] = []
             for d in docs:
                 seen: set[str] = set()
-                hrefs = [_attr(el, attr) for el in (d.soup.select(sel) if d.soup else [])]
+                links: list[tuple[str | None, Tag | None]] = [(_attr(el, attr), el) for el in (d.soup.select(sel) if d.soup else [])]
                 if step.get("script_url"):
-                    hrefs += _script_urls(d, str(step["script_url"]), self.recipe.base_url or d.url)
-                for href in hrefs:
+                    links += [(u, None) for u in _script_urls(d, str(step["script_url"]), self.recipe.base_url or d.url)]
+                for href, link_el in links:
                     if not href:
                         continue
                     url = _abs(self.recipe.base_url or d.url, href)
@@ -476,6 +487,7 @@ class Executor:
                     doc = self._child(step, url, failed, lambda u=url: self._get(u, render=step.get("rendered", False)))
                     if doc is not None:
                         doc.parent_url = d.url
+                        doc.link_text = _link_text(link_el)
                         out.append(doc)
                 self.trace.append(f"follow_all → {len(seen)} 件 ({d.url})")
                 if self.recipe.urls and d.parent_url is None and not seen:

@@ -1,0 +1,28 @@
+# 島根県 出雲保健所 迷子動物・負傷動物情報一覧 https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/maigodoubutuzyouhouitirann.html
+# 出雲保健所が収容した迷子・負傷の犬・猫の一覧表（収容期間中に飼い主が見つかった子は削除される）。1 頭 = 表の 1 行。
+# 表の作りは数か月ごとに変わる（Wayback）: caption は「一覧」（2025-05・2026-03・04・07）・「迷子動物一覧」（2026-06）・「迷子動物」（2026-12-06）、
+#   収容日の列は 2026-07 から。2026-03・04 までは見出しの「管理番号」が td で、動物の行は管理番号だけ td、ほかは th。
+#   どの版も 1 列目が「管理番号」で「動物・品種」の列がある。1 列目が管理番号の表だけを読み、管理番号は 1 列目、ほかの列は見出しの語で読む（header_row）。
+# 管理番号のセルに「負傷動物」と添える子（2026-07）は備考に出す。管理番号のリンク先（maigodoubutuNN.html）は番号を使い回し、
+#   前の子の内容が残っている恐れがあるので辿らない（元ページのリンクは一覧のページ）。
+# 同じページの「各保健所」の表（県内の保健所の電話・住所）は 1 列目が保健所名なので読まない。
+# 0 頭の日は、表の見出し行だけ（2026-12-06）か、値の無い雛形の行だけ（2026-06-07 は td、2025-11-11 は th）になり、0 頭の文言は無い。
+#   1 列目が管理番号の表があり、その表の 2 行目以降のセルが全部空（文字も画像もリンクも無い）の日を 0 頭とする（empty_absent）。
+rows: "table:has(th:-soup-contains('動物・品種')):has(td:first-child:-soup-contains('管理番号'), th:first-child:-soup-contains('管理番号')) tr:not(:first-child)"
+image: "img@src"
+fields:
+  management_no: {selector: ":scope > :nth-child(1)", regex: "^\\s*(\\S+)"}
+  note: {selector: ":scope > :nth-child(1)", regex: "(負傷動物)"}
+  shelter_date: {label: "収容日", header_row: true}
+  location: {label: "保護場所", header_row: true}
+  species: {label: "動物・品種", header_row: true}
+  breed: {label: "動物・品種", header_row: true, regex: "^(?:犬|猫)\\s*[・･]\\s*(.+)$"}
+  size: {label: "大きさ", header_row: true}
+  sex: {label: "性別", header_row: true}
+  color: {label: "毛色", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}
+empty_absent:
+  page: "table:has(th:-soup-contains('動物・品種')):has(td:first-child:-soup-contains('管理番号'), th:first-child:-soup-contains('管理番号'))"
+  none: "table:has(th:-soup-contains('動物・品種')) tr:not(:first-child) > :not(:empty)"
