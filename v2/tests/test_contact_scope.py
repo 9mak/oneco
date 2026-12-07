@@ -35,6 +35,8 @@ OPERATOR_SLUGS = sorted([
     "tokyo_jouto-1", "tokyo_jouto-2",
     # 岐阜県の譲渡犬猫情報（2026-11-30 W006 T659）: 保健所・センターのまとめ（link_only）。保健所ごとに子の居場所が違うので、台帳の電話・所在地は県の窓口（生活衛生課）
     "pref_gifu_jouto-1",
+    # 長崎犬猫ネットの募集中一覧（保健所収容）の公示中の子（2026-12-06 POLICY.md 方針 57 で -1 から分けた）。電話・所在地は -1 と同じ県の窓口
+    "animal_net_nagasaki-5",
 ])
 
 
