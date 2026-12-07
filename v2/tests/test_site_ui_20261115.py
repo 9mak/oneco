@@ -519,7 +519,8 @@ def test_about_uses_the_new_category_names(tmp_path: Path):
         assert w in t, w
     assert "4 つに分けています" not in t and "施設で保護中" not in t
     assert "「保護中」（自治体の施設や、市民の方に保護されている子）" in t   # 千葉市・越谷市などの市民保護（T518）
-    assert "「自治体の公式ページを見る」" in t and "自治体のページで詳細を見る" not in t
+    # 2026-12-07: 運営方針の文はボタンの名前を出さない文にした（里親募集の子はボタンでなく文中のリンク。test_site_about_1207）
+    assert "自治体のページで詳細を見る" not in t
 
 
 def test_sources_page_uses_the_new_category_names(tmp_path: Path):

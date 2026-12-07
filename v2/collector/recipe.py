@@ -826,6 +826,15 @@ def _filter_rows(recipe: Recipe, rows: list[Row]) -> list[Row]:
             continue
         if f.get("text_lacks") and any(w in t for w in f["text_lacks"]):
             continue
+        # text_lacks_unless: lacks のどれかを含み、unless のどれも含まない行は捨てる（沖縄県の迷い込み保護: 「見かけた」は外し、
+        # 「見かけたので保護しました」は残す。2026-12-06 POLICY.md 方針 58）。text_lacks と同じく行ごと消える（除外に数えない）
+        lu = f.get("text_lacks_unless")
+        if (
+            lu
+            and any(w in t for w in lu.get("lacks") or [])
+            and not any(w in t for w in lu.get("unless") or [])
+        ):
+            continue
         if len(t) < int(f.get("min_text_length", 0)):
             continue
         out.append(r)

@@ -89,6 +89,9 @@ LICENSES = {"cc-by-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/
 # {license} はライセンスのリンク、{name} は出典の名前）。個体ページの写真の下と、情報源の一覧の行で使う（T660）
 PHOTO_CREDIT_TEMPLATE = "写真は{who}のページから加工せず表示しています（{license}）。切り抜かず、枠に収まる大きさで全体を見せています。"
 SOURCE_LICENSE_TEMPLATE = "（写真の出典: {name}・{license}）"
+# 里親募集の子のページの連絡の枠で、電話のボタンの上に出す一文（公開ページの文。{link} は「自治体のページ ↗」の元ページへのリンク）。
+# 2026-12-06 POLICY.md 方針 63（T663。大阪市の 12/3 の返事から。Codex の案 A。文言は変えない）
+ADOPTION_NOTE_TEMPLATE = "譲渡の条件や注意事項は、{link}もご確認ください。"
 KINDS = {"adoption": "里親募集", "sheltered": "保護中", "stray": "保護中", "lost": "飼い主が探してます"}
 GROUPS = {"adopt": "里親募集", "missing": "迷子情報"}
 MISSING_SUB = {"sheltered": "shelter", "stray": "shelter", "lost": "lost"}   # 迷子情報の内訳の絞り込み
@@ -589,6 +592,7 @@ GA4_CLICK_JS = """(function(){
     if(!a)return;
     var p=Object.assign({},base);
     if(a.classList.contains('btn-secondary')||a.classList.contains('ph-btn')){p.link_url=a.href;gtag('event','external_link_click',p);}
+    else if(a.classList.contains('action-link')){p.link_url=a.href;p.link_place='action_text';gtag('event','external_link_click',p);}
     else if(a.classList.contains('btn-primary')&&(a.getAttribute('href')||'').indexOf('tel:')===0){gtag('event','contact_phone_click',p);}
     else if(a.closest('.prep')){p.link_title=(a.textContent||'').trim();gtag('event','affiliate_click',p);}
   });
@@ -941,10 +945,23 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
                      if operator and (phone or addr) else "")
     lead = "お迎えのご相談は掲載元の自治体へ" if kind == "adoption" else "お心当たりのある方は掲載元へご連絡ください"
     actions = [f'<p class="action-lead">{lead}</p>']
+    # 里親募集の子は、lead と電話のボタンの間に譲渡の条件を元ページで確かめる一文を出し、その中の「自治体のページ」を元ページへの
+    # リンクにする（下の「自治体の公式ページを見る」のボタンは出さない）。電話の無い子にも出し、元ページの URL が無い子には出さない。
+    # 迷子情報の子は今のまま（POLICY.md 方針 63。2026-12-06）
+    adoption = kind == "adoption"
+    if adoption and src:
+        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">自治体のページ ↗</a>'
+        actions.append(f'<p class="action-note">{ADOPTION_NOTE_TEMPLATE.format(link=link)}</p>')
     if tel:
         actions.append(f'<a class="btn-primary" href="{esc(tel)}">{"問い合わせ先 " if operator else ""}{esc(phone)} に電話する</a>')
-    actions.append(f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">自治体の公式ページを見る ↗</a>' if src
-                   else f'<p class="action-none">元ページの URL が取れていません。{esc(muni)}にお問い合わせください。</p>')
+    if not src:
+        actions.append(
+            f'<p class="action-none">元ページの URL が取れていません。{esc(muni)}にお問い合わせください。</p>'
+        )
+    elif not adoption:
+        actions.append(
+            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">自治体の公式ページを見る ↗</a>'
+        )
     # 「迎える準備」枠（広告）は里親募集の子だけ。保護中・迷子・探してます の子は飼い主の元に帰るかもしれない（T506）
     aff = (cfg.get("affiliate") or []) if kind == "adoption" else []
     aff_items = []
@@ -1110,7 +1127,6 @@ def build_about(cfg: dict[str, Any], data: dict[str, Any]) -> str:
         analytics = """<section>
 <h2>アクセス解析</h2>
 <p>どのページがよく見られているかを知ってサイトを良くするため、Google アナリティクスを使っています。ページを開くと、Google LLC に閲覧の情報（見たページ、おおよその地域、使っている端末など）が送られます。Google アナリティクスは、端末を見分けるために Cookie を使います。名前や連絡先など、サイト側であなたを直接特定できる情報は集めておらず、Google にも送っていません。送られた情報は Google のポリシーに沿って扱われます（<a href="https://policies.google.com/technologies/partner-sites?hl=ja" rel="noopener" target="_blank">Google のサービスを使うサイトやアプリから収集した情報の Google による使用</a>）。</p>
-<p>個別の子のページでは、「自治体の公式ページを見る」などの公式ページへのボタン、電話のボタン、「迎える準備」枠の広告リンクを押したときにも、どのボタンを押したか、その子の種別（犬・猫などの種類と、里親募集・迷子などの区分）、都道府県、子の管理番号を Google アナリティクスに送ります。電話番号は送りません。</p>
 <p>パソコンのブラウザでは、<a href="https://tools.google.com/dlpage/gaoptout?hl=ja" rel="noopener" target="_blank">Google アナリティクス オプトアウト アドオン</a>で送信を止められます。ブラウザで Cookie を無効にすると、集められる情報を減らせます。</p>
 </section>
 """
@@ -1158,7 +1174,7 @@ def build_about(cfg: dict[str, Any], data: dict[str, Any]) -> str:
 <ul>
 <li>掲載するのは自治体の公開ページに載っている情報だけです。写真・項目は元ページのまま、電話番号と所在地は自治体の公式情報から転記しています。</li>
 <li>毎日、各自治体のページを確認して、その日に載っている子を載せます。個体を追跡したり、過去の情報を残したりはしません。</li>
-<li>すべての子に「自治体の公式ページを見る」ボタンを付けています。譲渡の申し込みや迷子の問い合わせは、必ず自治体に直接行ってください。{site} は仲介をしません。</li>
+<li>どの動物のページにも、掲載元の自治体ページへのリンクやボタンを載せています。譲渡の申し込みや迷子の問い合わせは、必ず自治体に直接お願いします。{site} は仲介をしません。</li>
 <li>その日の情報を確認できない場合は、前の日の情報を載せず、<a href="/sources/">情報源の一覧</a>に「最新の情報は自治体のページでご確認ください」と表示します。</li>
 </ul>
 </section>
@@ -1361,6 +1377,9 @@ p{margin:.4em 0}
 .btn-primary:hover{background:var(--accent-dark)}
 .btn-secondary{display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--accent-dark);border:1px solid var(--accent-line);text-decoration:none;font-weight:600;border-radius:10px;padding:10px 14px;min-height:44px;text-align:center}
 .action-none{margin:0;font-size:.9rem}
+.action-note{margin:0;font-size:.9rem}
+.action-note a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.action-note a:hover{color:var(--accent-dark)}
 .photo-credit{margin:0;padding:8px 16px 0;font-size:.78rem;color:var(--mute);line-height:1.5}
 .detail-fine{margin:12px 4px 0;font-size:.78rem;color:var(--mute);line-height:1.5;text-align:center}
 .cta{display:block;background:var(--accent);color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:1.05rem;padding:14px 16px;border-radius:12px;margin:14px 0}

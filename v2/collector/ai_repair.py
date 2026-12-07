@@ -399,6 +399,20 @@ def check_recipe_change(old: dict | None, new: dict) -> list[str]:
             for w in _as_list(words)
             if w not in nw
         ]
+    # text_lacks_unless（「見かけた」は外し「保護しました」は残す。沖縄県 方針 58）: 外す語を減らす・例外の語を足すと、外していた行が戻る
+    olu, nlu = orf.get("text_lacks_unless") or {}, nrf.get("text_lacks_unless") or {}
+    if isinstance(olu, dict) and olu:
+        nlu = nlu if isinstance(nlu, dict) else {}
+        out += [
+            f"v3 除外語（text_lacks_unless.lacks: {w}）を減らしている"
+            for w in _as_list(olu.get("lacks"))
+            if w not in _as_list(nlu.get("lacks"))
+        ]
+        out += [
+            f"v3 除外の例外（text_lacks_unless.unless: {w}）を足している"
+            for w in _as_list(nlu.get("unless"))
+            if w not in _as_list(olu.get("unless"))
+        ]
     for key in ("text_has_any", "field_has_any", "field_required", "field_not_past", "min_text_length"):
         if orf.get(key) and not nrf.get(key):
             out.append(f"v3 行の絞り込み（row_filter.{key}）を消している")

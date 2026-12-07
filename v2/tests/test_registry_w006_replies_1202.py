@@ -5,7 +5,8 @@
   宮城県の 9 ページ（保健所・センターのページへのリンクは可。写真は直接参照も転載も不可。文章やデータの転載も控える）。
   みやぎわんにゃん家族むすび（動物の個別ページへの直接リンクは控え、トップページへのリンクだけ。2 行を 1 行にまとめる）。
 宮城県の 9 ページのリンクの語は「宮城県公式ホームページへ」（台帳の link_label。【決定 W2】）。
-仙台市 3 ページ: 写真 ok・CC BY 4.0・出典「仙台市」（#183 と同じ）。名前と municipality は変えない（【決定 W1】保留）。
+仙台市 3 ページ: 写真 ok・CC BY 4.0・出典「仙台市」（#183 と同じ）。名前と municipality はこの PR では変えなかった（【決定 W1】保留）。
+【決定 W1】は 2026-12-06 に案 A に決まった（POLICY.md 方針 64。名前の試験は test_registry_w006_sendai_name_1206.py）。
 """
 
 from __future__ import annotations
@@ -103,11 +104,11 @@ def test_sendai_photo_ok_with_cc_by(slug: str) -> None:
     assert s.link_label is None
 
 
-def test_sendai_names_and_municipality_are_not_changed_here() -> None:
-    # 【決定 W1】保留。名前と municipality はこの PR では変えない
+def test_sendai_names_and_municipality_follow_the_decision_of_1206() -> None:
+    # 【決定 W1】は 12/6 に案 A（市の指定の掲載元の名前・行の名前は山形市と同じ形。POLICY.md 方針 64）
     for slug in (*SENDAI, "city_sendai-4"):
-        assert SOURCES[slug].municipality == "仙台市アニパル"
-        assert SOURCES[slug].name.startswith("仙台市アニパル（")
+        assert SOURCES[slug].municipality == "仙台市動物管理センター（アニパル仙台）"
+        assert SOURCES[slug].name.startswith("仙台市動物管理センター（")
     assert (SOURCES["city_sendai-4"].mode, SOURCES["city_sendai-4"].photo) == ("link_only", "no")
 
 
