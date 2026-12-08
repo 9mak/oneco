@@ -333,6 +333,7 @@ def _fake_playwright(monkeypatch, status: int | None):
 
     mod = types.ModuleType("playwright.sync_api")
     mod.sync_playwright = lambda: PW()
+    mod.TimeoutError = type("TimeoutError", (Exception,), {})   # render が取り直しの判定に読む
     monkeypatch.setitem(sys.modules, "playwright", types.ModuleType("playwright"))
     monkeypatch.setitem(sys.modules, "playwright.sync_api", mod)
     return Browser
