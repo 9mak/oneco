@@ -49,7 +49,7 @@ def test_kochi_notes_keep_the_split_from_the_rescue_boards() -> None:
     for slug in ("kochi_apc-7", "kochi_apc-8"):
         n = RAW[slug]["note"]
         assert "kochi_apc-5" in n and "kochi_apc-6" in n and "方針 7" in n
-    assert "2026-12-08" in RAW["kochi_apc-7"]["note"] and "08J05" in RAW["kochi_apc-7"]["note"]
+    assert "2026-12-08" in RAW["kochi_apc-7"]["note"] and "08H01" in RAW["kochi_apc-7"]["note"] and "08J05" in RAW["kochi_apc-7"]["note"]
 
 
 def test_kumamoto_note_records_the_evidence_and_the_policy_choice() -> None:
