@@ -56,7 +56,7 @@ def test_izumo_adoption_photo_is_ok_and_note_records_the_reply() -> None:
     note = str(RAW["pref_shimane-5"]["note"])
     for word in ("2026-12-08", "写真", "著作権・リンク等について", "方針 1"):
         assert word in note
-    assert "pending" not in note.split("2026-12-08", 1)[1]
+    assert "photo: ok" in note.split("2026-12-08", 1)[1]
     added = note[note.index("2026-12-08"):]
     assert "@" not in added and "様" not in added and "さん" not in added
 
@@ -67,7 +67,7 @@ def test_the_other_shimane_photos_are_unchanged() -> None:
 
 def test_all_shimane_rows_use_the_prefecture_link_label() -> None:
     assert len(SHIMANE) == 23
-    assert {s: SOURCES[s].link_label for s in SHIMANE} == {s: LABEL for s in SHIMANE}
+    assert {s: SOURCES[s].link_label for s in SHIMANE} == dict.fromkeys(SHIMANE, LABEL)
 
 
 def test_izumo_fixture_gives_a_photo_and_it_survives_the_site_build(tmp_path: Path) -> None:
