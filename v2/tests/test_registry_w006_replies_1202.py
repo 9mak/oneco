@@ -118,13 +118,13 @@ def test_notes_have_no_personal_names_or_mail_text(slug: str) -> None:
     assert "@" not in added and "様" not in added and "さん" not in added
 
 
-# 後から link_label を付けた掲載元。2026-12-06 島根県の保健所のトップへのリンクのみ（POLICY.md 方針 61。行き先が一覧でなく
-# 保健所のページだと分かるよう「◯◯保健所のページへ」。test_registry_w006_shimane_policy61_1206.py）。-21〜-25 と、
-# 2026-12-07 に同じ形にした浜田の住民のページ -17・-18（方針 61・68）
-LATER_LABELS = {f"pref_shimane-{n}" for n in (17, 18, *range(21, 26))}
+# 後から link_label を付けた掲載元。島根県の全行（pref_shimane で始まる slug）。2026-12-06 に保健所のトップへのリンクのみ（-17・-18・-21〜-25。
+# POLICY.md 方針 61・68）に「◯◯保健所のページへ」を付け、2026-12-08 に県の「著作権・リンク等について」に合わせて全行
+# 「島根県公式ホームページへ」にした（test_registry_w006_shimane_reply_1208.py）
+LATER_LABELS = {slug for slug in SOURCES if slug.startswith("pref_shimane")}
 
 
-def test_link_label_defaults_to_none_and_only_miyagi_has_it() -> None:
+def test_link_label_defaults_to_none_and_only_miyagi_and_shimane_have_it() -> None:
     assert Source.__dataclass_fields__["link_label"].default is None
     assert {slug for slug, s in SOURCES.items() if s.link_label} == set(MIYAGI) | LATER_LABELS
 

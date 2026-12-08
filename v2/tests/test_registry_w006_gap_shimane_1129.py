@@ -57,12 +57,13 @@ def _collect(slug: str, html: str, extra: dict[str, str] | None = None) -> Colle
 @pytest.mark.parametrize("slug", list(URL))
 def test_new_sources_are_adoption_recipes_with_photos_held(slug: str) -> None:
     s = SOURCES[slug]
+    # 出雲（-5）は 2026-12-08 の返事で photo: ok（test_registry_w006_shimane_reply_1208.py）。ほかは返事待ちで pending
     assert (s.mode, s.enabled, s.kind, s.species, s.photo) == (
         "recipe",
         True,
         "adoption",
         "mixed",
-        "pending",
+        "ok" if slug == "pref_shimane-5" else "pending",
     )
     assert s.url == URL[slug]
     assert (s.phone, s.address) == CONTACT[slug]
