@@ -221,6 +221,7 @@ Discord の文面はこの形:
 - 待ちは Full Jitter の指数 backoff（`random.uniform(0, min(20, 2 * 2^n))` 秒）。`Retry-After`（秒数・HTTP-date）があればそちらを優先し、60 秒を超える指定なら待たずに失敗する（`retry_after` が report に残る）。
 - 1 URL あたり最大 4 回（初回 + 再試行 3）、再試行待ちの合計は 45 秒まで。超えたらそこで失敗にする。report の `attempt` が試行回数。
 - timeout は connect 10 秒・read 30 秒・write 10 秒・pool 10 秒。
+- 描画（`Fetcher.render()`。Playwright）は、chromium の起動か `page.goto` の時間切れ（Playwright の `TimeoutError`）だけ、新しいブラウザで 1 回取り直す（全部で 2 回。待ちは上の backoff と同じ式で、同一ホストの間隔も守る）。2 回とも時間切れなら最後の `TimeoutError` がそのまま上がり、今までと同じ failed になる。HTTP 4xx・5xx、robots の拒否、そのほかの例外は取り直さない。掲載元ごとの設定は無く、描画を使う全部の掲載元に効く。
 
 ### 3-2. 「取得不能」（kind が content / redirect）の判定（W006 T604）
 

@@ -19,6 +19,7 @@ from bs4 import UnicodeDammit
 from .errors import ErrorInfo, classify_exception, host_of
 
 log = logging.getLogger(__name__)
+RENDER_ATTEMPTS = 2   # render の試行回数（初回 + Playwright の TimeoutError 後の取り直し 1）
 WAIT_FOR_MS = 20000   # render の wait_for がセレクタを待つ上限（ミリ秒）
 USER_AGENT = "oneco-collector/2.0 (+https://github.com/9mak/oneco; stop/removal requests via GitHub Issues)"
 _META_CHARSET = re.compile(rb"<meta[^>]+charset=[\"']?\s*([A-Za-z0-9_\-]+)", re.I)
@@ -343,9 +344,32 @@ class Fetcher:
             return self.cache[key]
         if not self._allowed(url):
             raise FetchError(f"robots.txt により拒否: {url}", ErrorInfo("robots", host=host_of(url), url=url, phase="render"))
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+        # chromium の起動（BrowserType.launch）か page.goto の時間切れは、新しいブラウザで 1 回だけ取り直す（全部で RENDER_ATTEMPTS 回）。
+        # HTTP 4xx・5xx の FetchError、robots の拒否、そのほかの例外は取り直さない。2 回とも時間切れなら最後の TimeoutError をそのまま上げる
+        attempt = 0
+        while True:
+            attempt += 1
+            self._throttle(url)
+            try:
+                html, final, captured = self._render_once(url, wait_ms, capture, wait_for)
+                break
+            except PlaywrightTimeout:
+                if attempt >= RENDER_ATTEMPTS:
+                    raise
+                wait = backoff_seconds(attempt - 1)
+                log.info("render: timeout のため %.1f 秒後に取り直す（%d/%d 回目の失敗）: %s", wait, attempt, RENDER_ATTEMPTS, url)
+                time.sleep(wait)
+        res = Page(url, final, 200, html.encode("utf-8"), html, "text/html; rendered", captured)
+        _raise_if_unreadable(res, "render")
+        self.cache[key] = res
+        return res
+
+    def _render_once(self, url: str, wait_ms: int, capture: str | None, wait_for: str | None) -> tuple[str, str, list[Any]]:
+        """render の 1 回分。ブラウザを新しく起動し、終わったら（失敗でも）閉じる。"""
         from playwright.sync_api import sync_playwright
 
-        self._throttle(url)
         captured: list[Any] = []
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -377,10 +401,7 @@ class Fetcher:
                 final = page.url
             finally:
                 browser.close()
-        res = Page(url, final, 200, html.encode("utf-8"), html, "text/html; rendered", captured)
-        _raise_if_unreadable(res, "render")
-        self.cache[key] = res
-        return res
+        return html, final, captured
 
 
 class FakeFetcher(Fetcher):
