@@ -660,6 +660,12 @@ def page(cfg: dict[str, Any], *, title: str, desc: str, path: str, body: str,
 PH_DOTS = '<div class="ph-dots" aria-hidden="true"><i></i><i></i></div>'
 
 
+def link_site(a: dict[str, Any] | None) -> str:
+    """動物のページのリンクの文に入れる、リンク先のサイトの名前（台帳の link_site。build_site が動物に付ける印）。
+    無ければ「自治体のページ」。県の規約で、リンクにその県のホームページへのリンクと明記するときに台帳へ書く。"""
+    return str((a or {}).get("_link_site") or "自治体のページ")
+
+
 def placeholder(a: dict[str, Any] | None = None, *, small: bool = False, button_url: str = "") -> str:
     """写真が無い子の枠。丸 2 つ（PH_DOTS）の下に文を置く。写真を止めている掲載元（T630: 確認が取れるまで出さない・不可）の子は
     掲載元には写真があるので「写真はありません」とは書かない。それ以外も、取れなかっただけかもしれないので「無い」とは言い切らない（Codex #22）。
@@ -668,7 +674,7 @@ def placeholder(a: dict[str, Any] | None = None, *, small: bool = False, button_
     shown = "写真は自治体の<br>ページでご確認<br>ください" if small else esc(msg)
     if button_url:   # ボタン（リンク）を含むので role="img" にしない
         return (f'<div class="ph">{PH_DOTS}<span>{shown}</span><a class="ph-btn" href="{esc(button_url)}" rel="noopener" '
-                f'target="_blank">自治体のページで写真を見る ↗</a></div>')
+                f'target="_blank">{esc(link_site(a))}で写真を見る ↗</a></div>')
     return f'<div class="ph" role="img" aria-label="{msg}">{PH_DOTS}<span>{shown}</span></div>'
 
 
@@ -950,7 +956,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
     # 迷子情報の子は今のまま（POLICY.md 方針 63。2026-12-06）
     adoption = kind == "adoption"
     if adoption and src:
-        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">自治体のページ ↗</a>'
+        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a))} ↗</a>'
         actions.append(f'<p class="action-note">{ADOPTION_NOTE_TEMPLATE.format(link=link)}</p>')
     if tel:
         actions.append(f'<a class="btn-primary" href="{esc(tel)}">{"問い合わせ先 " if operator else ""}{esc(phone)} に電話する</a>')
@@ -960,7 +966,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
         )
     elif not adoption:
         actions.append(
-            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">自治体の公式ページを見る ↗</a>'
+            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a)) if a.get("_link_site") else "自治体の公式ページ"}を見る ↗</a>'
         )
     # 「迎える準備」枠（広告）は里親募集の子だけ。保護中・迷子・探してます の子は飼い主の元に帰るかもしれない（T506）
     aff = (cfg.get("affiliate") or []) if kind == "adoption" else []
@@ -1505,6 +1511,7 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
     if stripped is not data:
         data, data_path = stripped, None
     raw_animals = [a for a in data.get("animals", []) if isinstance(a, dict)]
+    link_sites = {s.get("slug"): str(s["link_site"]) for s in data.get("sources", []) if isinstance(s, dict) and s.get("link_site")}
     seen: set[str] = set()
     animals: list[dict[str, Any]] = []
     skipped = 0
@@ -1515,7 +1522,11 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
             continue
         seen.add(aid)
         # ページを組むときだけ使う印。data.json（data の dict）には入れない
-        animals.append({**a, "_photo_withheld": True} if aid in withheld else a)
+        # リンクの文の「自治体のページ」を、台帳の link_site（その県のホームページ等）にする印も同じ
+        mark = {"_photo_withheld": True} if aid in withheld else {}
+        if a.get("source") in link_sites:
+            mark["_link_site"] = link_sites[a["source"]]
+        animals.append({**a, **mark} if mark else a)
     d0 = parse_date(str(data.get("date") or "")[:10])
     _REF_DATE[:] = [d0] if d0 else []
     # stable: 里親募集→保護中→迷子→探してます。同じ区分の中は、日付のある子を新しい順 → 日付の無い子（POLICY.md 方針 40。2026-11-24）。
@@ -1567,6 +1578,7 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
     lic = {str(s.get("slug")): {"license": s["license"], "attribution": s.get("attribution")}
            for s in reg.get("sources", []) if isinstance(s, dict) and s.get("license")}
     label = {str(s.get("slug")): str(s["link_label"]) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("link_label")}
+    site = {str(s.get("slug")): str(s["link_site"]) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("link_site")}
     sources = []
     for row in data.get("sources", []):
         s = row
@@ -1579,6 +1591,11 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
                 s["link_label"] = label[slug]
             elif "link_label" in row:
                 s["link_label"] = None
+            # 動物のページのリンクの文に入れるサイトの名前（link_site）も同じ。台帳に無ければ収集データに残っていた値も外す
+            if slug in site:
+                s["link_site"] = site[slug]
+            elif "link_site" in row:
+                s["link_site"] = None
         sources.append(s)
     return {**data, "sources": sources}
 

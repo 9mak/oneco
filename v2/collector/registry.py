@@ -39,6 +39,9 @@ class Source:
     attribution: str | None = None
     # 情報源の一覧のリンクの語。書いていない掲載元は「自治体のページ」（例: 宮城県の 9 ページは「宮城県公式ホームページへ」）
     link_label: str | None = None
+    # 動物のページのリンクの文（写真の枠のボタン・里親募集の一文・迷子情報のボタン）の「自治体のページ」に入れる、リンク先のサイトの名前
+    # （例: 島根県公式ホームページ。県が「リンク先は県のホームページと明記」を求めたとき）。link_label を持つ掲載元は、リンクのみ以外は link_site も持つ
+    link_site: str | None = None
     legacy: dict[str, Any] = field(default_factory=dict)
 
     @property
