@@ -33,7 +33,7 @@ ZERO = "<p><span class=\"txt_big\"><strong><span class=\"txt_red\">【現在、�
 
 def test_registry_entry():
     src = next(s for s in load_sources(ROOT / "registry" / "sources.yaml") if s.slug == SLUG)
-    assert (src.kind, src.species, src.mode, src.prefecture, src.phone) == ("sheltered", "dog", "recipe", "神奈川県", "0466-50-3594")
+    assert (src.kind, src.species, src.mode, src.prefecture, src.phone) == ("sheltered", "dog", "link_only", "神奈川県", "0466-50-3594")
 
 
 def test_zero_day_is_zero_not_failed():
