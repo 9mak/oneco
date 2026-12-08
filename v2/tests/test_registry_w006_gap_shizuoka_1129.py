@@ -25,14 +25,14 @@ def _collect(html: str) -> Collected:
     return collect_one(SOURCES["pref_shizuoka-2"], FakeFetcher({URL: html}))
 
 
-def test_new_source_is_an_adoption_recipe_with_photos_held() -> None:
+def test_new_source_is_an_adoption_recipe_with_photos_off() -> None:
     s = SOURCES["pref_shizuoka-2"]
     assert (s.mode, s.enabled, s.kind, s.species, s.photo, s.prefecture) == (
         "recipe",
         True,
         "adoption",
         "mixed",
-        "pending",
+        "no",
         "静岡県",
     )
     assert s.url == URL
