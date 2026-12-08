@@ -666,6 +666,13 @@ def link_site(a: dict[str, Any] | None) -> str:
     return str((a or {}).get("_link_site") or "自治体のページ")
 
 
+def source_link_word(s: dict[str, Any]) -> str:
+    """情報源の一覧のリンクの語。台帳の link_label があればそれ、無ければ「（link_site）へ」、link_site も無ければ「自治体のページ」。"""
+    if s.get("link_label"):
+        return str(s["link_label"])
+    return f'{s["link_site"]}へ' if s.get("link_site") else "自治体のページ"
+
+
 def placeholder(a: dict[str, Any] | None = None, *, small: bool = False, button_url: str = "") -> str:
     """写真が無い子の枠。丸 2 つ（PH_DOTS）の下に文を置く。写真を止めている掲載元（T630: 確認が取れるまで出さない・不可）の子は
     掲載元には写真があるので「写真はありません」とは書かない。それ以外も、取れなかっただけかもしれないので「無い」とは言い切らない（Codex #22）。
@@ -1049,7 +1056,7 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
         for s in by_pref[p]:
             status = str(s.get("status") or "")
             url = safe_url(s.get("url"))
-            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(str(s.get("link_label") or "自治体のページ"))}</a>' if url else ""
+            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(source_link_word(s))}</a>' if url else ""
             kind = KINDS.get(str(s.get("kind")), "")
             sp = source_species(s)
             if status == "ok":
@@ -1617,8 +1624,9 @@ def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
     if not isinstance(data, dict) or not isinstance(data.get("animals"), list):
         sys.exit(f"データ形式が違う（animals 配列が無い）: {data_path}")
     if registry is not None:
+        # 台帳を渡したときは常に合流後のデータで組む（link_site と link_label も台帳から入るため）。data.json は合流後の形で書き直す
         merged = merge_registry_photo(data, registry)
-        if merged is not data and (no_photo_sources(merged) or has_license(merged)):
+        if merged is not data:
             return build_site(merged, cfg, out, data_path=None)
     return build_site(data, cfg, out, data_path=data_path)
 

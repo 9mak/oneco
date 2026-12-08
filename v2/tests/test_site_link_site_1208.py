@@ -131,7 +131,7 @@ def test_rows_with_link_label_and_not_link_only_also_have_link_site() -> None:
     assert missing == []
 
 
-def test_miyagi_rows_stay_without_link_site() -> None:
-    # 宮城県の行は全部リンクのみで動物のページが無い
+def test_miyagi_link_only_rows_have_link_site_too() -> None:
+    # 全部の掲載元が名前を持つ（2026-12-08）。宮城県の行は全部リンクのみだが、link_site も持つ
     miyagi = [s for s in load_sources(REGISTRY) if s.slug.startswith("pref_miyagi")]
-    assert miyagi and all(s.mode == "link_only" and s.link_site is None for s in miyagi)
+    assert miyagi and all(s.mode == "link_only" and s.link_site for s in miyagi)
