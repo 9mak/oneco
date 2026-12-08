@@ -37,6 +37,8 @@ OPERATOR_SLUGS = sorted([
     "pref_gifu_jouto-1",
     # 長崎犬猫ネットの募集中一覧（保健所収容）の公示中の子（2026-12-06 POLICY.md 方針 57 で -1 から分けた）。電話・所在地は -1 と同じ県の窓口
     "animal_net_nagasaki-5",
+    # 高知県アニマルステーションの「譲りたい人」（手放しの掲示板。link_only。2026-12-08 方針 41）。迷子の 4 区分と同じ県の窓口
+    "kochi_apc-7", "kochi_apc-8",
 ])
 
 
