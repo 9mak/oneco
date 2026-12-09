@@ -20,6 +20,7 @@ from typing import Any
 
 from . import repair_agent as ra
 from . import repair_check as rcheck
+from . import repair_sandbox as sandbox
 from .propose import StepError, _git, _notify, _run, clone_dir
 from .registry import ROOT, load_sources
 from .repair_attempts import rotate_attempts
@@ -176,8 +177,7 @@ def ai_review(pr_url: str, wt: Path, writer: str) -> str | None:
         )
         key = ra.read_api_key() if runner == "claude" else None
         env = ra.agent_env(runner, os.environ, key, python_dir=str(Path(sys.executable).parent))
-        p = subprocess.run(ra.review_command(runner, prompt), cwd=wt, env=env, capture_output=True, text=True, check=False,
-                           timeout=REVIEW_TIMEOUT_S)
+        p = sandbox.run_group(ra.review_command(runner, prompt), cwd=wt, env=env, timeout=REVIEW_TIMEOUT_S)   # 時間切れは子孫も止める
         text = ra.extract_summary(p.stdout or "").strip()
         if p.returncode != 0 or not text:
             return None

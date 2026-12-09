@@ -488,6 +488,22 @@ def test_publish_pr_skips_when_open_pr_exists(monkeypatch, tmp_path):
                         summary="s", fallback_from=None)
 
 
+def test_ai_review_runs_in_its_own_process_group(monkeypatch, tmp_path):
+    from collector import repair_sandbox as sb
+
+    seen: list = []
+
+    def fake_group(cmd, **kw):
+        seen.append((list(cmd), kw))
+        return subprocess.CompletedProcess(cmd, 0, '{"result": "問題なし"}', "")
+
+    monkeypatch.setattr(sb, "run_group", fake_group)
+    monkeypatch.setattr(flow, "_run", lambda cmd, cwd=None: "diff --git a/x b/x\n")
+    assert flow.ai_review("https://github.test/pull/9", tmp_path, "claude") == "問題なし"
+    cmd, kw = seen[0]
+    assert cmd[0] == "agy" and "--sandbox" in cmd and kw["timeout"] == flow.REVIEW_TIMEOUT_S
+
+
 def test_review_commands_are_read_only():
     a = ra.review_command("agy", "P")
     assert a[a.index("--mode") + 1] == "plan" and "auto" not in a

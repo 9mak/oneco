@@ -311,3 +311,30 @@ def test_worktree_whose_commondir_was_changed_is_refused(work_clone, tmp_path):
     (clone / ".git" / "worktrees" / "a" / "commondir").write_text(str(tmp_path / "evil-common") + "\n", encoding="utf-8")
     with pytest.raises(ra.StepError, match="worktree"):
         ra.verify_worktree_link(clone, wt)
+
+
+# --- minor: 時間切れで子孫のプロセスも止める。AI レビューの agy も --sandbox で動かす ----------------------------------------
+def test_run_agent_timeout_kills_grandchildren(tmp_path, monkeypatch):
+    import os
+    import time
+
+    pidfile = tmp_path / "pid"
+    monkeypatch.setattr(ra, "agent_command", lambda runner, prompt, t: ["/bin/sh", "-c", f"sleep 60 & echo $! > {pidfile}; wait"])
+    monkeypatch.setattr(ra, "KILL_GRACE_S", 1)
+    rec = ra.run_agent("agy", "P", tmp_path, {"PATH": "/usr/bin:/bin"}, remaining_s=2)
+    assert rec["timed_out"] is True
+    pid = int(pidfile.read_text(encoding="utf-8").strip())
+    for _ in range(50):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        pytest.fail(f"エージェントの子のプロセス {pid} が残っている")
+
+
+def test_review_command_for_agy_runs_in_the_sandbox():
+    cmd = ra.review_command("agy", "P")
+    assert cmd[cmd.index("--mode") + 1] == "plan" and "--sandbox" in cmd
+    assert json.loads(cmd[cmd.index("--settings") + 1])["allowNonWorkspaceAccess"] is False

@@ -24,6 +24,7 @@ from typing import Any
 
 from .propose import StepError, _ensure_clone, _git, _run
 from .registry import ROOT, Source
+from .repair_sandbox import run_group
 
 AGENT_TIMEOUT_S = 900          # 1 件
 NIGHT_BUDGET_S = 3600          # 1 晩の合計
@@ -75,7 +76,8 @@ def agent_command(runner: str, prompt: str, timeout_s: int) -> list[str]:
 def review_command(runner: str, prompt: str) -> list[str]:
     """AI レビュー用（読むだけ）。書いたのと別の runner が PR の差分を読んでコメントを返す。"""
     if runner == "agy":
-        return ["agy", "-p", prompt, "--mode", "plan", "--model", AGY_MODEL, "--print-timeout", "300s", "--output-format", "json"]
+        return ["agy", "-p", prompt, "--mode", "plan", "--sandbox", "--settings", json.dumps(AGY_SETTINGS), "--model", AGY_MODEL,
+                "--print-timeout", "300s", "--output-format", "json"]
     if runner == "claude":
         return ["claude", "-p", prompt, "--permission-mode", "plan", "--allowedTools", "Read,Grep,Glob", "--max-turns", "10",
                 "--output-format", "json"]
@@ -246,8 +248,9 @@ def _text(v: Any) -> str:
 
 
 def run_agent(runner: str, prompt: str, wt: Path, env: dict[str, str], remaining_s: int,
-              run: Callable[..., Any] = subprocess.run) -> dict[str, Any]:
-    """1 件分のエージェントを動かして記録（dict）を返す。時間は AGENT_TIMEOUT_S と 1 晩の残りの小さい方。"""
+              run: Callable[..., Any] = run_group) -> dict[str, Any]:
+    """1 件分のエージェントを動かして記録（dict）を返す。時間は AGENT_TIMEOUT_S と 1 晩の残りの小さい方。
+    時間切れのときは、エージェントが起こした子孫のプロセスもまとめて止める（run_group）。"""
     limit = max(min(AGENT_TIMEOUT_S, remaining_s - KILL_GRACE_S), 1)   # 強制終了までの猶予も 1 晩の予算に収める
     cmd = agent_command(runner, prompt, limit)
     rec: dict[str, Any] = {"runner": runner, "cmd": [c if c != prompt else "<prompt>" for c in cmd],
