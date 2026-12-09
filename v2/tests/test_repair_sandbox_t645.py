@@ -377,3 +377,24 @@ print(json.dumps(out))
     assert code == 0, out
     got = json.loads(out.strip().splitlines()[-1])
     assert got == {"read_wt": "ok", "read_decoy": "PermissionError", "list_home": "PermissionError"}
+
+
+# --- 3 回目のレビュー: sandbox の中から open・osascript でほかのアプリ（ログイン済みのブラウザなど）を動かさせない ---------------
+def test_both_profiles_deny_open_osascript_and_apple_events(tmp_path):
+    for prof in (sb.profile(tmp_path / "wt", tmp_path / "t"), sb.agent_profile(tmp_path / "wt", tmp_path / "h", agy_bin=tmp_path / "a")):
+        assert '(deny process-exec (literal "/usr/bin/open") (literal "/usr/bin/osascript"))' in prof
+        for service in ("com.apple.coreservices.appleevents", "com.apple.coreservices.launchservicesd"):
+            assert f'(global-name "{service}")' in prof
+
+
+@needs_sandbox
+@pytest.mark.parametrize("which", ["test", "agent"])
+def test_open_and_osascript_cannot_run_inside_the_real_sandbox(tmp_path, which):
+    wt, other = tmp_path / "wt", tmp_path / "other"
+    wt.mkdir()
+    other.mkdir()
+    prof = sb.profile(wt, other) if which == "test" else sb.agent_profile(wt, other, agy_bin=Path(os.path.realpath(sys.executable)))
+    for cmd in (["/usr/bin/osascript", "-e", "return 1"], ["/usr/bin/open", "-h"]):
+        p = sb.run_group(["/usr/bin/sandbox-exec", "-p", prof, *cmd], cwd=wt, env={"PATH": "/usr/bin:/bin"}, timeout=30)
+        out = p.stdout + p.stderr
+        assert p.returncode != 0 and "Operation not permitted" in out, (cmd, p.returncode, out[-200:])

@@ -31,6 +31,11 @@ SYSTEM_READ = ("/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "
                "/opt/homebrew", "/dev")
 # Keychain はファイルを読まなくても securityd に頼めば引けるので、その窓口も塞ぐ
 KEYCHAIN_SERVICES = ("com.apple.SecurityServer", "com.apple.securityd.xpc")
+# ほかのアプリ（ログイン済みのブラウザなど）を動かす入口。open と osascript は起動させず、写した実行ファイルからでも
+# Apple Events と LaunchServices に届かないように窓口も塞ぐ
+APP_CONTROL_EXEC = ("/usr/bin/open", "/usr/bin/osascript")
+APP_CONTROL_SERVICES = ("com.apple.coreservices.appleevents", "com.apple.coreservices.launchservicesd", "com.apple.lsd.mapdb",
+                        "com.apple.lsd.modifydb")
 # sandbox の中へ持ち込む環境変数（それ以外は捨てる）
 ENV_KEEP = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "USER", "LOGNAME", "TERM", "PYTHONPATH")
 
@@ -133,6 +138,8 @@ def _rules(*, read: list[Path], write: list[Path], network: bool, read_literals:
         # / そのもの（一番上の一覧）は、プロセスの起動で読まれる
         '(allow file-read* (literal "/")' + literals + " " + " ".join(f"(subpath {_q(p)})" for p in read) + ")",
         "(deny mach-lookup " + " ".join(f'(global-name "{s}")' for s in KEYCHAIN_SERVICES) + ")",
+        "(deny process-exec " + " ".join(f'(literal "{p}")' for p in APP_CONTROL_EXEC) + ")",
+        "(deny mach-lookup " + " ".join(f'(global-name "{s}")' for s in APP_CONTROL_SERVICES) + ")",
     ]
 
 
