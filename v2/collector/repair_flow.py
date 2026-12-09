@@ -283,8 +283,8 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
     finally:
         try:
             ra.reset_clone_git(clone)
-        except (StepError, OSError) as e:
-            print(f"  {slug}: 作業用クローンの設定を既定に戻せなかった: {e}")
+        except Exception as e:    # 片付けは続ける（worktree を残さない）
+            print(f"  {slug}: 作業用クローンの設定を既定に戻せなかった: {type(e).__name__}: {e}")
         ra.remove_worktree(slug, clone)
     rec = _masked(rec)       # エージェントの出力（stdout・stderr・要約）や指摘に個人の連絡先が入っていても、記録と通知には残さない
     if rec["outcome"] != "skipped":
@@ -317,7 +317,7 @@ def night(date: str, data_dir: Path | None = None, *, clock: Callable[[], float]
     report = json.loads(report_path.read_text(encoding="utf-8"))
     try:
         ra.reset_clone_git(clone_dir())    # 前の晩のエージェントが共有の .git を書き換えていても、fetch の前に既定に戻す
-    except (StepError, OSError) as e:
+    except Exception as e:
         _notify(f"oneco 夜間修復 {date}: 作業用クローンの git の設定を既定に戻せないので、今夜は修復しない（{e}）")
         return 0
     unmerged, err = unmerged_repair_branches()

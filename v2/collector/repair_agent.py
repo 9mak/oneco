@@ -203,18 +203,24 @@ def reset_clone_git(clone: Path, origin_url: str | None = None) -> None:
 
 
 def verify_worktree_link(clone: Path, wt: Path) -> None:
-    """worktree の .git が作業用クローンの worktrees/<名前> を指し、その commondir が作業用クローンの .git のままか。
-    書き換えられていたら、固定のスクリプトの git がエージェントの用意した設定で動くので、止める。"""
-    admin = (clone / ".git" / "worktrees" / wt.name).resolve()
+    """worktree の .git が作業用クローンの .git/worktrees/<名前>（git が番号を付けた名前もある）を指し、その commondir が
+    作業用クローンの .git のままか。書き換えられていたら、固定のスクリプトの git がエージェントの用意した設定で動くので、止める。"""
     try:
         link = (wt / ".git").read_text(encoding="utf-8").strip()
-        common = (admin / "commondir").read_text(encoding="utf-8").strip()
-    except OSError as e:
+    except (OSError, ValueError) as e:
         raise StepError(f"worktree のつながりが読めない: {type(e).__name__}") from e
-    if (wt / ".git").is_symlink() or not link.startswith("gitdir: ") or Path(link[8:]).resolve() != admin:
+    admin = Path(link[8:]).resolve() if link.startswith("gitdir: ") else None
+    if (wt / ".git").is_symlink() or admin is None or admin.parent != (clone / ".git" / "worktrees").resolve():
         raise StepError(f"worktree の .git が作業用クローンを指していない: {link[:120]}")
+    try:
+        common = (admin / "commondir").read_text(encoding="utf-8").strip()
+        back = Path((admin / "gitdir").read_text(encoding="utf-8").strip()).resolve()
+    except (OSError, ValueError) as e:
+        raise StepError(f"worktree のつながりが読めない: {type(e).__name__}") from e
     if (admin / common).resolve() != (clone / ".git").resolve():
         raise StepError(f"worktree の commondir が作業用クローンの .git でない: {common[:120]}")
+    if back != (wt / ".git").resolve():
+        raise StepError("作業用クローンの worktree の記録が、この worktree を指していない")
     if (admin / "config.worktree").exists():
         raise StepError("worktree に config.worktree がある")
 

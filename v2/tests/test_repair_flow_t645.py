@@ -112,6 +112,19 @@ def test_clone_git_is_reset_and_origin_main_pinned_around_the_agent(env):
     assert ("pin", "base123") in env.calls
 
 
+def test_worktree_is_removed_even_if_the_last_reset_fails(env, monkeypatch):
+    n = {"resets": 0}
+
+    def flaky(clone, origin_url=None):
+        n["resets"] += 1
+        if n["resets"] >= 3:          # 片付けの前の 3 回目だけ、思わぬ例外
+            raise ValueError("config の文字が読めない")
+
+    monkeypatch.setattr(ra, "reset_clone_git", flaky)
+    r = env.process("a")
+    assert ("remove", "a") in env.calls and r["outcome"] == "pr_created"
+
+
 def test_night_resets_the_clone_before_reading_its_branches(env, monkeypatch, tmp_path):
     data = _night_env(env, monkeypatch, tmp_path, ["a"])
     monkeypatch.setattr(flow, "unmerged_repair_branches", lambda: env.calls.append(("unmerged",)) or (set(), None))

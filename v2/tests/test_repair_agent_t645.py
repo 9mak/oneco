@@ -305,6 +305,15 @@ def test_worktree_that_points_to_another_git_dir_is_refused(work_clone, tmp_path
         ra.verify_worktree_link(clone, wt)
 
 
+def test_worktree_link_check_accepts_a_numbered_admin_dir(work_clone, tmp_path):
+    # 同じ名前の worktree が別の場所にあると、git は管理用のディレクトリを a1 のように番号付きで作る
+    _, clone = work_clone
+    _g("-C", str(clone), "worktree", "add", "-q", "--detach", str(tmp_path / "other" / "a"), "origin/main")
+    wt = ra.prepare_worktree("a", clone)
+    assert (wt / ".git").read_text(encoding="utf-8").strip().endswith("worktrees/a1")
+    ra.verify_worktree_link(clone, wt)
+
+
 def test_worktree_whose_commondir_was_changed_is_refused(work_clone, tmp_path):
     _, clone = work_clone
     wt = ra.prepare_worktree("a", clone)
