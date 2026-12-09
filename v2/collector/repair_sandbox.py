@@ -120,11 +120,12 @@ def sandbox_env(base: Mapping[str, str], tmp: Path) -> dict[str, str]:
     return env
 
 
-def make_exec(wt: Path, tmp: Path, *, extra_deny: Iterable[Path] = ()) -> ExecFn:
-    """repair_check の ExecFn（cmd, cwd, env, timeout → (終了コード, 出力)）を sandbox-exec の中で動かすものを返す。"""
+def make_exec(wt: Path, tmp: Path, *, home: Path | None = None, extra_deny: Iterable[Path] = ()) -> ExecFn:
+    """repair_check の ExecFn（cmd, cwd, env, timeout → (終了コード, 出力)）を sandbox-exec の中で動かすものを返す。
+    home は読み取りを拒否する場所の基準（既定はホーム。試験で差し替える）。"""
     if not available():
         raise SandboxUnavailableError(f"{SANDBOX_EXEC} が無い")
-    prof = profile(wt, tmp, extra_deny=extra_deny)
+    prof = profile(wt, tmp, home=home, extra_deny=extra_deny)
 
     def run(cmd: list[str], cwd: Path, env: dict[str, str] | None, timeout: int) -> tuple[int, str]:
         try:

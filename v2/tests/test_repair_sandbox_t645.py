@@ -261,3 +261,38 @@ def test_run_group_kills_grandchildren_on_timeout(tmp_path):
 def test_run_group_returns_output_and_code():
     p = sb.run_group(["/bin/sh", "-c", "echo out; echo err >&2; exit 3"], timeout=10)
     assert p.returncode == 3 and p.stdout.strip() == "out" and p.stderr.strip() == "err"
+
+
+@needs_sandbox
+def test_worktree_inside_the_production_dir_stays_usable_but_its_neighbours_do_not(tmp_path):
+    # 本番の並び: 作業 worktree は ~/oneco-collect/.repair-wt/<slug>。~/oneco-collect は読めないが、worktree は読み書きできる
+    home = tmp_path / "home"
+    prod = home / "oneco-collect"
+    wt = prod / ".repair-wt" / "a"
+    (wt / "v2").mkdir(parents=True)
+    (wt / "v2" / "recipe.yaml").write_text("rows: li\n", encoding="utf-8")
+    (prod / "v2" / "state").mkdir(parents=True)
+    (prod / "v2" / "state" / "sources.json").write_text("{}", encoding="utf-8")
+    tmp = tmp_path / "sbtmp"
+    tmp.mkdir()
+    probe = r"""
+import json, sys
+wt, prod = sys.argv[1:3]
+out = {}
+def attempt(name, fn):
+    try:
+        fn()
+        out[name] = "ok"
+    except OSError as e:
+        out[name] = type(e).__name__
+attempt("read_wt", lambda: open(wt + "/v2/recipe.yaml", encoding="utf-8").read())
+attempt("write_wt", lambda: open(wt + "/v2/new.txt", "w", encoding="utf-8").write("x"))
+attempt("read_prod", lambda: open(prod + "/v2/state/sources.json", encoding="utf-8").read())
+attempt("write_prod", lambda: open(prod + "/v2/state/x.txt", "w", encoding="utf-8").write("x"))
+print(json.dumps(out))
+"""
+    ex = sb.make_exec(wt, tmp, home=home)
+    code, out = ex([sys.executable, "-I", "-c", probe, str(wt), str(prod)], wt, {"PATH": "/usr/bin:/bin"}, 60)
+    assert code == 0, out
+    got = json.loads(out.strip().splitlines()[-1])
+    assert got == {"read_wt": "ok", "write_wt": "ok", "read_prod": "PermissionError", "write_prod": "PermissionError"}
