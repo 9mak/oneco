@@ -1,7 +1,8 @@
 """夜間の修復の 1 晩の流れ（W006 T645。shadow 段階: PR は draft のまま、merge は人）。
 
-  repair-plan（固定の選別）→ slug ごとに: 作業 worktree → エージェント（agy、だめなら claude -p）→ repair-check（固定の検査）
+  repair-plan（固定の選別）→ slug ごとに: 作業 worktree → エージェント（agy）→ repair-check（固定の検査）
   → 通ったら push → draft PR → 別の runner の AI レビューをコメント → Discord に 1 晩 1 通。
+claude -p の予備（ONECO_REPAIR_CLAUDE）は、検査と同じ読み取りと通信の制限を掛けられるまで止めている（変数は無視し、claude は拒否する）。
 修復の失敗で収集・公開は止めない（night は常に 0 を返す）。
 """
 
@@ -36,6 +37,7 @@ MANUAL = ROOT / "docs" / "REPAIR_AGENT.md"
 MIN_AGENT_S = 120        # 1 晩の残りがこれより少なければ新しく始めない
 WALL_DEFAULT_MIN = 90    # 1 晩の全体（選別・エージェント・検査・PR）の壁時計の上限（ONECO_REPAIR_WALL_MIN で変える）
 CHECK_RESERVE_S = 900    # 検査（v2 全体の pytest で 13 分ほど）に残す時間。上限の残りがエージェントの最低時間とこれに足りなければ始めない
+CLAUDE_OFF = "claude -p の予備は止めている（検査と同じ読み取りと通信の制限を掛けられるまで使わない）"
 REVIEW_DIFF_CHARS = 40_000
 REVIEW_TIMEOUT_S = 420
 REVIEW_BODY_CHARS = 6000
@@ -74,12 +76,8 @@ def manual_text() -> str:
 
 
 def review_runner(writer: str) -> str | None:
-    """書いたのと別の runner。claude は ONECO_REPAIR_CLAUDE=1 で Keychain に key があるときだけ（API の費用がかかる）。"""
-    if writer == "claude":
-        return "agy"
-    if os.environ.get("ONECO_REPAIR_CLAUDE") == "1" and ra.read_api_key():
-        return "claude"
-    return None
+    """書いたのと別の runner。claude -p は止めている（CLAUDE_OFF）ので、agy が書いた PR のレビュー役はいない（None）。"""
+    return "agy" if writer == "claude" else None
 
 
 def zero_warning(sel: dict[str, Any], details: dict[str, Any]) -> str | None:
@@ -201,10 +199,13 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
     slug = sel["slug"]
     ymd = date.replace("-", "")
     clone = clone_dir()
-    if runners is None:
-        runners = ["agy"] + (["claude"] if os.environ.get("ONECO_REPAIR_CLAUDE") == "1" else [])
     rec: dict[str, Any] = {"slug": slug, "date": date, "dry_run": dry_run, "plan": sel, "attempts": [], "outcome": "failed", "reason": None}
     failures: list[str] = []
+    runners = list(runners or ["agy"])      # ONECO_REPAIR_CLAUDE は見ない
+    if "claude" in runners:
+        failures.append(f"claude: {CLAUDE_OFF}")
+        runners = [r for r in runners if r != "claude"]
+    refused = not runners
     winner: tuple[str, dict[str, Any], rcheck.CheckResult, Path] | None = None
     started = False
     try:
@@ -222,17 +223,11 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
                 failures.append(f"1 晩の時間の上限（{(budget.wall_s or 0) // 60} 分）に近く、検査の時間が残らない") if not started \
                     else failures.append(f"{runner}: 1 晩の時間の上限で試さなかった")
                 break
-            api_key = None
-            if runner == "claude":
-                api_key = ra.read_api_key()
-                if not api_key:
-                    failures.append("claude: Keychain に oneco-anthropic-api-key が無い")
-                    continue
             started = True
             ra.reset_clone_git(clone)      # 前の slug のエージェントが共有の .git を書き換えていても、既定に戻してから git を使う
             wt = ra.prepare_worktree(slug, clone)
             base = ra.base_commit(clone)
-            env = ra.agent_env(runner, os.environ, api_key, python_dir=str(Path(sys.executable).parent))
+            env = ra.agent_env(runner, os.environ, python_dir=str(Path(sys.executable).parent))
             limit = min(budget.remaining(), budget.wall_remaining() - CHECK_RESERVE_S)   # 検査の時間を残す
             a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, limit)
             budget.spend(float(a.get("seconds") or 0))
@@ -258,7 +253,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
                 break
             failures.append(f"{runner}: " + " / ".join(attempt["problems"])[:300])
         if winner is None:
-            rec["outcome"] = "failed" if started else "skipped"
+            rec["outcome"] = "failed" if started or refused else "skipped"
             rec["reason"] = " | ".join(failures) or "理由不明"
         else:
             runner, a, chk, wt = winner
@@ -300,6 +295,8 @@ def night(date: str, data_dir: Path | None = None, *, clock: Callable[[], float]
     全体に壁時計の上限（night_wall_s。検査の時間も入る）があり、上限に近づいたら残りの slug は始めない（skipped）。"""
     budget = Budget(ra.NIGHT_BUDGET_S, wall_s=night_wall_s(), clock=clock)
     data_dir = data_dir or DATA_DIR
+    if os.environ.get("ONECO_REPAIR_CLAUDE") == "1":
+        print(f"repair-night: ONECO_REPAIR_CLAUDE=1 は無視する（{CLAUDE_OFF}）")
     report_path = data_dir / f"report-{date}.json"
     if not report_path.exists():
         print(f"repair-night: {report_path.name} が無い（収集が動かなかった日）。何もしない")

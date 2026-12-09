@@ -234,20 +234,17 @@ def test_agy_fails_check_and_claude_is_not_used_without_opt_in(env):
     assert env.published == []
 
 
-def test_claude_fallback_passes_and_is_named_in_pr(env, monkeypatch):
+def test_claude_fallback_is_off_even_with_the_opt_in(env, monkeypatch):
+    # reviewer M5: claude -p の予備は、検査（B1）と同じ読み取りと通信の制限を掛けられるまで使わない。ONECO_REPAIR_CLAUDE=1 でも無視する
     monkeypatch.setenv("ONECO_REPAIR_CLAUDE", "1")
+    asked: list[int] = []
+    monkeypatch.setattr(ra, "read_api_key", lambda *a, **k: asked.append(1) or "sk-key")
     env.agent_ok = {"a:agy": False, "a:claude": True}
     r = env.process("a")
-    assert r["outcome"] == "pr_created" and r["runner"] == "claude"
-    assert [c[1] for c in env.calls if c[0] == "agent"] == ["agy", "claude"]
-    pub = env.published[0]
-    assert pub["runner"] == "claude" and "退行" in pub["fallback_from"]
-    assert env.reviews == [("https://github.test/pr/a", "claude")]
-    # claude にだけ key が渡る
-    envs = {c[1]: c[4] for c in env.calls if c[0] == "agent"}
-    assert envs["claude"].get("ANTHROPIC_API_KEY") == "sk-key" and "ANTHROPIC_API_KEY" not in envs["agy"]
-    # 2 回目の worktree は切り直す
-    assert [c for c in env.calls if c[0] == "prepare"] == [("prepare", "a"), ("prepare", "a")]
+    assert r["outcome"] == "failed" and r.get("runner") is None
+    assert [c[1] for c in env.calls if c[0] == "agent"] == ["agy"]
+    assert env.published == [] and asked == []          # Keychain の API キーも読まない
+    assert all("ANTHROPIC_API_KEY" not in c[4] for c in env.calls if c[0] == "agent")
 
 
 def test_claude_not_used_without_keychain_key(monkeypatch, tmp_path):
@@ -258,9 +255,24 @@ def test_claude_not_used_without_keychain_key(monkeypatch, tmp_path):
     assert r["outcome"] == "failed" and [c[1] for c in e.calls if c[0] == "agent"] == ["agy"]
 
 
+def test_claude_runner_is_refused(env):
+    r = env.process("a", runners=["claude"])
+    assert r["outcome"] == "failed" and "claude" in r["reason"] and "止めている" in r["reason"]
+    assert not any(c[0] == "agent" for c in env.calls)
+
+
 def test_runner_option_runs_only_that_runner(env):
-    env.process("a", runners=["claude"])
-    assert [c[1] for c in env.calls if c[0] == "agent"] == ["claude"]
+    env.process("a", runners=["agy"])
+    assert [c[1] for c in env.calls if c[0] == "agent"] == ["agy"]
+
+
+def test_repair_agent_command_refuses_the_claude_runner(monkeypatch, capsys):
+    from collector import __main__ as cli
+
+    called: list[int] = []
+    monkeypatch.setattr(flow, "process_slug", lambda *a, **k: called.append(1) or {})
+    assert cli.main(["repair-agent", "a", "--runner", "claude", "--dry-run"]) == 2
+    assert called == [] and "claude" in capsys.readouterr().out
 
 
 def test_dry_run_does_not_publish_and_writes_separate_record(env):
@@ -343,10 +355,9 @@ def test_night_message_flags_a_pr_that_goes_to_zero():
 def test_review_runner_is_the_other_one(monkeypatch):
     monkeypatch.setattr(ra, "read_api_key", lambda *a, **k: "k")
     monkeypatch.delenv("ONECO_REPAIR_CLAUDE", raising=False)
-    assert flow.review_runner("agy") is None            # claude は ONECO_REPAIR_CLAUDE=1 のときだけ（API の費用）
+    assert flow.review_runner("agy") is None and flow.review_runner("claude") == "agy"
+    # reviewer M5: claude -p は止めているので、ONECO_REPAIR_CLAUDE=1 でも claude にレビューさせない
     monkeypatch.setenv("ONECO_REPAIR_CLAUDE", "1")
-    assert flow.review_runner("agy") == "claude" and flow.review_runner("claude") == "agy"
-    monkeypatch.setattr(ra, "read_api_key", lambda *a, **k: None)
     assert flow.review_runner("agy") is None and flow.review_runner("claude") == "agy"
 
 

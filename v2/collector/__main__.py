@@ -242,8 +242,12 @@ def cmd_repair_plan(args: argparse.Namespace) -> int:
 def cmd_repair_agent(args: argparse.Namespace) -> int:
     """1 slug を、作業 worktree でエージェントに直させ → 検査 → 通れば push・draft PR（--dry-run なら push しない）。0=通った 1=通らなかった"""
     from .repair_agent import NIGHT_BUDGET_S
-    from .repair_flow import Budget, process_slug
+    from .repair_flow import CLAUDE_OFF, Budget, process_slug
     from .run import DATA_DIR
+
+    if args.runner == "claude":
+        print(f"{CLAUDE_OFF}。--runner agy を使う")
+        return 2
 
     date = args.date or _today()
     from .state import load_state
@@ -339,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
     a.set_defaults(fn=cmd_repair_plan)
     a = sub.add_parser("repair-agent", help="1 slug をエージェントに直させ、検査して、通れば draft PR（作業用 clone の worktree）")
     a.add_argument("slug")
-    a.add_argument("--runner", choices=("agy", "claude"), help="この runner だけを使う（既定は agy、ONECO_REPAIR_CLAUDE=1 なら失敗時に claude）")
+    a.add_argument("--runner", choices=("agy", "claude"), help="この runner だけを使う（既定は agy。claude -p は読み取りと通信の制限を掛けられるまで拒否する）")
     a.add_argument("--dry-run", action="store_true", help="エージェントと検査までやり、push・PR はしない")
     a.add_argument("--date", help="YYYY-MM-DD（既定は JST の今日。失敗理由を読む report の日付）")
     a.set_defaults(fn=cmd_repair_agent)
