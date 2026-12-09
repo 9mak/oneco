@@ -1,5 +1,9 @@
 """夜間の修復エージェントの起動（W006 T645）。
 
+agy は実の HOME でなく、slug ごとの一時ディレクトリの中の専用 HOME（agyhome）で動かす。実の ~/.gemini にある MCP（ブラウザ操作・
+個人の記録など）・プラグイン・フック・資格情報を読ませないため。認証に要るファイルは、ONECO_REPAIR_AGY_HOME_FILES に並べたもの
+だけを専用 HOME に写す（既定は何も写さない。何を写すかは試運転のときに人が決める）。
+
 作業用クローン（ONECO_REPAIR_CLONE。本番クローンとは別）の中に repair/<slug> の worktree を切り、その中だけで agy（主）か
 claude -p（予備）を動かす。子プロセスの環境変数は許可リスト方式で、Cloudflare・Discord・GitHub のトークンなどの秘密は渡さない。
 エージェントは push しない・PR を作らない（それは固定のスクリプト側）。指示文は docs/REPAIR_AGENT.md。
@@ -15,7 +19,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
+import stat
 import subprocess
 import time
 from collections.abc import Callable, Mapping
@@ -41,19 +47,64 @@ AGY_SETTINGS = {"allowNonWorkspaceAccess": False, "enableTerminalSandbox": True}
 # 作業用クローンの設定のうち、既定に戻すときに残すもの（commit の名前と、ファイルシステムに合わせた値）
 _KEEP_BOOL = ("core.filemode", "core.ignorecase", "core.precomposeunicode")
 _KEEP_TEXT = ("user.name", "user.email")
-# 子プロセスに渡す環境変数。これ以外（ONECO_GITHUB_TOKEN・CLOUDFLARE_*・DISCORD_*・HEALTHCHECK_*・AWS_*・GH_TOKEN など）は渡さない
-ENV_ALLOW = ("PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "USER", "LOGNAME", "TERM", "ANTHROPIC_API_KEY")
+# 子プロセスに渡す環境変数。これ以外（ONECO_GITHUB_TOKEN・CLOUDFLARE_*・DISCORD_*・HEALTHCHECK_*・AWS_*・GH_TOKEN など）は渡さない。
+# HOME と TMPDIR も実のものは渡さない（agent_env の home で専用の場所を指す）
+ENV_ALLOW = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "USER", "LOGNAME", "TERM", "ANTHROPIC_API_KEY")
+HOME_FILES_ENV = "ONECO_REPAIR_AGY_HOME_FILES"
+# 専用 HOME に写してよいのは ~/.gemini の下の認証のファイルだけ。MCP・プラグイン・フックの設定は写さない（写すと MCP が戻る）
+_HOME_FILES_ROOT = ".gemini/"
+_HOME_FILES_DENY = re.compile(r"(?:^|/)(?:config/|mcp_config\.json$|hooks\.json$|plugins\.json$)")
 
 
-def agent_env(runner: str, base: Mapping[str, str], api_key: str | None = None, python_dir: str | None = None) -> dict[str, str]:
+def agent_env(runner: str, base: Mapping[str, str], api_key: str | None = None, python_dir: str | None = None,
+              home: Path | None = None) -> dict[str, str]:
     """許可リストだけを base から写す。ANTHROPIC_API_KEY は claude で api_key が渡されたときだけ（base の値は使わない）。
-    python_dir があれば PATH の先頭に足す（エージェントが venv の python で pytest を動かせるように）。"""
+    python_dir があれば PATH の先頭に足す（エージェントが venv の python で pytest を動かせるように）。
+    home があれば HOME・TMPDIR・XDG の置き場をその中にする（無ければ HOME は渡さない）。"""
     env = {k: base[k] for k in ENV_ALLOW if k in base and k != "ANTHROPIC_API_KEY"}
     if python_dir:
         env["PATH"] = f"{python_dir}:{env['PATH']}" if env.get("PATH") else python_dir
     if runner == "claude" and api_key:
         env["ANTHROPIC_API_KEY"] = api_key
+    if home is not None:
+        h = str(home)
+        env.update(HOME=h, TMPDIR=f"{h}/tmp", XDG_CONFIG_HOME=f"{h}/.config", XDG_CACHE_HOME=f"{h}/.cache",
+                   XDG_DATA_HOME=f"{h}/.local/share")
     return env
+
+
+def agy_home_files() -> list[str]:
+    """ONECO_REPAIR_AGY_HOME_FILES（: で区切った、ホームからの相対パス）。~/.gemini の下の認証のファイルだけを受け付ける。"""
+    raw = os.environ.get(HOME_FILES_ENV, "")
+    entries = [e.strip() for e in raw.split(":") if e.strip()]
+    for e in entries:
+        parts = Path(e).parts
+        if e.startswith("/") or ".." in parts or not e.startswith(_HOME_FILES_ROOT) or _HOME_FILES_DENY.search(e):
+            raise StepError(f"{HOME_FILES_ENV} に写せないファイルがある（~/.gemini の下の認証のファイルだけ）: {e!r}")
+    return entries
+
+
+def prepare_agy_home(base: Path, real_home: Path | None = None) -> Path:
+    """base の中に専用 HOME（agyhome、0700）と tmp を作り、agy_home_files() のファイルだけを実の HOME から写す（0600）。
+    symlink は辿らない（写すのは通常のファイルだけ）。"""
+    real = real_home or Path.home()
+    files = agy_home_files()
+    home = base / "agyhome"
+    (home / "tmp").mkdir(parents=True, exist_ok=True)
+    home.chmod(0o700)
+    for rel in files:
+        src = real / rel
+        try:
+            st = src.lstat()
+        except OSError as e:
+            raise StepError(f"{HOME_FILES_ENV} のファイルが無い: {rel}") from e
+        if not stat.S_ISREG(st.st_mode) or any(p.is_symlink() for p in [src, *src.parents] if real in p.parents or p == src):
+            raise StepError(f"{HOME_FILES_ENV} のファイルが通常のファイルでない（symlink など）: {rel}")
+        dst = home / rel
+        dst.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        dst.write_bytes(src.read_bytes())
+        dst.chmod(0o600)
+    return home
 
 
 def git_cmd(*args: str) -> list[str]:

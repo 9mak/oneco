@@ -238,9 +238,12 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
             ra.reset_clone_git(clone)      # 前の slug のエージェントが共有の .git を書き換えていても、既定に戻してから git を使う
             wt = ra.prepare_worktree(slug, clone)
             base = ra.base_commit(clone)
-            env = ra.agent_env(runner, os.environ, python_dir=str(Path(sys.executable).parent))
             limit = min(budget.remaining(), budget.wall_remaining() - CHECK_RESERVE_S)   # 検査の時間を残す
-            a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, limit)
+            # agy は専用 HOME（認証の写しだけ。MCP・プラグイン無し）で動かす。使い終わったら一時ディレクトリごと消す
+            with tempfile.TemporaryDirectory(prefix="oneco-repair-agent-") as tmpd:
+                home = ra.prepare_agy_home(Path(tmpd))
+                env = ra.agent_env(runner, os.environ, python_dir=str(Path(sys.executable).parent), home=home)
+                a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, limit)
             budget.spend(float(a.get("seconds") or 0))
             attempt = {k: a.get(k) for k in ("runner", "seconds", "returncode", "timed_out", "error", "summary", "env_keys", "cmd", "stdout", "stderr")}
             if a.get("error"):

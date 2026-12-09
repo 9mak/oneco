@@ -29,7 +29,61 @@ def test_agent_env_is_an_allowlist_and_has_no_secret():
     assert set(env) <= set(ra.ENV_ALLOW)
     for k in SECRETS:
         assert k not in env
-    assert env["HOME"] == "/Users/x" and env["LANG"] == "ja_JP.UTF-8"
+    assert env["LANG"] == "ja_JP.UTF-8"
+    # 2 回目のレビュー B-1: 実の HOME は渡さない（agy が ~/.gemini の MCP・プラグイン・資格情報を読む）
+    assert "HOME" not in env
+
+
+def test_agent_env_points_home_to_the_dedicated_one(tmp_path):
+    home = tmp_path / "agyhome"
+    env = ra.agent_env("agy", BASE, home=home)
+    assert env["HOME"] == str(home) and env["TMPDIR"].startswith(str(home))
+    assert all(env[k].startswith(str(home)) for k in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"))
+    for k in SECRETS:
+        assert k not in env
+
+
+def _real_home(tmp_path: Path) -> Path:
+    real = tmp_path / "realhome"
+    (real / ".gemini" / "config").mkdir(parents=True)
+    (real / ".gemini" / "oauth_creds.json").write_text('{"refresh_token": "x"}', encoding="utf-8")
+    (real / ".gemini" / "config" / "mcp_config.json").write_text('{"mcpServers": {"stock": {}}}', encoding="utf-8")
+    (real / ".ssh").mkdir()
+    (real / ".ssh" / "id_rsa").write_text("not a key", encoding="utf-8")
+    return real
+
+
+def test_dedicated_home_copies_nothing_by_default(tmp_path, monkeypatch):
+    monkeypatch.delenv("ONECO_REPAIR_AGY_HOME_FILES", raising=False)
+    home = ra.prepare_agy_home(tmp_path / "work", real_home=_real_home(tmp_path))
+    copied = [p for p in home.rglob("*") if p.is_file()]
+    assert copied == [] and (home / "tmp").is_dir()
+    assert oct(home.stat().st_mode & 0o777) == "0o700"
+
+
+def test_dedicated_home_copies_only_the_configured_auth_files(tmp_path, monkeypatch):
+    monkeypatch.setenv("ONECO_REPAIR_AGY_HOME_FILES", ".gemini/oauth_creds.json")
+    home = ra.prepare_agy_home(tmp_path / "work", real_home=_real_home(tmp_path))
+    got = sorted(p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file())
+    assert got == [".gemini/oauth_creds.json"]                 # MCP の設定は写さない
+    assert oct((home / ".gemini" / "oauth_creds.json").stat().st_mode & 0o777) == "0o600"
+
+
+@pytest.mark.parametrize("entry", [".ssh/id_rsa", "../x", "/etc/passwd", ".gemini/../.ssh/id_rsa", ".config/oneco/collect.env",
+                                   ".gemini/config/mcp_config.json:.ssh/id_rsa"])
+def test_dedicated_home_refuses_files_outside_the_agy_auth_area(tmp_path, monkeypatch, entry):
+    monkeypatch.setenv("ONECO_REPAIR_AGY_HOME_FILES", entry)
+    with pytest.raises(ra.StepError):
+        ra.prepare_agy_home(tmp_path / "work", real_home=_real_home(tmp_path))
+
+
+def test_dedicated_home_refuses_symlinked_auth_files(tmp_path, monkeypatch):
+    real = _real_home(tmp_path)
+    (real / ".gemini" / "oauth_creds.json").unlink()
+    (real / ".gemini" / "oauth_creds.json").symlink_to(real / ".ssh" / "id_rsa")
+    monkeypatch.setenv("ONECO_REPAIR_AGY_HOME_FILES", ".gemini/oauth_creds.json")
+    with pytest.raises(ra.StepError):
+        ra.prepare_agy_home(tmp_path / "work", real_home=real)
 
 
 def test_agent_env_prepends_python_dir_to_path():

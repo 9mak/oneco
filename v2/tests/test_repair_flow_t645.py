@@ -60,7 +60,8 @@ class Env:
         self.calls.append(("prepare", slug))
         return p
 
-    def _agent(self, runner, prompt, wt, env, remaining_s, run=None):
+    def _agent(self, runner, prompt, wt, env, remaining_s, run=None, **kw):
+        self.agent_kw = kw
         self.calls.append(("agent", runner, wt.name, remaining_s, dict(env)))
         return {"runner": runner, "cmd": [runner], "env_keys": sorted(env), "returncode": 0, "timed_out": False,
                 "stdout": "{}", "stderr": "", "error": None, "seconds": 100.0, "summary": f"{runner} が直した"}
@@ -174,7 +175,7 @@ def test_slugs_after_the_wall_clock_limit_are_skipped(env, monkeypatch, tmp_path
     clock = Clock()
     orig_agent, orig_check = env._agent, env._check
 
-    def slow_agent(runner, prompt, wt, e, remaining_s, run=None):
+    def slow_agent(runner, prompt, wt, e, remaining_s, run=None, **kw):
         clock.t += 25 * 60
         return orig_agent(runner, prompt, wt, e, remaining_s)
 
@@ -229,6 +230,16 @@ def test_night_sends_the_message_even_when_a_slug_crashes(env, monkeypatch, tmp_
 def test_check_is_limited_to_todays_files(env):
     env.process("a")
     assert env.check_kw.get("ymd") == "20261121"     # 前の日の修復の fixture は変えさせない（B2）
+
+
+def test_agent_runs_with_a_dedicated_home_that_is_removed_afterwards(env, monkeypatch):
+    # 2 回目のレビュー B-1: agy は実の HOME でなく、slug ごとの一時ディレクトリの中の専用 HOME で動かす（使い終わったら消す）
+    monkeypatch.setenv("HOME", "/Users/realhome")
+    env.process("a")
+    agent = next(c for c in env.calls if c[0] == "agent")
+    home = agent[4]["HOME"]
+    assert home != "/Users/realhome" and Path(home).name == "agyhome"
+    assert not Path(home).exists()
 
 
 def test_agent_env_given_to_agent_has_no_secret(env, monkeypatch):
@@ -322,7 +333,7 @@ def test_agent_crash_or_timeout_is_named_in_the_reason(env, monkeypatch):
     env.agent_ok = {"a": False}
     orig = env._agent
 
-    def crashed(runner, prompt, wt, e, remaining_s, run=None):
+    def crashed(runner, prompt, wt, e, remaining_s, run=None, **kw):
         return {**orig(runner, prompt, wt, e, remaining_s), "returncode": 1, "summary": "authentication failed or timed out"}
 
     monkeypatch.setattr(ra, "run_agent", crashed)
@@ -520,7 +531,7 @@ def test_ai_review_runs_in_its_own_process_group(monkeypatch, tmp_path):
 def test_agent_summary_and_output_are_masked_before_the_pr_and_the_record(env, monkeypatch):
     orig = env._agent
 
-    def chatty(runner, prompt, wt, e, remaining_s, run=None):
+    def chatty(runner, prompt, wt, e, remaining_s, run=None, **kw):
         return {**orig(runner, prompt, wt, e, remaining_s), "summary": "直した。連絡先 090-1234-5678・someone@gmail.com",
                 "stdout": '{"result": "保護主 080-1111-2222"}', "stderr": "contact other@yahoo.co.jp"}
 
