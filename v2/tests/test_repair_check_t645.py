@@ -303,7 +303,8 @@ def test_check_runs_pytest_and_ruff_inside_the_sandbox_by_default(wt, monkeypatc
     for cmd, kw in seen:
         assert cmd[:2] == ["/usr/bin/sandbox-exec", "-p"]
         prof = cmd[2]
-        assert "(deny network*)" in prof and "(deny file-write*)" in prof and "/.ssh" in prof
+        assert "(deny network*)" in prof and "(deny file-write*)" in prof and "(deny file-read*)" in prof
+        assert f'(subpath "{home}")' not in prof          # 読み取りは許可リスト。ホームは丸ごとは入らない
         assert kw["env"]["HOME"] != home and "ONECO_GITHUB_TOKEN" not in kw["env"]
         assert kw["env"]["PYTHONPATH"] == str(wt / "v2")
     assert any("ruff" in c for c, _ in seen)

@@ -5,7 +5,8 @@
   1 動かす前に、追加した試験ファイルを AST で読み、危ない import（os・subprocess・socket など）・動的な実行（eval・__import__ など）・
     worktree の外を指しうる open・Path を落とす（安い前ふるい。すり抜けたものは 2 が止める）
   2 macOS の sandbox-exec のプロファイルの中で動かす。通信は全部拒否、書き込みは worktree と専用の一時ディレクトリだけ、
-    読み取りは本番のディレクトリ（~/oneco-collect）・Keychain・~/.ssh・~/.config などを拒否する（worktree と python は許し直す）
+    読み取りは許可リスト方式（worktree・一時ディレクトリ・python と venv・システムの領域だけ。ホームの下の ~/.zshrc・
+    ~/oneco-collect・Keychain などは読めない）。stat などの属性の読み取りは、パスをたどるのに要るので許す
 sandbox-exec が無い環境（Linux の VPS など）では動かさない（呼び出し側が検査を通さない）。
 時間切れのときは、子孫のプロセスもまとめて止める（start_new_session と killpg）。
 """
@@ -19,15 +20,15 @@ import re
 import signal
 import subprocess
 import sys
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 SANDBOX_EXEC = Path("/usr/bin/sandbox-exec")
 KILL_WAIT_S = 5
-# 読み取りを拒否する場所（ホームからの相対）。本番のディレクトリ・Keychain・鍵と設定、それに資格情報の置き場
-HOME_DENY_READ = ("oneco-collect", "Library/Keychains", ".ssh", ".config", ".gemini", ".claude", ".gnupg", ".aws",
-                  ".netrc", ".git-credentials", ".docker")
+# 読み取りを許すシステムの領域（ここにホームの下は入れない）。/bin/sh は /private/var/select を、時刻帯は /private/var/db/timezone を読む
+SYSTEM_READ = ("/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/private/var/db/timezone", "/private/var/select",
+               "/opt/homebrew", "/dev")
 # Keychain はファイルを読まなくても securityd に頼めば引けるので、その窓口も塞ぐ
 KEYCHAIN_SERVICES = ("com.apple.SecurityServer", "com.apple.securityd.xpc")
 # sandbox の中へ持ち込む環境変数（それ以外は捨てる）
@@ -100,25 +101,34 @@ def _is_ancestor_or_same(a: Path, b: Path) -> bool:
     return ra == rb or ra in rb.parents
 
 
-def profile(wt: Path, tmp: Path, *, home: Path | None = None, extra_deny: Iterable[Path] = ()) -> str:
-    """検査の pytest・ruff を閉じ込めるプロファイル。後に書いた規則が先の規則に勝つ。"""
-    home = home or Path.home()
-    deny = [home / rel for rel in HOME_DENY_READ] + list(extra_deny)
-    # python（venv と本体）は読めないと動かない。本番の venv は ~/oneco-collect/.venv にあるので許し直す。
-    # ただし拒否する場所を丸ごと含む場所（ホームそのものなど）は許し直さない
-    allow = [wt, tmp] + [Path(p) for p in {sys.prefix, sys.exec_prefix, sys.base_prefix}
-                         if not any(_is_ancestor_or_same(Path(p), d) for d in deny)]
-    return "\n".join([
+def read_allowlist(*extra: Path) -> list[Path]:
+    """読み取りを許す場所: extra（worktree・一時ディレクトリなど）・システムの領域・python（venv と本体）。
+    ホーム（とその上）を丸ごと含む場所は、python の置き場であっても許さない（本番の venv は ~/oneco-collect/.venv なので通る）。"""
+    home = Path.home()
+    system = [Path(p) for p in SYSTEM_READ if os.path.exists(p)]
+    python = [Path(p) for p in sorted({sys.prefix, sys.exec_prefix, sys.base_prefix})]
+    return list(extra) + [p for p in system + python if not _is_ancestor_or_same(p, home)]
+
+
+def _rules(*, read: list[Path], write: list[Path], network: bool) -> list[str]:
+    return [
         "(version 1)",
         "(allow default)",
-        "(deny network*)",
+        *([] if network else ["(deny network*)"]),
         "(deny file-write*)",
-        "(allow file-write* " + " ".join(f"(subpath {_q(p)})" for p in (wt, tmp))
+        "(allow file-write* " + " ".join(f"(subpath {_q(p)})" for p in write)
         + ' (literal "/dev/null") (literal "/dev/dtracehelper"))',
-        "(deny file-read* " + " ".join(f"(subpath {_q(p)})" for p in deny) + ")",
-        "(allow file-read* " + " ".join(f"(subpath {_q(p)})" for p in allow) + ")",
+        "(deny file-read*)",
+        "(allow file-read-metadata)",     # stat・readlink（パスをたどる）。中身とディレクトリの一覧は許可リストだけ
+        # / そのもの（一番上の一覧）は、プロセスの起動で読まれる
+        '(allow file-read* (literal "/") ' + " ".join(f"(subpath {_q(p)})" for p in read) + ")",
         "(deny mach-lookup " + " ".join(f'(global-name "{s}")' for s in KEYCHAIN_SERVICES) + ")",
-    ]) + "\n"
+    ]
+
+
+def profile(wt: Path, tmp: Path) -> str:
+    """検査の pytest・ruff を閉じ込めるプロファイル（通信なし）。後に書いた規則が先の規則に勝つ。"""
+    return "\n".join(_rules(read=read_allowlist(wt, tmp), write=[wt, tmp], network=False)) + "\n"
 
 
 def sandbox_env(base: Mapping[str, str], tmp: Path) -> dict[str, str]:
@@ -133,12 +143,11 @@ def sandbox_env(base: Mapping[str, str], tmp: Path) -> dict[str, str]:
     return env
 
 
-def make_exec(wt: Path, tmp: Path, *, home: Path | None = None, extra_deny: Iterable[Path] = ()) -> ExecFn:
-    """repair_check の ExecFn（cmd, cwd, env, timeout → (終了コード, 出力)）を sandbox-exec の中で動かすものを返す。
-    home は読み取りを拒否する場所の基準（既定はホーム。試験で差し替える）。"""
+def make_exec(wt: Path, tmp: Path) -> ExecFn:
+    """repair_check の ExecFn（cmd, cwd, env, timeout → (終了コード, 出力)）を sandbox-exec の中で動かすものを返す。"""
     if not available():
         raise SandboxUnavailableError(f"{SANDBOX_EXEC} が無い")
-    prof = profile(wt, tmp, home=home, extra_deny=extra_deny)
+    prof = profile(wt, tmp)
 
     def run(cmd: list[str], cwd: Path, env: dict[str, str] | None, timeout: int) -> tuple[int, str]:
         try:
@@ -175,6 +184,7 @@ DENY_ATTRS = frozenset({
     "propose", "ai_repair", "last_ok", "discover", "discover_pages", "empty_watch", "repair_agent", "repair_attempts",
     "repair_check", "repair_flow", "repair_gate", "repair_plan", "repair_sandbox",
     "home", "expanduser", "cwd", "symlink_to", "hardlink_to", "link_to", "chmod", "lchmod",
+    "parents", "anchor", "root", "parts", "drive",      # パスの根（/）に届く
 })
 DENY_NAMES = frozenset({"__import__", "eval", "exec", "compile", "globals", "locals", "vars", "breakpoint", "input",
                         "__builtins__", "__loader__", "__spec__", "pytest_plugins"})
@@ -189,10 +199,53 @@ _MODULE_STRING = re.compile(
 PATH_CALLS = frozenset({"open", "Path", "PurePath", "PosixPath", "PurePosixPath", "joinpath", "with_name", "with_stem",
                         "glob", "rglob", "load", "load_sources"})
 MAX_PARENT_DEPTH = 3   # v2/tests/<試験>.py から .parent を 3 回で worktree の根。4 回目は外
+# パスを受け取る呼び出しの引数と / の左右に使ってよい呼び出し（Path(...)・.resolve() など）。それ以外の計算（文字列の連結・
+# % の書式・添字・単項演算・str() や join）はパスの中に書かせない
+_PATH_OK_CALLS = frozenset({"Path", "PurePath", "PosixPath", "PurePosixPath", "resolve", "absolute", "with_name",
+                            "with_suffix", "with_stem", "joinpath"})
+# ファイルシステムの絶対パスに見える文字列の始まり（URL のパス /animals/1.html などは当てない）
+_FS_ROOTS = ("/Users", "/home", "/private", "/etc", "/var", "/tmp", "/Volumes", "/opt", "/System", "/Library", "/root",
+             "/usr", "/bin", "/sbin", "/dev", "/Applications", "/cores", "/Network")
 
 
 def _dotdot(s: str) -> bool:
     return ".." in PurePosixPath(s.replace("\\", "/")).parts
+
+
+def _fs_path_like(s: str) -> bool:
+    """ファイル全体のどこに書いてあっても落とす文字列: ~ 始まりか、システム・ホームの根（/Users など）で始まる絶対パス。
+    / だけ・.. を含むものは URL の組み立てにも出るので、パスの引数の中（_outside）でだけ見る。"""
+    return s.startswith("~") or any(s == r or s.startswith(r + "/") for r in _FS_ROOTS)
+
+
+def _const_add(node: ast.AST) -> str | None:
+    """文字列の定数だけを + でつないだ式なら、つないだ結果（それ以外は None）。"""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _const_add(node.left), _const_add(node.right)
+        return left + right if left is not None and right is not None else None
+    return None
+
+
+def _odd_path_part(node: ast.AST) -> str | None:
+    """パスの引数・/ の左右に、計算で作ったパスが入っていれば、その種類。"""
+    if isinstance(node, ast.UnaryOp):
+        return "単項演算"
+    if isinstance(node, ast.Subscript):
+        return "添字"
+    if isinstance(node, ast.BinOp):
+        if not isinstance(node.op, ast.Div):
+            return f"{type(node.op).__name__} の演算"
+        return _odd_path_part(node.left) or _odd_path_part(node.right)
+    if isinstance(node, ast.Call):
+        name = _call_name(node)
+        if name not in _PATH_OK_CALLS:
+            return f"{name or '式'}() の結果"
+        inner = node.func.value if isinstance(node.func, ast.Attribute) else None
+        return next(filter(None, [_odd_path_part(a) for a in node.args] + ([_odd_path_part(inner)] if inner is not None else [])),
+                    None)
+    return None
 
 
 def _outside(node: ast.AST) -> bool:
@@ -287,11 +340,27 @@ def screen_test_code(source: str, filename: str = "<試験>") -> list[str]:
                 key = node.args[1] if len(node.args) > 1 else None
                 if not (isinstance(key, ast.Constant) and isinstance(key.value, str) and not key.value.startswith("__")):
                     add(node, f"{name} の名前が文字列の定数でない・内部の属性")
-            if name in PATH_CALLS and any(_outside(arg) for arg in [*node.args, *(k.value for k in node.keywords)]):
-                add(node, f"{name}() に worktree の外を指しうるパス（絶対パス・~・..）")
+            if name in PATH_CALLS:
+                args = [*node.args, *(k.value for k in node.keywords if k.arg in (None, "file", "path", "pattern"))]
+                if any(_outside(arg) for arg in args):
+                    add(node, f"{name}() に worktree の外を指しうるパス（絶対パス・~・..）")
+                odd = next(filter(None, (_odd_path_part(a) for a in args)), None)
+                if odd:
+                    add(node, f"{name}() のパスを計算で作っている（{odd}）")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
             if _outside(node.left) or _outside(node.right):
                 add(node, "パスの / に worktree の外を指しうる文字列（絶対パス・~・..）")
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and _MODULE_STRING.fullmatch(node.value):
-            add(node, f"文字列 {node.value!r}（モジュールを文字列で指している）")
+            odd = _odd_path_part(node.left) or _odd_path_part(node.right)
+            if odd:
+                add(node, f"パスの / を計算で作っている（{odd}）")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
+            joined = _const_add(node) if isinstance(node.op, ast.Add) else None
+            head = node.left.value if isinstance(node.left, ast.Constant) and isinstance(node.left.value, str) else None
+            if (joined is not None and _fs_path_like(joined)) or (head is not None and _fs_path_like(head)):
+                add(node, "文字列をつないで、ファイルシステムの外を指すパスを作っている")
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if _MODULE_STRING.fullmatch(node.value):
+                add(node, f"文字列 {node.value!r}（モジュールを文字列で指している）")
+            elif _fs_path_like(node.value):
+                add(node, f"文字列 {node.value[:40]!r}（ファイルシステムの外を指すパスに見える）")
     return sorted(set(bad), key=lambda s: (int(s.split(" ", 1)[0]) if s.split(" ", 1)[0].isdigit() else 0, s))

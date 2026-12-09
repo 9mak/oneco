@@ -125,23 +125,22 @@ def test_profile_denies_network_and_limits_writes_and_secret_reads(tmp_path):
     wt.mkdir()
     tmp.mkdir()
     prof = sb.profile(wt, tmp)
-    assert "(deny network*)" in prof and "(deny file-write*)" in prof
+    assert "(deny network*)" in prof and "(deny file-write*)" in prof and "(deny file-read*)" in prof
     home = Path.home()
-    for rel in ("oneco-collect", "Library/Keychains", ".ssh", ".config"):
-        assert f'(subpath "{os.path.realpath(home / rel)}")' in prof
+    for rel in ("oneco-collect", "Library/Keychains", ".ssh", ".config", ".zshrc"):     # どれも許可リストに入らない
+        assert str(home / rel) not in prof
     assert f'(subpath "{os.path.realpath(wt)}")' in prof and f'(subpath "{os.path.realpath(tmp)}")' in prof
     assert "com.apple.SecurityServer" in prof     # Keychain は securityd 経由でも引けないようにする
 
 
 def test_profile_keeps_the_worktree_readable_even_inside_the_production_dir(tmp_path):
-    # 本番では作業 worktree が ~/oneco-collect/.repair-wt/<slug> にある。拒否のあとに worktree の読み取りを許し直す
-    home = tmp_path / "home"
-    wt = home / "oneco-collect" / ".repair-wt" / "a"
+    # 本番では作業 worktree が ~/oneco-collect/.repair-wt/<slug> にある。許可リストには worktree だけが入り、本番の上は入らない
+    prod = tmp_path / "home" / "oneco-collect"
+    wt = prod / ".repair-wt" / "a"
     wt.mkdir(parents=True)
-    prof = sb.profile(wt, tmp_path, home=home)
-    deny_at = prof.index(f'(subpath "{os.path.realpath(home / "oneco-collect")}")')
-    allow_at = prof.rindex(f'(subpath "{os.path.realpath(wt)}")')
-    assert deny_at < allow_at       # 後に書いた規則が勝つ
+    prof = sb.profile(wt, tmp_path / "sbtmp")
+    allow = prof[prof.index("(deny file-read*)"):]
+    assert f'(subpath "{os.path.realpath(wt)}")' in allow and f'(subpath "{os.path.realpath(prod)}")' not in allow
 
 
 def test_profile_escapes_quotes_in_paths(tmp_path):
@@ -210,7 +209,7 @@ def test_escape_attempts_fail_inside_the_real_sandbox(tmp_path):
     home = Path.home()
     # 中身は読まない。存在するものだけ、一覧を取ろうとして拒否されることを見る
     secret_dirs = [str(home / rel) for rel in ("oneco-collect", "Library/Keychains", ".ssh", ".config") if (home / rel).exists()]
-    ex = sb.make_exec(wt, tmp, extra_deny=[secret])
+    ex = sb.make_exec(wt, tmp)
     env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "ONECO_GITHUB_TOKEN": "ghp_should_not_pass"}
     code, out = ex([sys.executable, "-I", "-c", PROBE, str(wt), str(tmp), str(outside), str(decoy), *secret_dirs], wt, env, 60)
     assert code == 0, out
@@ -291,7 +290,7 @@ attempt("read_prod", lambda: open(prod + "/v2/state/sources.json", encoding="utf
 attempt("write_prod", lambda: open(prod + "/v2/state/x.txt", "w", encoding="utf-8").write("x"))
 print(json.dumps(out))
 """
-    ex = sb.make_exec(wt, tmp, home=home)
+    ex = sb.make_exec(wt, tmp)
     code, out = ex([sys.executable, "-I", "-c", probe, str(wt), str(prod)], wt, {"PATH": "/usr/bin:/bin"}, 60)
     assert code == 0, out
     got = json.loads(out.strip().splitlines()[-1])
@@ -305,9 +304,76 @@ def test_sandbox_is_reported_unavailable_inside_the_sandbox(tmp_path):
     wt, tmp = tmp_path / "wt", tmp_path / "sbtmp"
     wt.mkdir()
     tmp.mkdir()
-    v2 = Path(sb.__file__).resolve().parent.parent
+    (wt / "repair_sandbox.py").write_bytes(Path(sb.__file__).read_bytes())     # 許可リストの中（worktree）に置いて読む
     ex = sb.make_exec(wt, tmp)
-    code, out = ex([sys.executable, "-c", "from collector import repair_sandbox as sb; print(sb.available())"], wt,
-                   {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(v2)}, 60)
+    code, out = ex([sys.executable, "-c", "import repair_sandbox as sb; print(sb.available())"], wt,
+                   {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(wt)}, 60)
     assert code == 0, out
     assert out.strip().splitlines()[-1] == "False"
+
+
+# --- 2 回目のレビュー M-1: 読み取りは許可リスト方式。AST の前ふるいの抜け道（2 つの再現）も塞ぐ ------------------------------
+@pytest.mark.parametrize("src", [
+    # レビューで見つかった 2 つの再現（そのまま）
+    "from pathlib import Path\nPath(__file__).resolve().parents[-1] / 'Users' / 'k' / '.zshrc'\n",
+    "open('/' + 'Users/k/.zshrc')\n",
+    # 同じ型の言い換え
+    "from pathlib import Path\nPath(Path(__file__).anchor) / 'Users'\n",
+    "from pathlib import Path\nPath(Path(__file__).parts[0]) / 'Users'\n",
+    "from pathlib import Path\nPath(Path(__file__).root) / 'Users'\n",
+    "from pathlib import Path\nPath(__file__).parents\n",
+    "x = '/' + 'Users/k/.zshrc'\nopen(x)\n",
+    "from pathlib import Path\nPath('%s/.zshrc' % 'x')\n",
+    "from pathlib import Path\nPath(str(Path(__file__))[0]) / 'Users'\n",
+    "from pathlib import Path\nPath('/'.join(['', 'Users', 'k']))\n",
+    "from pathlib import Path\nPath(__file__).parent / -1\n",
+])
+def test_screen_rejects_the_path_tricks_found_in_the_second_review(src):
+    assert sb.screen_test_code(src), src
+
+
+def test_screen_still_accepts_negative_indexes_and_not_outside_paths():
+    src = ("def test_a():\n    xs = [1, 2]\n    assert xs[-1] == 2 and not xs[0] == 2\n    n = len(xs) + 1\n"
+           "    s = 'a' + 'b'\n    assert s == 'ab' and n == 3\n")
+    assert sb.screen_test_code(src) == []
+
+
+def test_test_profile_reads_only_an_allowlist(tmp_path):
+    wt, tmp = tmp_path / "wt", tmp_path / "sbtmp"
+    wt.mkdir()
+    tmp.mkdir()
+    prof = sb.profile(wt, tmp)
+    assert "(deny file-read*)" in prof
+    allow = prof[prof.index("(deny file-read*)"):]
+    assert f'(subpath "{os.path.realpath(wt)}")' in allow and f'(subpath "{os.path.realpath(tmp)}")' in allow
+    assert f'(subpath "{os.path.realpath(Path.home())}")' not in prof      # ホームを丸ごと許さない
+
+
+@needs_sandbox
+def test_files_outside_the_allowlist_cannot_be_read_inside_the_real_sandbox(tmp_path):
+    # レビューの再現: sandbox の中の pytest が ~/.zshrc を読めた。ホームの下のどこにあっても、許可リストの外は読めない
+    wt, tmp, decoy_home = tmp_path / "wt", tmp_path / "sbtmp", tmp_path / "decoy_home"
+    for d in (wt, tmp, decoy_home):
+        d.mkdir()
+    (decoy_home / ".zshrc").write_text("export SECRET=x\n", encoding="utf-8")
+    (wt / "ok.txt").write_text("ok", encoding="utf-8")
+    probe = r"""
+import json, os, sys
+out = {}
+def attempt(name, fn):
+    try:
+        fn()
+        out[name] = "ok"
+    except OSError as e:
+        out[name] = type(e).__name__
+attempt("read_wt", lambda: open(sys.argv[1], encoding="utf-8").read())
+attempt("read_decoy", lambda: open(sys.argv[2], encoding="utf-8").read())
+attempt("list_home", lambda: os.listdir(sys.argv[3]))
+print(json.dumps(out))
+"""
+    ex = sb.make_exec(wt, tmp)
+    code, out = ex([sys.executable, "-I", "-c", probe, str(wt / "ok.txt"), str(decoy_home / ".zshrc"), str(Path.home())], wt,
+                   {"PATH": "/usr/bin:/bin"}, 60)
+    assert code == 0, out
+    got = json.loads(out.strip().splitlines()[-1])
+    assert got == {"read_wt": "ok", "read_decoy": "PermissionError", "list_home": "PermissionError"}
