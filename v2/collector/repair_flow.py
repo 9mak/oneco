@@ -184,7 +184,8 @@ def publish_pr(*, slug: str, name: str, wt: Path, sel: dict[str, Any], runner: s
 
 
 def ai_review(pr_url: str, wt: Path, writer: str) -> str | None:
-    """書いたのと別の runner が差分を読み、PR にコメントする（参考。shadow 段階では判定に使わない）。できなければ None。"""
+    """書いたのと別の runner が差分を読み、PR にコメントする（参考。shadow 段階では判定に使わない）。できなければ None。
+    書いた runner が claude のときだけ動く（agy がレビューする）。claude を止めている今は、agy が書いた PR には動かない（常に None）。"""
     runner = review_runner(writer)
     if runner is None:
         return None

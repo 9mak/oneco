@@ -102,18 +102,22 @@ journalctl -u oneco-collect -f                 # ログ（/var/log/oneco/collect
 `ONECO_REPAIR_AGENT=1`（collect.env）にすると、夜間の修復が旧方式（入口 HTML 1 枚を agy に渡して YAML を 1 回返させる）から **エージェント方式** に替わる。
 旧方式は止まる（collect.sh が `collector run --no-ai-repair` にし、`propose` も呼ばない）。`ONECO_REPAIR_AGENT` が無ければ今のまま。外すだけで戻せる。
 
-- 流れ（`collector repair-night`。collect.sh の最後＝deploy・死活監視の ping・失敗の通知の後ろ）: `repair-plan`（その日の report から対象を選ぶ。固定のスクリプト）→ slug ごとに作業用 clone（`ONECO_REPAIR_CLONE`）に `repair/<slug>` の worktree → エージェント（agy。`--mode auto --sandbox`、この起動だけ worktree の外の読み書きを止める `--settings`、cwd は worktree だけ）が実ページを取得・保存し、崩れを再現する試験を先に書き、レシピを直す →
+- 流れ（`collector repair-night`。collect.sh の最後＝deploy・死活監視の ping・失敗の通知の後ろ）: `repair-plan`（その日の report から対象を選ぶ。固定のスクリプト）→ slug ごとに作業用 clone（`ONECO_REPAIR_CLONE`）に `repair/<slug>` の worktree → エージェント（agy。`--mode auto`、cwd は worktree だけ、専用 HOME と sandbox の中。下の項目）が実ページを取得・保存し、崩れを再現する試験を先に書き、レシピを直す →
   `repair-check`（固定の検査）→ 通れば、検査した中身だけを 1 commit にして push → **draft PR** → Discord に 1 晩 1 通。**merge は人**（shadow 段階）。
-- `repair-check` が見ること: 触ってよいパス（その日の日付の試験・fixture とその slug のレシピだけ）・変更したファイルが通常のファイル（git のモード 100644。symlink・ハードリンク・実行権は落とす）・git が無視するファイルを置いていない（キャッシュは除く）・schema・今日のページ（0 頭なら下の取り直し）・過去の fixture での退行・個人の連絡先・追加した試験の書き方 →
+- エージェントの閉じ込め: agy は実の HOME でなく、slug ごとの一時ディレクトリの中の専用 HOME で動かす（実の ~/.gemini の MCP・プラグイン・フック・資格情報を読ませない）。認証に要るファイルは `ONECO_REPAIR_AGY_HOME_FILES` に並べた ~/.gemini の下のファイルだけを写す（既定は何も写さない。MCP・プラグイン・フックの設定は写せない）。
+  `ONECO_REPAIR_AGY_SANDBOX=outer`（既定）は agy 本体を `sandbox-exec` に入れる（通信は許し、読み取りは worktree・専用 HOME・作業用 clone の `.git`・python・システムの領域だけ、書き込みは worktree と専用 HOME だけ、Keychain の securityd は拒否。agy 自身の `--sandbox` は入れ子になるので付けない）。`agy` は外側を使わず agy 自身の `--sandbox` に任せる。どちらで動くかは試運転の前に `collector repair-probe` で人が確かめる（手順は `v2/docs/REPAIR_AGENT.md` の最後の節）。
+- `repair-check` が見ること: 触ってよいパス（その日の日付の試験・fixture とその slug のレシピだけ）・変更したファイルが通常のファイル（git のモード 100644。symlink・ハードリンク・実行権は落とす）・git が無視するファイルを置いていない（キャッシュは除く）・schema・今日のページ（0 頭なら下の取り直し）・過去の fixture での退行・個人の連絡先・秘密・追加した試験の書き方 →
   追加した試験が直す前のレシピで試験の失敗（終了コード 1）で落ちる → 直したレシピで 1 件以上通る → この slug の既存の試験 → v2 全体の pytest（127.0.0.1 に HTTP サーバーを立てる `test_deadman_workflow.py` は除く。CI では動く）→ ruff → 最後に変更ファイルと中身を数え直す（試験の間に変わっていたら落とす）。
-- エージェントの書いた試験は、動かす前に AST で読み（os・subprocess・socket・urllib・http・ctypes・shutil などの import、eval・`__import__` などの動的な実行、worktree の外を指しうる open・Path を落とす）、
-  macOS の `sandbox-exec` の中で動かす（通信は拒否、書き込みは worktree と専用の一時ディレクトリだけ、`~/oneco-collect`・`~/Library/Keychains`・`~/.ssh`・`~/.config` などの読み取りと Keychain の securityd は拒否、HOME は一時ディレクトリ）。`sandbox-exec` が無い環境（VPS）では検査を通さない。
+- 秘密の走査（修復の commit では pre-commit の betterleaks が動かないので、検査で行う）: GitHub・Anthropic/OpenAI（sk-）・Google・AWS・Slack・Discord の webhook・秘密鍵の形はどのファイルでも落とし、長い 16 進・乱数風の文字列は試験とレシピでだけ見る（fixture の HTML には URL や ID として普通に出る）。betterleaks が入っていれば同じ判定も通す（入っているのに動かないときは通さない）。
+- エージェントの書いた試験は、動かす前に AST で読み（os・subprocess・socket・urllib・http・ctypes・shutil などの import、eval・`__import__` などの動的な実行、worktree の外を指しうる open・Path・`.parents`・`.anchor`・パスの中の計算を落とす。前ふるい）、
+  macOS の `sandbox-exec` の中で動かす（通信は拒否。読み取りは許可リストで、worktree・専用の一時ディレクトリ・python と venv・システムの領域だけ。書き込みは worktree と専用の一時ディレクトリだけ。Keychain の securityd も拒否。HOME は一時ディレクトリ）。`sandbox-exec` が無い環境（VPS）では検査を通さない。
 - 新しいレシピで今日のページが 0 頭のときは、検査が入口を collector の取得の仕組みで 1 回取り直し、保存したページと本文が一致すること（行の 80% 以上か、違う行が 4 行以下）と、取り直したページでも根拠つきの 0 頭になることを確かめる。前回 1 頭以上だった slug を 0 頭にする案は、PR のタイトルに `[要確認: 前回 N 頭 → 0 頭]`、本文の先頭に警告を出す（通知にも書く）。
 - 作業用 clone の `.git` はエージェントの worktree の外にあって共有なので、固定のスクリプトの git はフック・fsmonitor・refs/replace・外部 diff を使わない。夜間の始め・エージェントの前後・片付けの前に、作業用 clone の git の設定を既定に戻し（origin の URL は本番のリポジトリの origin を正とする）、エージェントのあとは worktree のつながりを確かめ、origin/main をエージェントの前の commit に戻してから検査・push する。push の前に、origin/main の上の 1 commit で検査した中身のままかをもう一度確かめる。
-- エージェントに渡す指示は `v2/docs/REPAIR_AGENT.md`（PR 本文に版のハッシュを書く）。子プロセスの環境変数は許可リスト方式（PATH・HOME・LANG 等だけ）で、`ONECO_GITHUB_TOKEN`・`CLOUDFLARE_*`・`DISCORD_*`・`HEALTHCHECK_*` は渡さない。PR 本文の要約・保存する出力（stdout・stderr）・通知の理由は、個人の連絡先を伏せ字にしてから出す。
+- エージェントに渡す指示は `v2/docs/REPAIR_AGENT.md`（PR 本文に版のハッシュを書く。最後の人向けの節は渡さない）。子プロセスの環境変数は許可リスト方式（PATH・LANG 等だけ。HOME は専用 HOME）で、`ONECO_GITHUB_TOKEN`・`CLOUDFLARE_*`・`DISCORD_*`・`HEALTHCHECK_*` は渡さない。PR 本文の要約（コードブロックに入れて @メンションとリンクを効かなくする）・保存する出力（stdout・stderr）・通知の理由は、個人の連絡先と秘密の形を伏せてから出す。
 - 対象から外す条件は `collector/repair_plan.py`: 入口の 401・403・404・子が全部 404・ホスト障害の疑い（T635・T656）、`mode: link_only`・`enabled: false`、作業用 clone に未マージの `repair/<slug>` がある、今日もう試した、直近 7 日の夜に 3 回直せなかった（人に回す）。1 晩の上限は 5 件（`ONECO_REPAIR_MAX`）・エージェントの合計 60 分（1 件 15 分）・全体の壁時計 90 分（`ONECO_REPAIR_WALL_MIN`。検査と PR 作成の時間も入る。残りが検査の分に足りなければ、残りの slug は始めない）。選別の理由は `data/repair-plan-<日付>.json`、1 件ごとの記録は `data/repair-attempts/<日付>/<slug>.json`。時間切れのときは、エージェントや試験の子孫のプロセスもまとめて止める。
-- 予備の `claude -p`（`ONECO_REPAIR_CLAUDE`）は、検査と同じ読み取りと通信の制限を掛けられるまで止めている。変数は無視し、`repair-agent --runner claude` は拒否する。AI レビューも claude にはさせない（agy が書いた PR のレビュー役はいない）。
-- 本番に入れる前に要るもの: T622 の fine-grained PAT（`ONECO_GITHUB_TOKEN`。oneco だけ・Contents と Pull requests の RW）、作業用 clone（`ONECO_REPAIR_CLONE`）。
+- 予備の `claude -p`（`ONECO_REPAIR_CLAUDE`）は、検査と同じ読み取りと通信の制限を掛けられるまで止めている。変数は無視し、`repair-agent --runner claude` は拒否する。
+- AI レビュー（`ai_review`）は、書いた runner が claude のときだけ（agy がレビューする）動く。claude を止めている今は、agy が書いた PR のレビュー役がいないので動かない（常に None）。
+- 本番に入れる前に要るもの: T622 の fine-grained PAT（`ONECO_GITHUB_TOKEN`。oneco だけ・Contents と Pull requests の RW）、作業用 clone（`ONECO_REPAIR_CLONE`）、agy の認証に要るファイルの指定（`ONECO_REPAIR_AGY_HOME_FILES`）と、`collector repair-probe` で 4 つとも止まることの確認。
 - 手元で 1 件だけ試す: `PYTHONPATH=v2 python -m collector repair-agent <slug> --runner agy --dry-run`（エージェントと検査までやって push しない。記録は `<slug>.dry-run.json`）。検査だけ: `collector repair-check <slug>`。
 
 ### 1-5. agy（AI 修復）
