@@ -95,8 +95,13 @@ def rc_is_old(wt: Path) -> bool:
     return (wt / f"v2/recipes/{SLUG}.yaml").read_text(encoding="utf-8").startswith("# 古い")
 
 
-def _check(wt: Path, **kw) -> rc.CheckResult:
-    return rc.check(SLUG, wt, exec_fn=Exec(wt, **kw))
+def _saved_page(wt: Path):
+    """入口の取り直し（0 頭のとき）の差し替え。保存した今日のページと同じものを返す（実ページが保存したときのまま）。"""
+    return lambda url: (wt / f"v2/tests/fixtures/repair_{SLUG}_{YMD}.html").read_text(encoding="utf-8")
+
+
+def _check(wt: Path, refetch=None, **kw) -> rc.CheckResult:
+    return rc.check(SLUG, wt, exec_fn=Exec(wt, **kw), refetch=refetch or _saved_page(wt))
 
 
 def test_good_fix_passes_with_numbers(wt):
@@ -516,3 +521,75 @@ def test_broken_pages_json_is_a_problem_not_a_crash(wt, pages):
                                    f"v2/tests/fixtures/repair_{SLUG}_{YMD}_c1.html": "<p>x</p>"})
     res = _check(wt)
     assert not res.ok and any("_pages.json" in p for p in res.problems), res.problems
+
+
+# --- reviewer M2: 新しいレシピで 0 頭になるときは、検査が入口を 1 回取り直して、保存したページと中身が一致し、
+#     取り直したページでも根拠つきの 0 頭になることを確かめる（エージェントの保存した fixture だけに頼らない） -------------------
+EMPTY_RECIPE = NEW_RECIPE + 'empty_text: ["現在、収容している犬はいません"]\n'
+
+
+def _zero_slug(wt: Path) -> None:
+    (wt / f"v2/tests/fixtures/{SLUG}_20261001.html").unlink()   # 過去の fixture が無い slug
+    _git(wt, "commit", "-q", "-am", "x", "--allow-empty")
+    _git(wt, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _agent(wt, EMPTY_RECIPE, today=TODAY_EMPTY)
+
+
+def test_zero_head_fix_is_confirmed_by_refetching_the_entry(wt):
+    _zero_slug(wt)
+    asked: list[str] = []
+    res = _check(wt, refetch=lambda url: asked.append(url) or TODAY_EMPTY.replace("<h2>", "<p>更新日 12月9日</p><h2>"))
+    assert res.ok, res.problems
+    assert asked == [URL]
+    assert res.details["refetch"]["count"] == 0 and res.details["refetch"]["diff_lines"] == 1   # 更新日の 1 行だけ違う
+
+
+def test_zero_head_fix_fails_when_the_live_page_has_animals(wt):
+    _zero_slug(wt)
+    live = TODAY.replace("<h2>保護犬情報</h2>", "<h2>保護犬情報</h2><p>現在、収容している犬はいません。</p>")
+    res = _check(wt, refetch=lambda url: live)
+    assert not res.ok and any("取り直した" in p for p in res.problems), res.problems
+
+
+def test_zero_head_fix_fails_when_the_saved_page_is_not_the_live_page(wt):
+    _zero_slug(wt)
+    other = ("<html><body><h1>別のページ</h1><ul>" + "".join(f"<li>お知らせ {i}</li>" for i in range(20))
+             + "</ul><p>現在、収容している犬はいません。</p></body></html>")
+    res = _check(wt, refetch=lambda url: other)
+    assert not res.ok and any("保存したページと違う" in p for p in res.problems), res.problems
+
+
+def test_zero_head_fix_fails_when_the_entry_cannot_be_refetched(wt):
+    from collector.fetch import FetchError
+
+    _zero_slug(wt)
+
+    def fail(url):
+        raise FetchError(f"HTTP 503: {url}")
+
+    res = _check(wt, refetch=fail)
+    assert not res.ok and any("取り直せない" in p for p in res.problems), res.problems
+
+
+def test_refetch_uses_the_collector_fetcher_by_default(wt, monkeypatch):
+    from collector.fetch import FakeFetcher
+
+    _zero_slug(wt)
+    made: list[object] = []
+
+    def fake_fetcher(*a, **kw):
+        f = FakeFetcher({URL: TODAY_EMPTY})
+        made.append(f)
+        return f
+
+    monkeypatch.setattr(rc, "Fetcher", fake_fetcher)
+    res = rc.check(SLUG, wt, exec_fn=Exec(wt))
+    assert res.ok, res.problems
+    assert made and res.details["refetch"]["count"] == 0
+
+
+def test_refetch_is_not_used_when_the_fix_reads_animals(wt):
+    _agent(wt, BOTH_RECIPE)
+    asked: list[str] = []
+    res = _check(wt, refetch=lambda url: asked.append(url) or "")
+    assert res.ok and asked == []

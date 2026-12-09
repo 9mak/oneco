@@ -150,8 +150,10 @@ def select(
             elif len(selected) >= limit:
                 out(slug, "over_limit")
             else:
+                prev = (state.get("sources", {}).get(slug) or {}).get("last_ok_count")
                 selected.append({"slug": slug, "name": s.name, "url": s.url, "kind": s.kind, "species": s.species,
-                                 "error": r.get("error"), "error_kind": kind, "http_status": http})
+                                 "error": r.get("error"), "error_kind": kind, "http_status": http,
+                                 "last_ok_count": prev if isinstance(prev, int) else None})
     return {"date": date, "limit": limit, "selected": selected, "excluded": excluded}
 
 

@@ -42,6 +42,14 @@ def test_parser_failure_is_selected_with_context():
     assert plan["excluded"] == []
 
 
+def test_selected_entry_carries_the_last_ok_count():
+    # reviewer M2: 前回 1 頭以上だった slug を 0 頭にする修復案に警告を出すため、前回 ok の頭数を持たせる
+    state = {"sources": {"a": {"last_ok_count": 4}}, "repair_hosts": {}}
+    plan = _plan([_row("a"), _row("b", 2)], [_src("a"), _src("b", 2)], state=state)
+    got = {s["slug"]: s.get("last_ok_count") for s in plan["selected"]}
+    assert got == {"a": 4, "b": None}
+
+
 def test_ok_and_empty_rows_are_not_candidates():
     plan = _plan([_row("a", st="ok"), _row("b", n=2, st="empty")], [_src("a"), _src("b", 2)])
     assert plan["selected"] == [] and plan["excluded"] == []

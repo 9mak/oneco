@@ -82,9 +82,27 @@ def review_runner(writer: str) -> str | None:
     return None
 
 
+def zero_warning(sel: dict[str, Any], details: dict[str, Any]) -> str | None:
+    """前回の収集で 1 頭以上いた slug を 0 頭にする修復なら、その短い説明（PR のタイトル・本文・通知に出す）。"""
+    prev = sel.get("last_ok_count")
+    if details.get("after_count") == 0 and isinstance(prev, int) and prev >= 1:
+        return f"前回 {prev} 頭 → 0 頭"
+    return None
+
+
+def pr_title(sel: dict[str, Any], runner: str, details: dict[str, Any]) -> str:
+    w = zero_warning(sel, details)
+    return f"v2 repair: {f'[要確認: {w}] ' if w else ''}{sel.get('name', sel['slug'])}（{sel['slug']}）のレシピ修正（{runner}）"
+
+
 def pr_body(sel: dict[str, Any], runner: str, seconds: float, details: dict[str, Any], manual_ver: str, summary: str,
             fallback_from: str | None) -> str:
-    lines = [
+    lines: list[str] = []
+    w = zero_warning(sel, details)
+    if w:
+        lines += [f"**警告: 前回の収集では {sel['last_ok_count']} 頭載っていた掲載元を、0 頭とする修正です（{w}）。**",
+                  "検査は入口を取り直して 0 頭の根拠を確かめているが、読めていないだけでないかを元のページで確かめてから merge する。", ""]
+    lines += [
         f"slug: {sel['slug']}",
         f"自治体: {sel.get('name', sel['slug'])}",
         f"元の失敗理由: {sel.get('error') or '不明'}",
@@ -94,6 +112,10 @@ def pr_body(sel: dict[str, Any], runner: str, seconds: float, details: dict[str,
         f"直した runner: {runner}（エージェントの実行 {seconds:.0f} 秒）",
         f"手順書（docs/REPAIR_AGENT.md）の版: {manual_ver}",
     ]
+    rf = details.get("refetch")
+    if isinstance(rf, dict):
+        lines.append(f"0 頭の確認: 入口を取り直し、保存したページと本文の行の一致 {float(rf.get('similarity') or 0):.0%}・"
+                     f"新レシピで {rf.get('count', '?')} 頭（根拠 {rf.get('empty_evidence') or 'なし'}）")
     if fallback_from:
         lines.append(f"agy では通らず（{fallback_from}）、予備の {runner} で通った。")
     lines += [
@@ -135,7 +157,7 @@ def publish_pr(*, slug: str, name: str, wt: Path, sel: dict[str, Any], runner: s
     if bad:
         raise StepError(f"{slug}: push の前の検査で止めた: " + " / ".join(bad[:5]))
     _run(_git(*ra.GIT_SAFE, "-C", w, "push", "--force-with-lease", "-u", "origin", branch))
-    out = _run(["gh", "pr", "create", "--draft", "--head", branch, "--title", f"v2 repair: {name}（{slug}）のレシピ修正（{runner}）",
+    out = _run(["gh", "pr", "create", "--draft", "--head", branch, "--title", pr_title({**sel, "name": name}, runner, details),
                 "--body", pr_body(sel, runner, seconds, details, manual_ver, summary, fallback_from)], cwd=wt)
     return out.strip().splitlines()[-1] if out.strip() else "(URL 不明)"
 
@@ -247,7 +269,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
             else:
                 url = publish_pr(slug=slug, name=sel.get("name", slug), wt=wt, sel=sel, runner=runner, seconds=float(a["seconds"]),
                                  details=chk.details, manual_ver=mver, summary=a.get("summary") or "", fallback_from=fallback)
-                rec.update(outcome="pr_created", pr_url=url)
+                rec.update(outcome="pr_created", pr_url=url, warning=zero_warning(sel, chk.details))
                 rec["review"] = ai_review(url, wt, runner)
     except Exception as e:   # 思わぬ例外（エージェントの書いたファイルの形など）でも 1 晩を止めず、この slug を failed にする
         rec["outcome"], rec["reason"] = "failed", f"{type(e).__name__}: {e}"
@@ -259,7 +281,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
         ra.remove_worktree(slug, clone)
     if rec["outcome"] != "skipped":
         ra.write_attempt_record(data_dir, date, slug, rec, name=f"{slug}.dry-run" if dry_run else slug)
-    return {k: rec.get(k) for k in ("slug", "outcome", "reason", "runner", "pr_url", "details")} | {"seconds": sum(
+    return {k: rec.get(k) for k in ("slug", "outcome", "reason", "runner", "pr_url", "details", "warning")} | {"seconds": sum(
         float(x.get("seconds") or 0) for x in rec["attempts"])}
 
 
@@ -267,7 +289,7 @@ def night_message(date: str, results: list[dict[str, Any]]) -> str:
     made = [r for r in results if r["outcome"] == "pr_created"]
     bad = [r for r in results if r["outcome"] != "pr_created"]
     lines = [f"oneco 夜間修復 {date}: 直した PR {len(made)} 件・直せなかった slug {len(bad)} 件"]
-    lines += [f"  PR: {r['pr_url']}（{r['slug']}）" for r in made]
+    lines += [f"  PR: {r['pr_url']}（{r['slug']}）" + (f" [要確認: {r['warning']}]" if r.get("warning") else "") for r in made]
     if bad:
         lines.append("  直せなかった: " + "、".join(f"{r['slug']}（{(r.get('reason') or '理由不明')[:120]}）" for r in bad))
     return "\n".join(lines)

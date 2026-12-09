@@ -315,6 +315,31 @@ def test_pr_body_has_numbers_runner_and_manual_version():
     assert "agy では通らず" in fb and "claude で通った" in fb and "退行" in fb
 
 
+# reviewer M2: 前回 1 頭以上だった slug を 0 頭にする修復案は、PR のタイトルと本文に目立つ警告を出す
+def test_pr_title_and_body_warn_when_a_source_with_animals_goes_to_zero():
+    sel = {**_sel("a"), "last_ok_count": 3}
+    details = {"before_count": 0, "after_count": 0, "refetch": {"similarity": 0.97, "count": 0, "empty_evidence": "empty_text"}}
+    title = flow.pr_title(sel, "agy", details)
+    assert title.startswith("v2 repair: [要確認: 前回 3 頭 → 0 頭]") and "a市" in title
+    body = flow.pr_body(sel, "agy", 10, details, "m", "s", None)
+    first = body.splitlines()[0]
+    assert "警告" in first and "3 頭" in first and "0 頭" in first
+    assert "97%" in body       # 入口を取り直して確かめた一致の度合い
+
+
+def test_pr_title_has_no_warning_otherwise():
+    assert "要確認" not in flow.pr_title({**_sel("a"), "last_ok_count": 3}, "agy", {"after_count": 2})
+    assert "要確認" not in flow.pr_title({**_sel("a"), "last_ok_count": 0}, "agy", {"after_count": 0})
+    assert "要確認" not in flow.pr_title(_sel("a"), "agy", {"after_count": 0})
+    assert "警告" not in flow.pr_body({**_sel("a"), "last_ok_count": 3}, "agy", 1, {"after_count": 2}, "m", "s", None)
+
+
+def test_night_message_flags_a_pr_that_goes_to_zero():
+    msg = flow.night_message(DATE, [{"slug": "a", "outcome": "pr_created", "pr_url": "https://github.test/pr/a",
+                                     "warning": "前回 3 頭 → 0 頭"}])
+    assert "要確認" in msg and "前回 3 頭 → 0 頭" in msg
+
+
 def test_review_runner_is_the_other_one(monkeypatch):
     monkeypatch.setattr(ra, "read_api_key", lambda *a, **k: "k")
     monkeypatch.delenv("ONECO_REPAIR_CLAUDE", raising=False)

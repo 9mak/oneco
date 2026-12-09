@@ -3,7 +3,9 @@
 作業用 worktree（repair/<slug>。origin/main から切ったもの）の状態を見る:
   1 差分が触ってよいパスだけ（レシピ・自分の試験・自分の fixture）。台帳・コード・ほかの slug・.github は落とす
   2 strict schema（recipe_schema）
-  3 今日のページ（エージェントが保存した fixture）でその slug を読む: 1 頭以上（採用条件 a・b・c・v1・v2 つき）か、雛形でない 0 頭の根拠
+  3 今日のページ（エージェントが保存した fixture）でその slug を読む: 1 頭以上（採用条件 a・b・c・v1・v2 つき）か、雛形でない 0 頭の根拠。
+    0 頭のときは、保存したページだけに頼らず、入口を collector の取得の仕組みで 1 回取り直し、保存したページと中身が一致して、
+    取り直したページでも根拠つきの 0 頭になることを確かめる
   4 過去の fixture（その slug のもの）で、直す前のレシピが読めていたものは頭数と ID が変わらない
   5 差分に個人の連絡先（携帯・メール）が無い
   6 追加した試験は直す前のレシピでは落ちる（Red）→ 直したレシピで通る（Green）→ v2 全体の pytest → ruff
@@ -26,11 +28,13 @@ import sys
 import tempfile
 import time
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
+from bs4 import BeautifulSoup
 
 from . import repair_sandbox as sandbox
 from .ai_repair import (
@@ -41,7 +45,7 @@ from .ai_repair import (
     heading_in_values,
 )
 from .extract import Result
-from .fetch import FakeFetcher
+from .fetch import FakeFetcher, Fetcher, FetchError
 from .recipe import Recipe
 from .recipe_schema import validate_recipe_dict
 from .registry import load_sources
@@ -54,6 +58,10 @@ RUFF_TIMEOUT_S = 300
 # 全体の試験から外すもの。手元に HTTP サーバー（127.0.0.1）を立てる試験で、sandbox は loopback も含めて通信を拒否するので動かない
 # （loopback を許すと、試験コードから手元の agy・Claude Code などの待ち受けに届く）。PR の CI では動く
 FULL_RUN_IGNORE = ("v2/tests/test_deadman_workflow.py",)
+# 0 頭の修復で、取り直した入口ページと保存したページの本文の行が、これ以上の割合で一致するか、違う行がこれ以下であること
+# （小さいページで更新日の 1 行が変わっただけで落とさない）
+REFETCH_MIN_SIMILARITY = 0.8
+REFETCH_MAX_DIFF_LINES = 4
 # 0 頭の根拠として認める種類（extract.empty_hits の kind）。all_excluded は「全行を除外しただけ」で、雛形・案内文の行を落としているだけのことがある
 REAL_EMPTY_EVIDENCE = frozenset({"empty_selector", "empty_absent", "empty_text", "empty_text_all", "empty_text_entries"})
 _SAFE_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -259,10 +267,11 @@ def _pages(wt: Path, slug: str, ymd: str, url: str, entry: Path) -> dict[str, st
 
 
 def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = True, *, ymd: str | None = None,
-          deadline: float | None = None) -> CheckResult:
+          deadline: float | None = None, refetch: Callable[[str], str] | None = None) -> CheckResult:
     """exec_fn を渡さなければ、6 は sandbox-exec の中で動かす（試験では差し替える）。
     ymd（YYYYMMDD）を渡すと、触ってよい試験・fixture をその日のものに限る。
     deadline（time.monotonic の値）を渡すと、6 の試験・ruff の時間をそこまでに収める（1 晩の壁時計の上限）。
+    refetch は 0 頭のときに入口を取り直す関数（URL → HTML。既定は refetch_entry。試験では差し替える）。
     通れば details["checked_blobs"] に検査したファイルの中身の ID を残す（PR はこの中身だけにする）。"""
     problems: list[str] = []
     d: dict[str, Any] = {"ymd": ymd}
@@ -316,7 +325,7 @@ def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = T
     if entry is None or day is None:
         problems.append(f"今日のページの保存 v2/tests/fixtures/repair_{slug}_{ymd or '<日付>'}.html が無い")
     elif new_recipe is not None:
-        _check_today(wt, slug, source, entry, day, new_recipe, old_text, problems, d)
+        _check_today(wt, slug, source, entry, day, new_recipe, old_text, problems, d, refetch or refetch_entry)
 
     # 4 過去の fixture
     if new_recipe is not None and old_text:
@@ -412,8 +421,60 @@ def _run_tests(wt: Path, slug: str, recipe_rel: str, old_text: str | None, new_t
         problems.append(f"ruff が通らない: {out.strip()[-200:]}")
 
 
+def refetch_entry(url: str) -> str:
+    """入口ページを collector の取得の仕組み（robots.txt・User-Agent・間隔・取り直し・中身の検証）で 1 回取り直す。"""
+    f = Fetcher()
+    try:
+        page = f.get(url)
+    finally:
+        f.client.close()
+    if page.html is None:
+        raise FetchError(f"HTML でない: {url}")
+    return page.html
+
+
+def _text_lines(page: str) -> set[str]:
+    """本文の行（script・style・head を除き、NFKC と空白の詰めをした、空でない行）。"""
+    soup = BeautifulSoup(page, "lxml")
+    for t in soup(["script", "style", "noscript", "template", "head"]):
+        t.decompose()
+    lines = (re.sub(r"\s+", " ", unicodedata.normalize("NFKC", ln)).strip() for ln in soup.get_text("\n").splitlines())
+    return {ln for ln in lines if ln}
+
+
+def page_similarity(saved: str, live: str) -> tuple[float, int]:
+    """保存したページと取り直したページの本文の行の (一致の割合＝共通の行 ÷ 多い方の行の数, 片方にしか無い行の数)。"""
+    a, b = _text_lines(saved), _text_lines(live)
+    if not a and not b:
+        return 1.0, 0
+    return len(a & b) / max(len(a), len(b)), len(a ^ b)
+
+
+def _confirm_zero_live(source: Any, new_recipe: Recipe, pages: dict[str, str], refetch: Callable[[str], str],
+                       problems: list[str], d: dict[str, Any]) -> None:
+    """0 頭の修復: 入口を 1 回取り直し、保存したページと中身が一致し、取り直したページでも新レシピが根拠つきの 0 頭になるか。"""
+    try:
+        live = refetch(source.url)
+    except Exception as e:     # 取れなければ 0 頭を確かめられないので通さない
+        problems.append(f"0 頭の確認のため入口を取り直せない（{type(e).__name__}: {str(e)[:120]}）")
+        return
+    sim, diff = page_similarity(pages[source.url], live)
+    d["refetch"] = {"similarity": round(sim, 3), "diff_lines": diff}
+    if sim < REFETCH_MIN_SIMILARITY and diff > REFETCH_MAX_DIFF_LINES:
+        problems.append(f"取り直した入口ページの中身が、保存したページと違う（本文の行の一致 {sim:.0%}・違う行 {diff}）。"
+                        "保存したページが今日の実ページでない可能性")
+    try:
+        live_res = _try_recipe(source, new_recipe, FakeFetcher({**pages, source.url: live}))
+    except Exception as e:
+        problems.append(f"取り直した入口ページで新レシピが動かない（{type(e).__name__}）")
+        return
+    d["refetch"].update(count=len(live_res.animals), empty_evidence=live_res.empty_evidence)
+    if live_res.animals or not (live_res.empty_confirmed and live_res.empty_evidence in REAL_EMPTY_EVIDENCE):
+        problems.append(f"取り直した入口ページでは、新レシピが根拠つきの 0 頭にならない（{len(live_res.animals)} 頭）")
+
+
 def _check_today(wt: Path, slug: str, source: Any, entry: Path, ymd: str, new_recipe: Recipe, old_text: str | None,
-                 problems: list[str], d: dict[str, Any]) -> None:
+                 problems: list[str], d: dict[str, Any], refetch: Callable[[str], str]) -> None:
     try:
         pages = _pages(wt, slug, ymd, source.url, entry)
     except (OSError, ValueError, TypeError, RecursionError) as e:
@@ -442,6 +503,8 @@ def _check_today(wt: Path, slug: str, source: Any, entry: Path, ymd: str, new_re
     elif not (res.empty_confirmed and res.empty_evidence in REAL_EMPTY_EVIDENCE):
         problems.append("今日のページで 0 頭で、0 頭の根拠（empty_selector・empty_absent・empty_text）が無い"
                         "（雛形の行を除外しただけ・読めていないだけの可能性）")
+    else:
+        _confirm_zero_live(source, new_recipe, pages, refetch, problems, d)
 
 
 def _check_regression(wt: Path, slug: str, source: Any, new_recipe: Recipe, old_text: str, changed: set[str],

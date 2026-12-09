@@ -246,7 +246,11 @@ def cmd_repair_agent(args: argparse.Namespace) -> int:
     from .run import DATA_DIR
 
     date = args.date or _today()
-    sel = {"slug": args.slug, "name": args.slug, "url": None, "error": None, "error_kind": None, "http_status": None}
+    from .state import load_state
+
+    prev = (load_state()["sources"].get(args.slug) or {}).get("last_ok_count")
+    sel = {"slug": args.slug, "name": args.slug, "url": None, "error": None, "error_kind": None, "http_status": None,
+           "last_ok_count": prev if isinstance(prev, int) else None}
     report_path = DATA_DIR / f"report-{date}.json"
     if report_path.exists():
         for row in json.loads(report_path.read_text(encoding="utf-8")):
