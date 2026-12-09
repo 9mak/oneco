@@ -316,7 +316,7 @@ def test_reset_clone_git_restores_the_default_config(work_clone, tmp_path):
     origin, clone = work_clone
     _plant(clone, tmp_path)
     ra.reset_clone_git(clone, origin_url=str(origin))
-    got = dict(line.split("=", 1) for line in _g("config", "--file", str(clone / ".git/config"), "--list").splitlines())
+    got = dict(line.split("=", 1) for line in _g("-C", str(clone), "config", "--file", str(clone / ".git/config"), "--list").splitlines())
     assert got["remote.origin.url"] == str(origin)
     assert got["remote.origin.fetch"] == "+refs/heads/*:refs/remotes/origin/*"
     assert got["user.name"] == "oneco repair" and got["user.email"] == "repair@example.invalid"   # commit の名前は残す
@@ -650,3 +650,16 @@ def test_only_the_fixed_auth_files_can_be_copied(tmp_path, monkeypatch, entry):
 
 def test_the_allowlist_is_the_minimum_for_agy_login():
     assert ra.AGY_AUTH_FILES == (".gemini/oauth_creds.json",)
+
+
+def test_reset_clone_git_does_not_depend_on_the_current_directory(work_clone, tmp_path, monkeypatch):
+    # 検査の sandbox の中では、作業 worktree（.git が読めない作業用クローンを指す）が今のディレクトリになる。
+    # そこから動かしても、作業用クローンの設定を読めること
+    origin, clone = work_clone
+    broken = tmp_path / "cwd-worktree"
+    broken.mkdir()
+    (broken / ".git").write_text(f"gitdir: {tmp_path / 'unreadable' / 'worktrees' / 'x'}\n", encoding="utf-8")
+    monkeypatch.chdir(broken)
+    ra.reset_clone_git(clone, origin_url=str(origin))
+    got = _g("-C", str(clone), "config", "--file", str(clone / ".git/config"), "--get", "remote.origin.url").strip()
+    assert got == str(origin)

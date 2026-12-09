@@ -243,7 +243,9 @@ def reset_clone_git(clone: Path, origin_url: str | None = None) -> None:
     cfg = gitdir / "config"
     keep: dict[str, str] = {}
     if cfg.exists():
-        listed = _run(["git", "config", "--file", str(cfg), "--null", "--list"])   # --file では include を辿らない
+        # --file では include を辿らない。今のディレクトリの repo を探さないよう、作業用クローンの中で動かす
+        # （検査の sandbox の中では、.git が読めない作業 worktree が今のディレクトリになる）
+        listed = _run(["git", "config", "--file", str(cfg), "--null", "--list"], cwd=clone)
         for item in listed.split("\0"):
             key, _, value = item.partition("\n")
             key = key.lower()
