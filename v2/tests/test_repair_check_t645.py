@@ -328,3 +328,36 @@ def test_added_test_with_dangerous_code_is_rejected_before_running(wt, code):
     res = rc.check(SLUG, wt, exec_fn=ex)
     assert not res.ok and any("動かす前" in p for p in res.problems), res.problems
     assert ex.calls == []
+
+
+# --- reviewer M6: 変更したファイルは通常のファイル（git のモード 100644）だけ。symlink・実行権・ハードリンクは落とす ----------
+@pytest.mark.parametrize("kind", ["symlink", "exec", "hardlink", "symlink_dir", "symlink_parent"])
+def test_changed_files_must_be_plain_regular_files(wt, tmp_path, kind):
+    import os
+
+    _agent(wt, BOTH_RECIPE)
+    fx = wt / f"v2/tests/fixtures/repair_{SLUG}_{YMD}_c1.html"
+    outside = tmp_path / "outside.txt"
+    outside.write_text("<p>外のファイル</p>", encoding="utf-8")
+    if kind == "symlink":
+        fx.symlink_to(outside)
+    elif kind == "exec":
+        (wt / f"v2/tests/test_repair_{SLUG}_{YMD}.py").chmod(0o755)
+    elif kind == "hardlink":
+        os.link(outside, fx)
+    elif kind == "symlink_dir":
+        fx.symlink_to(tmp_path, target_is_directory=True)
+    else:   # 途中のディレクトリを symlink にして、外のファイルを許可パスの名前で見せる
+        real = tmp_path / "elsewhere"
+        real.mkdir()
+        (real / f"repair_{SLUG}_{YMD}_c2.html").write_text("<p>x</p>", encoding="utf-8")
+        link = wt / "v2/tests/fixtures/sub"
+        link.symlink_to(real, target_is_directory=True)
+    res = _check(wt)
+    assert not res.ok and any("通常のファイル" in p for p in res.problems), res.problems
+
+
+def test_plain_files_pass_the_mode_check(wt):
+    _agent(wt, BOTH_RECIPE, extra={f"v2/tests/fixtures/repair_{SLUG}_{YMD}_c1.html": "<p>x</p>"})
+    res = _check(wt)
+    assert res.ok, res.problems

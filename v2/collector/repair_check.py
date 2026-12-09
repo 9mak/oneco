@@ -18,6 +18,7 @@ from __future__ import annotations
 import html
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -75,6 +76,36 @@ def changed_files(wt: Path) -> list[str]:
     tracked = _git(wt, "diff", "--name-only", "origin/main").splitlines()
     untracked = _git(wt, "ls-files", "--others", "--exclude-standard").splitlines()
     return sorted({f for f in tracked + untracked if f})
+
+
+def file_problems(wt: Path, files: list[str]) -> list[str]:
+    """変更したファイルのうち、通常のファイル（git のモード 100644）でないもの。symlink（120000）・実行権（100755）・
+    ハードリンク（名前は許可パスでも中身は外のファイル）・途中のディレクトリが symlink のものを挙げる。消したファイルは見ない。"""
+    out: list[str] = []
+    root = os.path.realpath(wt)
+    for f in files:
+        p = wt / f
+        try:
+            st = os.lstat(p)
+        except FileNotFoundError:
+            continue
+        except OSError as e:
+            out.append(f"{f}（読めない: {type(e).__name__}）")
+            continue
+        if stat.S_ISLNK(st.st_mode):
+            why = "symlink"
+        elif not stat.S_ISREG(st.st_mode):
+            why = "通常のファイルでない"
+        elif st.st_mode & 0o111:
+            why = "実行権がある"
+        elif st.st_nlink != 1:
+            why = "ハードリンク"
+        elif os.path.realpath(p) != os.path.join(root, f):
+            why = "途中のディレクトリが symlink"
+        else:
+            continue
+        out.append(f"{f}（{why}）")
+    return out
 
 
 def allowed_patterns(slug: str) -> list[re.Pattern[str]]:
@@ -163,6 +194,9 @@ def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = T
     outside = [f for f in files if not any(p.fullmatch(f) for p in pats)]
     if outside:
         problems.append("触ってよいパス以外を変えている: " + "・".join(outside[:8]))
+    odd = file_problems(wt, files)
+    if odd:
+        problems.append("変更したファイルが通常のファイル（git のモード 100644）でない: " + "・".join(odd[:8]))
     recipe_rel = f"v2/recipes/{slug}.yaml"
     new_tests = [f for f in files if re.fullmatch(rf"v2/tests/test_repair_{re.escape(slug)}_\d{{8}}\.py", f)]
     if recipe_rel not in files:
