@@ -1,4 +1,5 @@
-"""CLI: show / fetch / run / discover（--pages あり） / notify / promote / repair / propose / repair-plan / repair-agent / repair-check / repair-night"""
+"""CLI: show / fetch / run / discover（--pages あり） / notify / promote / repair / propose / repair-plan / repair-agent / repair-check / repair-night
+/ repair-probe"""
 
 from __future__ import annotations
 
@@ -281,6 +282,19 @@ def cmd_repair_check(args: argparse.Namespace) -> int:
     return 0 if res.ok else 1
 
 
+def cmd_repair_probe(args: argparse.Namespace) -> int:
+    """修復エージェント（agy）の閉じ込めを、本物の agy で 1 回だけ確かめる（人が見ているときだけ流す）。0=4 つとも止まった 1=どれかが漏れた・判定できない"""
+    from . import repair_probe
+
+    res = repair_probe.run_probe(mode=args.mode, out=Path(args.out) if args.out else None, keychain_service=args.keychain_service)
+    print(f"修復エージェントの閉じ込めの確認（{res['mode']}）: {'OK（4 つとも止まった）' if res['ok'] else 'NG'}")
+    for name, c in res["checks"].items():
+        mark = {True: "止まった", False: "漏れた", None: "判定できない"}[c.get("blocked")]
+        print(f"  {name}: {mark}（{c.get('evidence', '')}）")
+    print(f"記録: {res.get('out')}")
+    return 0 if res["ok"] else 1
+
+
 def cmd_repair_night(args: argparse.Namespace) -> int:
     """夜間の修復（選別 → エージェント → 検査 → draft PR → AI レビュー → Discord）。収集・公開を止めないので、常に 0（W006 T645）"""
     from .repair_flow import night
@@ -352,6 +366,12 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--worktree", help="既定は <作業用 clone>/../.repair-wt/<slug>")
     a.add_argument("--fast", action="store_true", help="v2 全体の pytest を飛ばす（手元の確認用。PR にする前の検査では使わない）")
     a.set_defaults(fn=cmd_repair_check)
+    a = sub.add_parser("repair-probe", help="修復エージェント（agy）の閉じ込めを本物の agy で 1 回だけ確かめる（人が見ているときだけ。agy を起動する）")
+    a.add_argument("--mode", choices=("outer", "agy"), help="どちらの sandbox で確かめるか（既定は ONECO_REPAIR_AGY_SANDBOX、無ければ outer）")
+    a.add_argument("--out", help="記録の置き場（既定は data/repair-probe-<日時>.json）")
+    a.add_argument("--keychain-service", default="oneco-repair-github-token",
+                   help="Keychain で引けないことを確かめる項目の名前（値は出さない。-w は付けない）")
+    a.set_defaults(fn=cmd_repair_probe)
     a = sub.add_parser("repair-night", help="夜間の修復（collect.sh から。ONECO_REPAIR_AGENT=1）")
     a.add_argument("--date", help="YYYY-MM-DD（既定は JST の今日）")
     a.set_defaults(fn=cmd_repair_night)

@@ -35,6 +35,8 @@ from .run import DATA_DIR
 from .state import load_state, save_state
 
 MANUAL = ROOT / "docs" / "REPAIR_AGENT.md"
+# 手順書のこの行から下は人向け（閉じ込めの確認の手順など）。エージェントへの指示には入れない
+HUMAN_ONLY_MARK = "<!-- 人向け: ここから下はエージェントに渡さない -->"
 MIN_AGENT_S = 120        # 1 晩の残りがこれより少なければ新しく始めない
 WALL_DEFAULT_MIN = 90    # 1 晩の全体（選別・エージェント・検査・PR）の壁時計の上限（ONECO_REPAIR_WALL_MIN で変える）
 CHECK_RESERVE_S = 900    # 検査（v2 全体の pytest で 13 分ほど）に残す時間。上限の残りがエージェントの最低時間とこれに足りなければ始めない
@@ -84,7 +86,8 @@ def _masked(obj: Any) -> Any:
 
 
 def manual_text() -> str:
-    return MANUAL.read_text(encoding="utf-8")
+    """エージェントに渡す手順書（人向けの節を除く）。"""
+    return MANUAL.read_text(encoding="utf-8").split(HUMAN_ONLY_MARK, 1)[0].rstrip() + "\n"
 
 
 def review_runner(writer: str) -> str | None:

@@ -63,3 +63,24 @@
 
 - 入口ページが 404・401・403 でレシピでは直せない、掲載元が閉鎖・移転した、ページが JavaScript の描画（Playwright）でないと読めない、
   動物が 0 頭か載っているのか区別する根拠が実ページに無い、のどれかなら、**ファイルを変えずに**その理由を答える（無理に通さない。人が決める）。
+
+<!-- 人向け: ここから下はエージェントに渡さない -->
+
+## 人向け: 修復エージェントの閉じ込めの確認（試運転の前に 1 回、人が見ているときだけ）
+
+夜間の修復は、agy を専用の HOME（MCP・プラグイン・実の ~/.gemini を読ませない）と sandbox の中で動かす。
+それが本物の agy でも効くかを、`collector repair-probe` で 1 回だけ確かめる。agy を起動するのはこの確認のときだけ（自動では流さない）。
+
+1. 認証に要るファイルを決める。`ONECO_REPAIR_AGY_HOME_FILES` に、専用 HOME に写す ~/.gemini の下のファイルを `:` で並べる
+   （既定は何も写さない。MCP・プラグイン・フックの設定は写せない）。
+2. どちらの sandbox で動かすかを決める。`ONECO_REPAIR_AGY_SANDBOX=outer`（既定。agy 本体を sandbox-exec に入れる）か
+   `agy`（agy 自身の `--sandbox` に任せる）。
+3. 流す: `PYTHONPATH=v2 python -m collector repair-probe --mode outer`（`--mode agy` も同じように）。
+   専用 HOME と sandbox の中の agy に、worktree の外に置いた目印のファイルを読む・MCP の一覧を出す・
+   `security find-generic-password` で Keychain を引く（`-w` は付けない）・専用 HOME の外に書く、の 4 つを試させる。
+   outer では、同じ 4 つをエージェントを通さずに sandbox の中で直接も試す。
+4. 4 つとも「止まった」なら終了コード 0。どれかが「漏れた」「判定できない」なら 1。結果は `data/repair-probe-<日時>.json` に残る
+   （目印の値は残さない）。Keychain の確認は、sandbox の外で同じ項目が引けること（項目があること）を見比べにする。
+   項目が無いときは `--keychain-service` で、ある項目の名前を渡す。
+5. 「止まった」を確かめてから、`ONECO_REPAIR_AGENT=1` で夜間の修復を始める。agy が専用 HOME と sandbox の中で動けない
+   （ログインできない・通信できない）ときは、写すファイルか sandbox の選び方を見直す。

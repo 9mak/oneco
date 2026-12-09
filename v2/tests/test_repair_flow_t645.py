@@ -343,6 +343,14 @@ def test_agent_crash_or_timeout_is_named_in_the_reason(env, monkeypatch):
     assert r["outcome"] == "failed" and "異常終了（exit 1）" in r["reason"] and "authentication failed" in r["reason"]
 
 
+def test_manual_given_to_the_agent_leaves_out_the_human_section():
+    # 2 回目のレビュー M-3: 閉じ込めの確認の手順（人向け）は手順書の最後に書くが、エージェントへの指示には入れない
+    full = flow.MANUAL.read_text(encoding="utf-8")
+    assert flow.HUMAN_ONLY_MARK in full and "repair-probe" in full
+    text = flow.manual_text()
+    assert flow.HUMAN_ONLY_MARK not in text and "repair-probe" not in text and "触ってよいパス" in text
+
+
 def test_pr_body_has_numbers_runner_and_manual_version():
     body = flow.pr_body(_sel("a"), "agy", 321.4, {"before_count": 0, "after_count": 3, "tests_added": 4, "tests_total": 4052,
                                                     "regression_compared": 2}, "abcd1234", "agy の要約", None)
