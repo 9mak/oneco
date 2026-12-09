@@ -343,6 +343,18 @@ def test_agent_crash_or_timeout_is_named_in_the_reason(env, monkeypatch):
     assert r["outcome"] == "failed" and "異常終了（exit 1）" in r["reason"] and "authentication failed" in r["reason"]
 
 
+def test_agent_summary_in_the_pr_body_cannot_mention_or_link():
+    # 2 回目のレビュー minor: 要約はコードブロックに入れる（@メンションもリンクも効かない）。中の ``` で抜け出せない長さの囲いにする
+    summary = "直した。@9mak さん見て https://evil.test/x と [x](https://evil.test)\n```\n抜け出し ```` も"
+    body = flow.pr_body(_sel("a"), "agy", 1, {}, "m", summary, None)
+    block = body.split("エージェントの要約:", 1)[1].strip()
+    fence = block.splitlines()[0].removesuffix("text")
+    assert set(fence) == {"`"} and len(fence) >= 5
+    assert block.splitlines()[-1] == fence
+    assert "@9mak" in block and "https://evil.test/x" in block
+    assert "@9mak" not in body.split("エージェントの要約:", 1)[0]
+
+
 def test_manual_given_to_the_agent_leaves_out_the_human_section():
     # 2 回目のレビュー M-3: 閉じ込めの確認の手順（人向け）は手順書の最後に書くが、エージェントへの指示には入れない
     full = flow.MANUAL.read_text(encoding="utf-8")

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -95,6 +96,13 @@ def review_runner(writer: str) -> str | None:
     return "agy" if writer == "claude" else None
 
 
+def quote_block(text: str) -> str:
+    """コードブロックに入れる（@メンションもリンクも効かない）。囲いは、中にある ` の並びより長くして抜け出せないようにする。"""
+    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}text\n{text}\n{fence}"
+
+
 def zero_warning(sel: dict[str, Any], details: dict[str, Any]) -> str | None:
     """前回の収集で 1 頭以上いた slug を 0 頭にする修復なら、その短い説明（PR のタイトル・本文・通知に出す）。"""
     prev = sel.get("last_ok_count")
@@ -137,7 +145,7 @@ def pr_body(sel: dict[str, Any], runner: str, seconds: float, details: dict[str,
         "直す前に落ちる試験・pytest・ruff）は通っているが、中身は人が差分を見て判断する。merge すれば翌日の収集から本番に入る。採らないなら close。",
         "",
         "エージェントの要約:",
-        summary.strip() or "(なし)",
+        quote_block(summary.strip() or "(なし)"),
     ]
     return "\n".join(lines) + "\n"
 
@@ -196,7 +204,8 @@ def ai_review(pr_url: str, wt: Path, writer: str) -> str | None:
         if p.returncode != 0 or not text:
             return None
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8", dir=os.environ.get("TMPDIR")) as f:
-            f.write(f"AI レビュー（参考。shadow 段階。レビューした runner: {runner}・書いた runner: {writer}）\n\n{text[:REVIEW_BODY_CHARS]}\n")
+            f.write(f"AI レビュー（参考。shadow 段階。レビューした runner: {runner}・書いた runner: {writer}）\n\n"
+                    f"{quote_block(text[:REVIEW_BODY_CHARS])}\n")
             path = f.name
         try:
             _run(["gh", "pr", "comment", pr_url, "--body-file", path], cwd=wt)
