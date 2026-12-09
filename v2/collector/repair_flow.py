@@ -249,7 +249,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
                                  details=chk.details, manual_ver=mver, summary=a.get("summary") or "", fallback_from=fallback)
                 rec.update(outcome="pr_created", pr_url=url)
                 rec["review"] = ai_review(url, wt, runner)
-    except (StepError, OSError, RuntimeError, subprocess.TimeoutExpired, ValueError) as e:
+    except Exception as e:   # 思わぬ例外（エージェントの書いたファイルの形など）でも 1 晩を止めず、この slug を failed にする
         rec["outcome"], rec["reason"] = "failed", f"{type(e).__name__}: {e}"
     finally:
         try:
@@ -295,12 +295,17 @@ def night(date: str, data_dir: Path | None = None, *, clock: Callable[[], float]
     save_state(state)    # repair_hosts（ホスト障害の疑い）を持ち越す
     path = write_plan(plan, data_dir, date)
     print(f"repair-night: 対象 {len(plan['selected'])} 件・外した {len(plan['excluded'])} 件（{path}）" + (f"。未マージのブランチの確認に失敗: {err}" if err else ""))
-    results = []
-    for sel in plan["selected"]:
-        r = process_slug(sel, date, data_dir, budget)
-        print(f"  {sel['slug']}: {r['outcome']} {r.get('pr_url') or r.get('reason') or ''}")
-        results.append(r)
-    if results:
-        _notify(night_message(date, results))
+    results: list[dict[str, Any]] = []
+    try:
+        for sel in plan["selected"]:
+            try:
+                r = process_slug(sel, date, data_dir, budget)
+            except Exception as e:   # 記録の書き出しなどで落ちても、次の slug と通知へ進む
+                r = {"slug": sel.get("slug", "?"), "outcome": "failed", "reason": f"{type(e).__name__}: {e}"}
+            print(f"  {r['slug']}: {r['outcome']} {r.get('pr_url') or r.get('reason') or ''}")
+            results.append(r)
+    finally:
+        if results:     # 途中で止まっても、そこまでの結果は必ず送る
+            _notify(night_message(date, results))
     rotate_attempts(data_dir / ATTEMPTS_DIRNAME, date)
     return 0

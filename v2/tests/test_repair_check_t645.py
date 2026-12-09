@@ -497,3 +497,22 @@ def test_no_tests_run_after_the_night_deadline(wt):
     res = rc.check(SLUG, wt, exec_fn=ex, deadline=time.monotonic() - 1)
     assert not res.ok and any("時間の上限" in p for p in res.problems)
     assert ex.calls == []
+
+
+# --- reviewer M3: エージェントが書いた _pages.json の型が違っても、例外で止めずに検査の指摘にする -------------------------------
+@pytest.mark.parametrize("pages", [
+    "[1, 2]",
+    '"x"',
+    '{"https://x.test/animals/1.html": 1}',
+    '{"https://x.test/animals/1.html": ["repair_x_test_20261121_c1.html"]}',
+    '{"1": "repair_x_test_20261121_c1.html"}',
+    '{"https://x.test/animals/1.html": "../../registry/sources.yaml"}',
+    '{"https://x.test/animals/1.html": "x_test_20261001.html"}',
+    "{not json",
+    "[" * 5000 + "]" * 5000,
+], ids=["list", "str", "int_value", "list_value", "not_url", "path_escape", "other_fixture", "not_json", "deep_nest"])
+def test_broken_pages_json_is_a_problem_not_a_crash(wt, pages):
+    _agent(wt, BOTH_RECIPE, extra={f"v2/tests/fixtures/repair_{SLUG}_{YMD}_pages.json": pages,
+                                   f"v2/tests/fixtures/repair_{SLUG}_{YMD}_c1.html": "<p>x</p>"})
+    res = _check(wt)
+    assert not res.ok and any("_pages.json" in p for p in res.problems), res.problems

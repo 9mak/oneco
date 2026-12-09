@@ -186,6 +186,33 @@ def test_check_is_given_the_night_deadline(env):
     assert env.check_kw.get("deadline") == 1000.0 + 5400
 
 
+# --- reviewer M3: 1 件の思わぬ例外で 1 晩を止めない。slug ごとに failed にして、通知は必ず送る ------------------------------
+def test_unexpected_exception_in_a_slug_is_recorded_as_failed(env, monkeypatch):
+    def boom(slug, wt, **kw):
+        raise TypeError("expected str, got list")
+
+    monkeypatch.setattr(rcheck, "check", boom)
+    r = env.process("a")
+    assert r["outcome"] == "failed" and "TypeError" in r["reason"]
+    assert _record(env)["outcome"] == "failed"
+    assert ("remove", "a") in env.calls
+
+
+def test_night_sends_the_message_even_when_a_slug_crashes(env, monkeypatch, tmp_path):
+    data = _night_env(env, monkeypatch, tmp_path, ["a", "b", "c"])
+    orig = flow.process_slug
+
+    def crash_on_b(sel, *a, **kw):
+        if sel["slug"] == "b":
+            raise KeyError("pr_url")
+        return orig(sel, *a, **kw)
+
+    monkeypatch.setattr(flow, "process_slug", crash_on_b)
+    assert flow.night(DATE, data_dir=data) == 0
+    assert [p["slug"] for p in env.published] == ["a", "c"]
+    assert len(env.sent) == 1 and "直した PR 2 件" in env.sent[0] and "b（KeyError" in env.sent[0]
+
+
 def test_check_is_limited_to_todays_files(env):
     env.process("a")
     assert env.check_kw.get("ymd") == "20261121"     # 前の日の修復の fixture は変えさせない（B2）

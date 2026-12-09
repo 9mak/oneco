@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import os
 import re
 import stat
@@ -238,14 +239,22 @@ def _today_fixture(wt: Path, slug: str, ymd: str | None = None) -> tuple[Path | 
 
 
 def _pages(wt: Path, slug: str, ymd: str, url: str, entry: Path) -> dict[str, str]:
+    """今日の入口ページと、_pages.json に並べた辿る先のページ（{URL: fixtures のファイル名}）。
+    エージェントが書いたファイルなので形を確かめる: URL は http(s)、ファイル名はその日のこの slug の repair_<slug>_<日付>_*.html だけ。
+    形が違えば ValueError（検査の指摘にする）。"""
     pages = {url: entry.read_text(encoding="utf-8")}
     meta = wt / f"v2/tests/fixtures/repair_{slug}_{ymd}_pages.json"
     if meta.exists():
-        import json
-
         data = json.loads(meta.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError(f"{{URL: ファイル名}} の形でない（{type(data).__name__}）")
+        own = re.compile(rf"repair_{re.escape(slug)}_{re.escape(ymd)}_[A-Za-z0-9_.-]+\.html")
         for u, name in data.items():
-            pages[u] = (wt / "v2/tests/fixtures" / Path(name).name).read_text(encoding="utf-8")
+            if not (isinstance(u, str) and u.startswith(("http://", "https://"))):
+                raise ValueError(f"URL でないキー {str(u)[:80]!r}")
+            if not (isinstance(name, str) and own.fullmatch(name)):
+                raise ValueError(f"ファイル名が repair_{slug}_{ymd}_*.html でない: {str(name)[:80]!r}")
+            pages[u] = (wt / "v2/tests/fixtures" / name).read_text(encoding="utf-8")
     return pages
 
 
@@ -407,8 +416,8 @@ def _check_today(wt: Path, slug: str, source: Any, entry: Path, ymd: str, new_re
                  problems: list[str], d: dict[str, Any]) -> None:
     try:
         pages = _pages(wt, slug, ymd, source.url, entry)
-    except (OSError, ValueError) as e:
-        problems.append(f"今日のページの保存（_pages.json）が読めない: {e}")
+    except (OSError, ValueError, TypeError, RecursionError) as e:
+        problems.append(f"今日のページの保存（_pages.json）が読めない: {type(e).__name__}: {str(e)[:200]}")
         return
     d["before_count"] = None
     if old_text:
