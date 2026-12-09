@@ -43,7 +43,7 @@ from .fetch import FakeFetcher
 from .recipe import Recipe
 from .recipe_schema import validate_recipe_dict
 from .registry import load_sources
-from .repair_agent import agent_env
+from .repair_agent import GIT_SAFE, agent_env
 from .repair_sandbox import ExecFn
 
 TARGETED_TIMEOUT_S = 900
@@ -69,7 +69,10 @@ class CheckResult:
 
 
 def _git(wt: Path, *args: str) -> str:
-    p = subprocess.run(["git", "-C", str(wt), *args], capture_output=True, text=True, check=False)
+    """検査の git。フック・fsmonitor・置き換えの参照を使わず、diff は外部 diff と textconv を使わない（repair_agent.GIT_SAFE）。"""
+    if args[:1] == ("diff",):
+        args = ("diff", "--no-ext-diff", "--no-textconv", *args[1:])
+    p = subprocess.run(["git", *GIT_SAFE, "-C", str(wt), *args], capture_output=True, text=True, check=False)
     if p.returncode != 0:
         raise RuntimeError(f"git {' '.join(args[:2])} が失敗: {(p.stderr or p.stdout).strip()[:200]}")
     return p.stdout

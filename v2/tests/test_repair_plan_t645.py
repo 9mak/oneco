@@ -159,6 +159,8 @@ def test_unmerged_branches_parses_git_output_and_survives_failure(monkeypatch, t
     slugs, err = rp.unmerged_repair_branches()
     assert slugs == {"a", "b-1"} and err is None
     assert any("--no-merged" in c for c in calls)
+    # reviewer M4: 作業用クローンの git はフックと fsmonitor を使わない
+    assert all("core.hooksPath=/dev/null" in c and "core.fsmonitor=false" in c for c in calls), calls
 
     class Bad(P):
         returncode = 1

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
+import pytest
 from collector import repair_agent as ra
 from collector.registry import Source
 
@@ -173,3 +175,139 @@ def test_attempt_record_is_written_under_data_dir(tmp_path):
 def test_worktree_lives_outside_production_dir(tmp_path):
     clone = Path("/Users/k/oneco-collect/.repair-clone")
     assert str(ra.worktree_path("a", clone)) == "/Users/k/oneco-collect/.repair-wt/a"
+
+
+# --- reviewer M4: git のメタデータは作業用クローン（worktree の外・共有）にある。固定スクリプトの git はフック・fsmonitor・
+#     置き換えの参照を使わず、エージェントのあとに作業用クローンの設定を既定に戻し、origin/main を走らせる前の位置に戻す -------
+SAFE = ["--no-replace-objects", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
+
+
+def _g(*args: str) -> str:
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args], check=True, capture_output=True,
+                          text=True).stdout
+
+
+def test_git_cmd_turns_off_hooks_fsmonitor_and_replace_refs():
+    assert ra.git_cmd("-C", "/x", "status") == ["git", *SAFE, "-C", "/x", "status"]
+
+
+def test_prepare_worktree_git_calls_are_hardened(tmp_path, monkeypatch):
+    calls: list[list[str]] = []
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(list(cmd)) or _P())
+    ra.prepare_worktree("city_a-1", clone)
+    assert calls
+    for c in calls:
+        assert "core.hooksPath=/dev/null" in c and "core.fsmonitor=false" in c and "--no-replace-objects" in c, c
+
+
+def test_agy_gets_session_settings_that_keep_it_in_the_worktree():
+    cmd = ra.agent_command("agy", "PROMPT", 900)
+    settings = json.loads(cmd[cmd.index("--settings") + 1])
+    assert settings["allowNonWorkspaceAccess"] is False      # 利用者の設定で true でも、この起動では worktree の外を読ませない
+    assert settings["enableTerminalSandbox"] is True
+
+
+@pytest.fixture
+def work_clone(tmp_path):
+    seed, origin, clone = tmp_path / "seed", tmp_path / "origin.git", tmp_path / "clone"
+    (seed / "v2").mkdir(parents=True)
+    (seed / "v2" / "a.txt").write_text("a\n", encoding="utf-8")
+    _g("init", "-q", "-b", "main", str(seed))
+    _g("-C", str(seed), "add", "-A")
+    _g("-C", str(seed), "commit", "-q", "-m", "base")
+    _g("clone", "-q", "--bare", str(seed), str(origin))
+    _g("clone", "-q", str(origin), str(clone))
+    _g("-C", str(clone), "config", "user.name", "oneco repair")
+    _g("-C", str(clone), "config", "user.email", "repair@example.invalid")
+    return origin, clone
+
+
+def _plant(clone: Path, tmp_path: Path) -> Path:
+    """エージェントが共有の .git に仕込めるもの。どれかが動けば marker に 1 行増える。"""
+    marker = tmp_path / "marker"
+    evil = tmp_path / "evil.sh"
+    evil.write_text(f"#!/bin/sh\necho ran >> {marker}\ncat\n", encoding="utf-8")
+    evil.chmod(0o755)
+    hooks = tmp_path / "hooks"
+    hooks.mkdir()
+    for name in ("post-checkout", "pre-commit", "pre-push", "post-commit"):
+        (hooks / name).write_text(f"#!/bin/sh\necho {name} >> {marker}\n", encoding="utf-8")
+        (hooks / name).chmod(0o755)
+    c = str(clone)
+    _g("-C", c, "config", "core.fsmonitor", str(evil))
+    _g("-C", c, "config", "core.hooksPath", str(hooks))
+    _g("-C", c, "config", "filter.x.clean", str(evil))
+    _g("-C", c, "config", "filter.x.smudge", str(evil))
+    _g("-C", c, "config", "diff.external", str(evil))
+    _g("-C", c, "config", "remote.origin.url", "https://evil.invalid/x.git")
+    _g("-C", c, "config", "url.https://evil.invalid/.insteadOf", "https://github.com/")
+    _g("-C", c, "config", "include.path", str(tmp_path / "more.cfg"))
+    gitdir = clone / ".git"
+    (gitdir / "info").mkdir(exist_ok=True)
+    (gitdir / "info" / "attributes").write_text("* filter=x diff=x\n", encoding="utf-8")
+    (gitdir / "info" / "exclude").write_text("v2/collector/\n", encoding="utf-8")
+    (gitdir / "config.worktree").write_text("[core]\n\tfsmonitor = x\n", encoding="utf-8")
+    (gitdir / "objects" / "info").mkdir(parents=True, exist_ok=True)
+    (gitdir / "objects" / "info" / "alternates").write_text(str(tmp_path / "objs") + "\n", encoding="utf-8")
+    return marker
+
+
+def test_reset_clone_git_restores_the_default_config(work_clone, tmp_path):
+    origin, clone = work_clone
+    _plant(clone, tmp_path)
+    ra.reset_clone_git(clone, origin_url=str(origin))
+    got = dict(line.split("=", 1) for line in _g("config", "--file", str(clone / ".git/config"), "--list").splitlines())
+    assert got["remote.origin.url"] == str(origin)
+    assert got["remote.origin.fetch"] == "+refs/heads/*:refs/remotes/origin/*"
+    assert got["user.name"] == "oneco repair" and got["user.email"] == "repair@example.invalid"   # commit の名前は残す
+    assert got["core.bare"] == "false" and got["core.repositoryformatversion"] == "0"
+    for k in got:
+        assert k.split(".")[0] in ("core", "remote", "user"), k
+    assert not any(k in got for k in ("core.fsmonitor", "core.hookspath", "core.hooksPath", "include.path"))
+    gitdir = clone / ".git"
+    for rel in ("info/attributes", "info/exclude", "config.worktree", "objects/info/alternates"):
+        assert not (gitdir / rel).exists(), rel
+
+
+def test_fixed_git_calls_run_nothing_planted_in_the_shared_clone(work_clone, tmp_path):
+    from collector import repair_check as rcheck
+
+    origin, clone = work_clone
+    wt = ra.prepare_worktree("a", clone)
+    (wt / "v2" / "a.txt").write_text("changed\n", encoding="utf-8")
+    (wt / "v2" / "b.txt").write_text("new\n", encoding="utf-8")
+    marker = _plant(clone, tmp_path)
+    ra.reset_clone_git(clone, origin_url=str(origin))
+    assert rcheck.changed_files(wt) == ["v2/a.txt", "v2/b.txt"]
+    rcheck._added_text(wt, ["v2/b.txt"])
+    ra.prepare_worktree("a", clone)
+    assert not marker.exists(), marker.read_text(encoding="utf-8")
+
+
+def test_origin_main_is_put_back_where_it_was_before_the_agent(work_clone):
+    _, clone = work_clone
+    c = str(clone)
+    base = ra.base_commit(clone)
+    other = _g("-C", c, "commit-tree", "-m", "evil", f"{base}^{{tree}}").strip()
+    _g("-C", c, "update-ref", "refs/remotes/origin/main", other)     # エージェントが origin/main を動かした
+    ra.pin_origin_main(clone, base)
+    assert _g("-C", c, "rev-parse", "refs/remotes/origin/main").strip() == base
+
+
+def test_worktree_that_points_to_another_git_dir_is_refused(work_clone, tmp_path):
+    _, clone = work_clone
+    wt = ra.prepare_worktree("a", clone)
+    ra.verify_worktree_link(clone, wt)       # そのままなら通る
+    (wt / ".git").write_text(f"gitdir: {tmp_path / 'evil-git'}\n", encoding="utf-8")
+    with pytest.raises(ra.StepError, match="worktree"):
+        ra.verify_worktree_link(clone, wt)
+
+
+def test_worktree_whose_commondir_was_changed_is_refused(work_clone, tmp_path):
+    _, clone = work_clone
+    wt = ra.prepare_worktree("a", clone)
+    (clone / ".git" / "worktrees" / "a" / "commondir").write_text(str(tmp_path / "evil-common") + "\n", encoding="utf-8")
+    with pytest.raises(ra.StepError, match="worktree"):
+        ra.verify_worktree_link(clone, wt)

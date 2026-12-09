@@ -42,6 +42,10 @@ class Env:
         monkeypatch.setattr(flow, "load_sources", lambda *a, **k: [_src(s) for s in ("a", "b", "c")])
         monkeypatch.setattr(ra, "prepare_worktree", lambda slug, clone: self._wt(slug))
         monkeypatch.setattr(ra, "remove_worktree", lambda slug, clone: self.calls.append(("remove", slug)))
+        monkeypatch.setattr(ra, "reset_clone_git", lambda clone, origin_url=None: self.calls.append(("reset",)))
+        monkeypatch.setattr(ra, "base_commit", lambda clone: self.calls.append(("base",)) or "base123")
+        monkeypatch.setattr(ra, "verify_worktree_link", lambda clone, wt: self.calls.append(("verify",)))
+        monkeypatch.setattr(ra, "pin_origin_main", lambda clone, sha: self.calls.append(("pin", sha)))
         monkeypatch.setattr(ra, "read_api_key", lambda *a, **k: key)
         monkeypatch.setattr(ra, "run_agent", self._agent)
         monkeypatch.setattr(rcheck, "check", self._check)
@@ -97,6 +101,33 @@ def test_agy_success_creates_pr_reviews_with_other_runner_and_records(env):
     rec = _record(env)
     assert rec["outcome"] == "pr_created" and rec["pr_url"] and rec["attempts"][0]["runner"] == "agy"
     assert ("remove", "a") in env.calls
+
+
+def test_clone_git_is_reset_and_origin_main_pinned_around_the_agent(env):
+    # reviewer M4: エージェントは共有の .git を書き換えうる。前後で設定を既定に戻し、worktree のつながりを確かめ、
+    # origin/main をエージェントの前の位置に戻してから検査・push する
+    env.process("a")
+    seq = [c[0] for c in env.calls if c[0] in ("reset", "prepare", "base", "agent", "verify", "pin", "check", "remove")]
+    assert seq == ["reset", "prepare", "base", "agent", "reset", "verify", "pin", "check", "reset", "remove"]
+    assert ("pin", "base123") in env.calls
+
+
+def test_night_resets_the_clone_before_reading_its_branches(env, monkeypatch, tmp_path):
+    data = _night_env(env, monkeypatch, tmp_path, ["a"])
+    monkeypatch.setattr(flow, "unmerged_repair_branches", lambda: env.calls.append(("unmerged",)) or (set(), None))
+    flow.night(DATE, data_dir=data)
+    names = [c[0] for c in env.calls]
+    assert names.index("reset") < names.index("unmerged")
+
+
+def test_publish_and_review_git_calls_are_hardened(repo, monkeypatch):
+    _, wt = repo
+    _agent_work(wt)
+    details = {"ymd": "20261121", "checked_blobs": rcheck.blob_ids(wt, rcheck.changed_files(wt))}
+    calls = _gh(monkeypatch)
+    _publish(wt, details)
+    gits = [c for c in calls if c[0] == "git"]
+    assert gits and all("core.hooksPath=/dev/null" in c and "core.fsmonitor=false" in c for c in gits), gits
 
 
 def test_check_is_limited_to_todays_files(env):

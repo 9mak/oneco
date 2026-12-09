@@ -108,15 +108,15 @@ def publish_pr(*, slug: str, name: str, wt: Path, sel: dict[str, Any], runner: s
     if odd or sorted(files) != sorted(checked) or rcheck.blob_ids(wt, files) != checked:
         diff = odd or sorted(set(files) ^ set(checked)) or [f for f, s in rcheck.blob_ids(wt, files).items() if checked.get(f) != s]
         raise StepError(f"{slug}: 検査のあとにファイルが変わった（PR にしない）: " + "・".join(diff[:5]))
-    if _run(["git", "-C", w, "symbolic-ref", "-q", "HEAD"]).strip() != f"refs/heads/{branch}":
+    if _run(ra.git_cmd("-C", w, "symbolic-ref", "-q", "HEAD")).strip() != f"refs/heads/{branch}":
         raise StepError(f"{slug}: worktree が {branch} にいない")
-    _run(["git", "-C", w, "reset", "-q", "origin/main"])
-    _run(["git", "-C", w, "add", "--", *sorted(checked)])
-    _run(["git", "-C", w, "commit", "-q", "-m", f"v2 repair: {slug} のレシピ修正（{runner}・夜間の自動修復）"])
+    _run(ra.git_cmd("-C", w, "reset", "-q", "origin/main"))
+    _run(ra.git_cmd("-C", w, "add", "--", *sorted(checked)))
+    _run(ra.git_cmd("-C", w, "commit", "-q", "-m", f"v2 repair: {slug} のレシピ修正（{runner}・夜間の自動修復）"))
     bad = rcheck.commit_problems(wt, slug, checked, ymd)
     if bad:
         raise StepError(f"{slug}: push の前の検査で止めた: " + " / ".join(bad[:5]))
-    _run(_git("-C", w, "push", "--force-with-lease", "-u", "origin", branch))
+    _run(_git(*ra.GIT_SAFE, "-C", w, "push", "--force-with-lease", "-u", "origin", branch))
     out = _run(["gh", "pr", "create", "--draft", "--head", branch, "--title", f"v2 repair: {name}（{slug}）のレシピ修正（{runner}）",
                 "--body", pr_body(sel, runner, seconds, details, manual_ver, summary, fallback_from)], cwd=wt)
     return out.strip().splitlines()[-1] if out.strip() else "(URL 不明)"
@@ -128,7 +128,7 @@ def ai_review(pr_url: str, wt: Path, writer: str) -> str | None:
     if runner is None:
         return None
     try:
-        diff = _run(["git", "-C", str(wt), "diff", "origin/main"])[:REVIEW_DIFF_CHARS]
+        diff = _run(ra.git_cmd("-C", str(wt), "diff", "--no-ext-diff", "--no-textconv", "origin/main"))[:REVIEW_DIFF_CHARS]
         prompt = (
             "次はレシピ（YAML）の修正の差分です。自治体サイトの保護犬猫を読むレシピで、台帳の固定値（電話・所在地・URL・区分）は"
             "レシピに書かない決まりです。次の観点で誤りを探し、短く（日本語・箇条書き・最大 10 行）答えてください。"
@@ -185,7 +185,9 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
                     failures.append("claude: Keychain に oneco-anthropic-api-key が無い")
                     continue
             started = True
+            ra.reset_clone_git(clone)      # 前の slug のエージェントが共有の .git を書き換えていても、既定に戻してから git を使う
             wt = ra.prepare_worktree(slug, clone)
+            base = ra.base_commit(clone)
             env = ra.agent_env(runner, os.environ, api_key, python_dir=str(Path(sys.executable).parent))
             a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, budget.remaining())
             budget.spend(float(a.get("seconds") or 0))
@@ -193,6 +195,10 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
             if a.get("error"):
                 attempt.update(check_ok=False, problems=[f"{runner} を起動できない: {a['error']}"])
             else:
+                # エージェントのあと: 共有の .git の設定を既定に戻し、worktree のつながりを確かめ、origin/main を前の位置に戻す
+                ra.reset_clone_git(clone)
+                ra.verify_worktree_link(clone, wt)
+                ra.pin_origin_main(clone, base)
                 chk = rcheck.check(slug, wt, ymd=ymd)
                 problems = list(chk.problems)
                 if not chk.ok and (a.get("timed_out") or a.get("returncode")):
@@ -223,6 +229,10 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
     except (StepError, OSError, RuntimeError, subprocess.TimeoutExpired, ValueError) as e:
         rec["outcome"], rec["reason"] = "failed", f"{type(e).__name__}: {e}"
     finally:
+        try:
+            ra.reset_clone_git(clone)
+        except (StepError, OSError) as e:
+            print(f"  {slug}: 作業用クローンの設定を既定に戻せなかった: {e}")
         ra.remove_worktree(slug, clone)
     if rec["outcome"] != "skipped":
         ra.write_attempt_record(data_dir, date, slug, rec, name=f"{slug}.dry-run" if dry_run else slug)
@@ -248,6 +258,11 @@ def night(date: str, data_dir: Path | None = None) -> int:
         print(f"repair-night: {report_path.name} が無い（収集が動かなかった日）。何もしない")
         return 0
     report = json.loads(report_path.read_text(encoding="utf-8"))
+    try:
+        ra.reset_clone_git(clone_dir())    # 前の晩のエージェントが共有の .git を書き換えていても、fetch の前に既定に戻す
+    except (StepError, OSError) as e:
+        _notify(f"oneco 夜間修復 {date}: 作業用クローンの git の設定を既定に戻せないので、今夜は修復しない（{e}）")
+        return 0
     unmerged, err = unmerged_repair_branches()
     state = load_state()
     plan = select(report, load_sources(), state, date, unmerged=unmerged, attempts_root=data_dir / ATTEMPTS_DIRNAME, limit=max_per_night())

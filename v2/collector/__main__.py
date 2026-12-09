@@ -203,6 +203,8 @@ def _today() -> str:
 
 def cmd_repair_plan(args: argparse.Namespace) -> int:
     """その日の report から、修復エージェントに渡す slug を選んで data/repair-plan-<日付>.json に書く（W006 T645）。"""
+    from .propose import StepError, clone_dir
+    from .repair_agent import reset_clone_git
     from .repair_plan import (
         ATTEMPTS_DIRNAME,
         max_per_night,
@@ -217,6 +219,11 @@ def cmd_repair_plan(args: argparse.Namespace) -> int:
     report_path = DATA_DIR / f"report-{date}.json"
     if not report_path.exists():
         print(f"{report_path.name} が無い")
+        return 2
+    try:
+        reset_clone_git(clone_dir())     # エージェントが共有の .git を書き換えていても、fetch の前に既定に戻す
+    except (StepError, OSError) as e:
+        print(f"作業用クローンの git の設定を既定に戻せない: {e}")
         return 2
     unmerged, err = unmerged_repair_branches()
     state = load_state()

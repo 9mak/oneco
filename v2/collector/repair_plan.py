@@ -18,6 +18,7 @@ from . import repair_gate
 from .errors import host_of
 from .propose import StepError, _ensure_clone, _git, _run, clone_dir
 from .registry import Source
+from .repair_agent import GIT_SAFE, git_cmd
 from .run import _is_trip_failure
 
 DEFAULT_MAX = 5
@@ -84,8 +85,8 @@ def unmerged_repair_branches() -> tuple[set[str], str | None]:
     try:
         _ensure_clone(clone)
         c = str(clone)
-        _run(_git("-C", c, "fetch", "--prune", "origin"))
-        out = _run(["git", "-C", c, "branch", "-r", "--no-merged", "origin/main", "--list", "origin/repair/*"])
+        _run(_git(*GIT_SAFE, "-C", c, "fetch", "--prune", "origin"))
+        out = _run(git_cmd("-C", c, "branch", "-r", "--no-merged", "origin/main", "--list", "origin/repair/*"))
     except (StepError, OSError) as e:
         return set(), str(e)
     return {line.strip().removeprefix("origin/repair/") for line in out.splitlines() if line.strip()}, None

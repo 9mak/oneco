@@ -3,6 +3,11 @@
 作業用クローン（ONECO_REPAIR_CLONE。本番クローンとは別）の中に repair/<slug> の worktree を切り、その中だけで agy（主）か
 claude -p（予備）を動かす。子プロセスの環境変数は許可リスト方式で、Cloudflare・Discord・GitHub のトークンなどの秘密は渡さない。
 エージェントは push しない・PR を作らない（それは固定のスクリプト側）。指示文は docs/REPAIR_AGENT.md。
+
+git のメタデータ（設定・フック・参照）は worktree の外の作業用クローンにあり、エージェントが書き換えうる。そこで固定のスクリプトの
+git はフック・fsmonitor・置き換えの参照（refs/replace）を使わず（git_cmd）、エージェントのあとに作業用クローンの設定を既定に戻し
+（reset_clone_git）、worktree のつながりを確かめ（verify_worktree_link）、origin/main をエージェントを走らせる前の位置に戻す
+（pin_origin_main）。
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from .propose import StepError, _ensure_clone, _git, _run
-from .registry import Source
+from .registry import ROOT, Source
 
 AGENT_TIMEOUT_S = 900          # 1 件
 NIGHT_BUDGET_S = 3600          # 1 晩の合計
@@ -28,6 +33,13 @@ AGY_MODEL = "Gemini 4 Hydrogen (High)"
 CLAUDE_TOOLS = "Read,Edit,Write,Bash(python*),Bash(curl*),Glob,Grep"
 CLAUDE_MAX_TURNS = 60
 KEYCHAIN_SERVICE = "oneco-anthropic-api-key"
+# 固定のスクリプトの git に必ず付ける: フックを動かさない・fsmonitor を動かさない・refs/replace で中身を差し替えさせない
+GIT_SAFE = ("--no-replace-objects", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false")
+# agy のこの起動だけの設定（利用者の settings.json より優先。保存はされない）。worktree の外のファイルを読ませない・端末は閉じ込める
+AGY_SETTINGS = {"allowNonWorkspaceAccess": False, "enableTerminalSandbox": True}
+# 作業用クローンの設定のうち、既定に戻すときに残すもの（commit の名前と、ファイルシステムに合わせた値）
+_KEEP_BOOL = ("core.filemode", "core.ignorecase", "core.precomposeunicode")
+_KEEP_TEXT = ("user.name", "user.email")
 # 子プロセスに渡す環境変数。これ以外（ONECO_GITHUB_TOKEN・CLOUDFLARE_*・DISCORD_*・HEALTHCHECK_*・AWS_*・GH_TOKEN など）は渡さない
 ENV_ALLOW = ("PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "USER", "LOGNAME", "TERM", "ANTHROPIC_API_KEY")
 
@@ -43,11 +55,17 @@ def agent_env(runner: str, base: Mapping[str, str], api_key: str | None = None, 
     return env
 
 
+def git_cmd(*args: str) -> list[str]:
+    """固定のスクリプトの git（GIT_SAFE つき）。"""
+    return ["git", *GIT_SAFE, *args]
+
+
 def agent_command(runner: str, prompt: str, timeout_s: int) -> list[str]:
     if runner == "agy":
-        # --add-dir は付けない（作業ディレクトリ = worktree の中だけ）
-        return ["agy", "-p", prompt, "--mode", "auto", "--sandbox", "--model", AGY_MODEL,
-                "--print-timeout", f"{timeout_s}s", "--output-format", "json"]
+        # --add-dir は付けない（作業ディレクトリ = worktree の中だけ）。利用者の settings.json が worktree の外の読み書きを
+        # 許していても、この起動では --settings で止める
+        return ["agy", "-p", prompt, "--mode", "auto", "--sandbox", "--settings", json.dumps(AGY_SETTINGS),
+                "--model", AGY_MODEL, "--print-timeout", f"{timeout_s}s", "--output-format", "json"]
     if runner == "claude":
         return ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", CLAUDE_TOOLS,
                 "--max-turns", str(CLAUDE_MAX_TURNS), "--output-format", "json"]
@@ -114,26 +132,99 @@ def prepare_worktree(slug: str, clone: Path) -> Path:
     _ensure_clone(clone)
     c = str(clone)
     wt = worktree_path(slug, clone)
-    _run(_git("-C", c, "fetch", "--prune", "origin"))
+    _run(_git(*GIT_SAFE, "-C", c, "fetch", "--prune", "origin"))
     # propose が同じクローンで repair/<slug> を checkout していると worktree add -B が拒否されるので、先に外す
-    _run(["git", "-C", c, "checkout", "--detach", "origin/main"])
+    _run(git_cmd("-C", c, "checkout", "--detach", "origin/main"))
     if wt.exists():
         try:
-            _run(["git", "-C", c, "worktree", "remove", "--force", str(wt)])
+            _run(git_cmd("-C", c, "worktree", "remove", "--force", str(wt)))
         except StepError:
             shutil.rmtree(wt, ignore_errors=True)
-    _run(["git", "-C", c, "worktree", "prune"])
+    _run(git_cmd("-C", c, "worktree", "prune"))
     wt.parent.mkdir(parents=True, exist_ok=True)
-    _run(["git", "-C", c, "worktree", "add", "-B", f"repair/{slug}", str(wt), "origin/main"])
+    _run(git_cmd("-C", c, "worktree", "add", "-B", f"repair/{slug}", str(wt), "origin/main"))
     return wt
 
 
 def remove_worktree(slug: str, clone: Path) -> None:
     wt = worktree_path(slug, clone)
     try:
-        _run(["git", "-C", str(clone), "worktree", "remove", "--force", str(wt)])
+        _run(git_cmd("-C", str(clone), "worktree", "remove", "--force", str(wt)))
     except (StepError, OSError):
         shutil.rmtree(wt, ignore_errors=True)
+
+
+def trusted_origin_url() -> str:
+    """作業用クローンの origin の正しい URL。作業用クローンの設定はエージェントが書き換えうるので、collector が動いている
+    クローン（本番のリポジトリ）の origin を正とする。"""
+    url = _run(git_cmd("-C", str(ROOT), "remote", "get-url", "origin")).strip()
+    if not url or any(ch.isspace() for ch in url):
+        raise StepError(f"origin の URL が読めない: {url!r}")
+    return url
+
+
+def _config_quote(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def reset_clone_git(clone: Path, origin_url: str | None = None) -> None:
+    """作業用クローンの git の設定を既定に戻す（core の基本・origin・commit の名前だけ）。fsmonitor・フック・フィルタ・外部 diff・
+    insteadOf・include・worktree ごとの設定・info/attributes・info/exclude・grafts・alternates を消す。クローンがまだ無ければ何もしない。"""
+    gitdir = clone / ".git"
+    if not gitdir.is_dir():
+        return
+    url = origin_url or trusted_origin_url()
+    cfg = gitdir / "config"
+    keep: dict[str, str] = {}
+    if cfg.exists():
+        listed = _run(["git", "config", "--file", str(cfg), "--null", "--list"])   # --file では include を辿らない
+        for item in listed.split("\0"):
+            key, _, value = item.partition("\n")
+            key = key.lower()
+            if key in _KEEP_BOOL and value in ("true", "false"):
+                keep[key] = value
+            elif key in _KEEP_TEXT and value and "\n" not in value:
+                keep[key] = value
+    lines = ["[core]", "\trepositoryformatversion = 0", "\tbare = false", "\tlogallrefupdates = true"]
+    lines += [f"\t{k.split('.', 1)[1]} = {keep[k]}" for k in _KEEP_BOOL if k in keep]
+    lines += ['[remote "origin"]', f"\turl = {_config_quote(url)}", "\tfetch = +refs/heads/*:refs/remotes/origin/*"]
+    if any(k in keep for k in _KEEP_TEXT):
+        lines += ["[user]"] + [f"\t{k.split('.', 1)[1]} = {_config_quote(keep[k])}" for k in _KEEP_TEXT if k in keep]
+    tmp = gitdir / "config.oneco-reset"
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(tmp, cfg)
+    for rel in ("config.worktree", "info/attributes", "info/exclude", "info/grafts", "objects/info/alternates",
+                "objects/info/http-alternates"):
+        (gitdir / rel).unlink(missing_ok=True)
+    for extra in (gitdir / "worktrees").glob("*/config.worktree"):
+        extra.unlink(missing_ok=True)
+
+
+def verify_worktree_link(clone: Path, wt: Path) -> None:
+    """worktree の .git が作業用クローンの worktrees/<名前> を指し、その commondir が作業用クローンの .git のままか。
+    書き換えられていたら、固定のスクリプトの git がエージェントの用意した設定で動くので、止める。"""
+    admin = (clone / ".git" / "worktrees" / wt.name).resolve()
+    try:
+        link = (wt / ".git").read_text(encoding="utf-8").strip()
+        common = (admin / "commondir").read_text(encoding="utf-8").strip()
+    except OSError as e:
+        raise StepError(f"worktree のつながりが読めない: {type(e).__name__}") from e
+    if (wt / ".git").is_symlink() or not link.startswith("gitdir: ") or Path(link[8:]).resolve() != admin:
+        raise StepError(f"worktree の .git が作業用クローンを指していない: {link[:120]}")
+    if (admin / common).resolve() != (clone / ".git").resolve():
+        raise StepError(f"worktree の commondir が作業用クローンの .git でない: {common[:120]}")
+    if (admin / "config.worktree").exists():
+        raise StepError("worktree に config.worktree がある")
+
+
+def base_commit(clone: Path) -> str:
+    """エージェントを走らせる前の origin/main の commit。"""
+    return _run(git_cmd("-C", str(clone), "rev-parse", "--verify", "origin/main^{commit}")).strip()
+
+
+def pin_origin_main(clone: Path, sha: str) -> None:
+    """origin/main を、エージェントを走らせる前の位置に戻す（検査・push の前に。エージェントが動かしていても差分の基準を変えさせない）。"""
+    _run(git_cmd("-C", str(clone), "update-ref", "refs/remotes/origin/main", sha))
 
 
 def extract_summary(stdout: str) -> str:

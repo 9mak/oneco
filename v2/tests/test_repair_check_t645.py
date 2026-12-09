@@ -446,3 +446,23 @@ def test_full_run_leaves_out_the_test_that_needs_a_local_http_server(wt):
     rc.check(SLUG, wt, exec_fn=ex)
     full = next(c for c in ex.calls if "v2" in c and "ruff" not in c)
     assert "--ignore" in full and full[full.index("--ignore") + 1] == "v2/tests/test_deadman_workflow.py"
+
+
+# --- reviewer M4: 検査の git もフック・fsmonitor・置き換えの参照・外部 diff を使わない --------------------------------------
+def test_check_git_calls_are_hardened(wt, monkeypatch):
+    real = subprocess.run
+    seen: list[list[str]] = []
+
+    def spy(cmd, *a, **kw):
+        if cmd and cmd[0] == "git":
+            seen.append(list(cmd))
+        return real(cmd, *a, **kw)
+
+    monkeypatch.setattr(subprocess, "run", spy)
+    _agent(wt, BOTH_RECIPE)
+    _check(wt)
+    assert seen
+    for c in seen:
+        assert "core.hooksPath=/dev/null" in c and "core.fsmonitor=false" in c and "--no-replace-objects" in c, c
+        if "diff" in c:
+            assert "--no-ext-diff" in c and "--no-textconv" in c, c
