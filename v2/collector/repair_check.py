@@ -8,6 +8,9 @@
   5 差分に個人の連絡先（携帯・メール）が無い
   6 追加した試験は直す前のレシピでは落ちる（Red）→ 直したレシピで通る（Green）→ v2 全体の pytest → ruff
 1〜5 は安く、6 は遅い。1〜5 で落ちたら 6 は動かさない。
+6 はエージェントの書いた試験コードを実行するので、先に AST で読んで危ない書き方を落とし（repair_sandbox.screen_test_code）、
+macOS の sandbox-exec の中で動かす（通信なし・書き込みは worktree と専用の一時ディレクトリだけ・秘密の場所は読めない）。
+sandbox-exec が無い環境では 6 を動かさず、検査を通さない。
 """
 
 from __future__ import annotations
@@ -17,14 +20,15 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unicodedata
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from . import repair_sandbox as sandbox
 from .ai_repair import (
     MAX_FIXTURE_SAMPLES,
     _fixture_name_pattern,
@@ -38,6 +42,7 @@ from .recipe import Recipe
 from .recipe_schema import validate_recipe_dict
 from .registry import load_sources
 from .repair_agent import agent_env
+from .repair_sandbox import ExecFn
 
 TARGETED_TIMEOUT_S = 900
 FULL_TIMEOUT_S = 1800
@@ -50,24 +55,12 @@ _MOBILE = re.compile(r"(?<![0-9])0[5789]0[-‐‑–—−\s.]?[0-9]{4}[-‐‑�
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]{2,}\s*(?:@|\(a\)|\[at\]|\(at\))\s*([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", re.I)
 _OK_EMAIL_DOMAIN = ("example", "mihon.jp", ".lg.jp", ".go.jp")
 
-ExecFn = Callable[[list[str], Path, dict[str, str] | None, int], tuple[int, str]]
-
 
 @dataclass
 class CheckResult:
     ok: bool
     problems: list[str] = field(default_factory=list)
     details: dict[str, Any] = field(default_factory=dict)
-
-
-def default_exec(cmd: list[str], cwd: Path, env: dict[str, str] | None, timeout: int) -> tuple[int, str]:
-    try:
-        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return 124, f"時間切れ（{timeout} 秒）"
-    except OSError as e:
-        return 127, f"{type(e).__name__}: {e}"
-    return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
 def _git(wt: Path, *args: str) -> str:
@@ -156,7 +149,8 @@ def _pages(wt: Path, slug: str, ymd: str, url: str, entry: Path) -> dict[str, st
     return pages
 
 
-def check(slug: str, wt: Path, exec_fn: ExecFn = default_exec, run_full: bool = True) -> CheckResult:
+def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = True) -> CheckResult:
+    """exec_fn を渡さなければ、6 は sandbox-exec の中で動かす（試験では差し替える）。"""
     problems: list[str] = []
     d: dict[str, Any] = {}
     if not _SAFE_SLUG.fullmatch(slug):
@@ -215,10 +209,35 @@ def check(slug: str, wt: Path, exec_fn: ExecFn = default_exec, run_full: bool = 
     if hits:
         problems.append("差分に個人の連絡先らしい文字列がある（" + "・".join(hits) + "。伏せ字 0X0-0000-0000・masked@example.jp にする）")
 
+    # 5b 追加した試験を、動かす前に読む（危ない import・動的な実行・worktree の外を指す open や Path を落とす）
+    for t in new_tests:
+        try:
+            src = (wt / t).read_text(encoding="utf-8")
+        except (OSError, ValueError) as e:
+            problems.append(f"追加した試験 {t} が読めない: {type(e).__name__}")
+            continue
+        bad = sandbox.screen_test_code(src, t)
+        if bad:
+            problems.append(f"追加した試験 {t} に、動かす前の検査で落とす書き方がある: " + " / ".join(bad[:5]))
+
     if problems:
         return CheckResult(False, problems, d)
 
-    # 6 Red → Green → 全体 → ruff
+    # 6 Red → Green → 全体 → ruff（sandbox-exec の中で）
+    if exec_fn is not None:
+        _run_tests(wt, slug, recipe_rel, old_text, new_text, new_tests, exec_fn, run_full, problems, d)
+    elif not sandbox.available():
+        problems.append("sandbox-exec が無いので、追加した試験を閉じ込めて動かせない（この環境では検査を通さない）")
+    else:
+        with tempfile.TemporaryDirectory(prefix="oneco-repair-check-") as tmpd:
+            _run_tests(wt, slug, recipe_rel, old_text, new_text, new_tests, sandbox.make_exec(wt, Path(tmpd)), run_full,
+                       problems, d)
+    return CheckResult(not problems, problems, d)
+
+
+def _run_tests(wt: Path, slug: str, recipe_rel: str, old_text: str | None, new_text: str, new_tests: list[str],
+               exec_fn: ExecFn, run_full: bool, problems: list[str], d: dict[str, Any]) -> None:
+    """6: 追加した試験が直す前のレシピで落ちる（Red）→ 直したレシピで通る → この slug の既存の試験 → v2 全体 → ruff。"""
     env = {**agent_env("agy", os.environ, python_dir=str(Path(sys.executable).parent)), "PYTHONPATH": str(wt / "v2")}
     py = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     if old_text is not None:
@@ -245,7 +264,6 @@ def check(slug: str, wt: Path, exec_fn: ExecFn = default_exec, run_full: bool = 
     d["ruff"] = "ok" if code == 0 else out.strip()[-200:]
     if code != 0:
         problems.append(f"ruff が通らない: {out.strip()[-200:]}")
-    return CheckResult(not problems, problems, d)
 
 
 def _check_today(wt: Path, slug: str, source: Any, entry: Path, ymd: str, new_recipe: Recipe, old_text: str | None,
