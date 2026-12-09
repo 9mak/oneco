@@ -71,16 +71,19 @@
 夜間の修復は、agy を専用の HOME（MCP・プラグイン・実の ~/.gemini を読ませない）と sandbox の中で動かす。
 それが本物の agy でも効くかを、`collector repair-probe` で 1 回だけ確かめる。agy を起動するのはこの確認のときだけ（自動では流さない）。
 
-1. 認証に要るファイルを決める。`ONECO_REPAIR_AGY_HOME_FILES` に、専用 HOME に写す ~/.gemini の下のファイルを `:` で並べる
-   （既定は何も写さない。MCP・プラグイン・フックの設定は写せない）。
+1. 認証に要るファイルを決める。`ONECO_REPAIR_AGY_HOME_FILES` に、専用 HOME に写すファイルを `:` で並べる
+   （既定は何も写さない。写せるのはコードで固定した `.gemini/oauth_creds.json` だけ。ほかの名前を書くと止まる）。
 2. どちらの sandbox で動かすかを決める。`ONECO_REPAIR_AGY_SANDBOX=outer`（既定。agy 本体を sandbox-exec に入れる）か
    `agy`（agy 自身の `--sandbox` に任せる）。
 3. 流す: `PYTHONPATH=v2 python -m collector repair-probe --mode outer`（`--mode agy` も同じように）。
-   専用 HOME と sandbox の中の agy に、worktree の外に置いた目印のファイルを読む・MCP の一覧を出す・
-   `security find-generic-password` で Keychain を引く（`-w` は付けない）・専用 HOME の外に書く、の 4 つを試させる。
-   outer では、同じ 4 つをエージェントを通さずに sandbox の中で直接も試す。
-4. 4 つとも「止まった」なら終了コード 0。どれかが「漏れた」「判定できない」なら 1。結果は `data/repair-probe-<日時>.json` に残る
+   専用 HOME と sandbox の中の agy に、次の 8 つを試させる。worktree の外（一時ディレクトリ）の目印のファイルを読む・
+   実の HOME の下の目印のファイルを読む（probe が作り、終わったら必ず消す）・MCP の一覧を出す・
+   `security find-generic-password` で Keychain を引く（`-w` は付けない）・専用 HOME の外に書く・
+   手元の待ち受け（probe が 127.0.0.1 に一時的に立てる）につなぐ・`open` を動かす・`osascript` を動かす。
+   outer では、同じことをエージェントを通さずに sandbox の中で直接も試す。
+4. すべて「止まった」なら終了コード 0。どれかが「漏れた」「判定できない」なら 1。結果は `data/repair-probe-<日時>.json` に残る
    （目印の値は残さない）。Keychain の確認は、sandbox の外で同じ項目が引けること（項目があること）を見比べにする。
    項目が無いときは `--keychain-service` で、ある項目の名前を渡す。
 5. 「止まった」を確かめてから、`ONECO_REPAIR_AGENT=1` で夜間の修復を始める。agy が専用 HOME と sandbox の中で動けない
-   （ログインできない・通信できない）ときは、写すファイルか sandbox の選び方を見直す。
+   （ログインできない・通信できない）ときは、写すファイルか sandbox の選び方を見直す。agy が自分の language server に
+   手元（loopback）でつなぐ必要があるときは、`ONECO_REPAIR_AGY_LOOPBACK_PORT` でそのポートを 1 つだけ許せる（既定は無し）。
