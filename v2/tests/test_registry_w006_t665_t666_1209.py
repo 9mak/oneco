@@ -111,7 +111,7 @@ def test_maigo_dog_fixture_reads_date_place_number_and_photo() -> None:
     res = _run("zaidan_fukuoka_douai-11", (FIX / "w006_zaidan_fukuoka_douai_maigo_dog_20261209.html").read_text(encoding="utf-8"))
     got = [(a.get("management_no"), a.get("shelter_date"), a.get("location")) for a in res.animals]
     assert got == [
-        ("No.2422", "2026年12月8日", "福岡県道55号線　福岡県鞍手郡鞍手町室木うどん屋仁店付近"),
+        ("No.2422", "2026年12月8日", "福岡県道55号線 福岡県鞍手郡鞍手町室木うどん屋仁店付近"),   # 全角の空白は読み取りで半角になる
         ("No.2405", "2022年3月27日", "粕屋郡篠栗町尾仲 花水木団地内公園"),
     ]
     assert all(str(a.get("image_url")).startswith(f"{BASE}/files/download/PersonalAnimals/") for a in res.animals)

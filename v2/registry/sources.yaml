@@ -106,8 +106,8 @@ sources:
   link_site: 三重県公式ホームページ
   note: "あすまいるの「保健所にいる譲渡対象犬・猫の情報」（保健所で飼養管理中で、あすまいるにはいない譲渡対象の犬・猫。犬・猫のページ pref_mie-1・2 の上に「保健所にいる譲渡対象犬・猫の情報はこちら」のリンクがある）。2026-11-29 は 0 頭（「現在、掲載可能な情報はありません。」）。この文は 2026-07 の版（「ただいま、掲載可能な情報はありません。」）にも出て、動物のいた 2024-05・2025-01 の版には出ない（共通の「掲載可能な情報はありません」で判定）。動物のいた日は犬猫の別を書かず（名前も無い）、種別なしで載る。決まった子は「※県内のボランティア団体へ譲渡しました」と書かれる（載せない）。写真は pref_mie-1 と同じく photo: pending（方針 1）"
 - slug: kyoto_ani_love-1
-  name: 京都市ペットラブ（迷子犬）
-  municipality: 京都市ペットラブ
+  name: 京都動物愛護センター（迷子犬）
+  municipality: 京都動物愛護センター
   prefecture: 京都府
   phone: 075-671-0336
   address: 〒601-8103 京都市南区上鳥羽仏現寺町11番地（京都動物愛護センター）
@@ -121,6 +121,7 @@ sources:
   recipe: recipes/kyoto_ani_love-1.yaml
   enabled: true
   link_site: 京都動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「京都動物愛護センター」（京都市と京都府の共同設置・共同運営）にした（POLICY.md 方針 64 と同じ形）。旧名「京都市ペットラブ」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/kyoto_ani_love.py
@@ -129,8 +130,8 @@ sources:
     list_link_pattern: null
     pdf_link_pattern: null
 - slug: kyoto_ani_love-2
-  name: 京都市ペットラブ（迷子猫）
-  municipality: 京都市ペットラブ
+  name: 京都動物愛護センター（迷子猫）
+  municipality: 京都動物愛護センター
   prefecture: 京都府
   phone: 075-671-0336
   address: 〒601-8103 京都市南区上鳥羽仏現寺町11番地（京都動物愛護センター）
@@ -144,6 +145,7 @@ sources:
   recipe: recipes/kyoto_ani_love-2.yaml
   enabled: true
   link_site: 京都動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「京都動物愛護センター」（京都市と京都府の共同設置・共同運営）にした（POLICY.md 方針 64 と同じ形）。旧名「京都市ペットラブ」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/kyoto_ani_love.py
@@ -5102,8 +5104,8 @@ sources:
   photo: "no"
   note: "2026-11-19 福岡市動物愛護管理センターから、写真や文章等の転載などの二次利用はご遠慮いただきたい、福岡市公式ホームページと「ずっといっしょ」へのリンクの掲載は問題ない、犬猫の情報を紹介するときは公式ホームページへのリンクを案内してほしい、と返事（T630）。栃木・岐阜・甲府・久留米と同じく安全側で、一覧は読まず（写真も文字も転記しない）リンクだけを載せる。レシピは許諾が変わったときのために残す。わんにゃんよかネットは閉鎖したと返事にあり、「再開の合図と止め方」は閉鎖で不要になった。電話・所在地・リンクの扱いは city_fukuoka_interim-1 の note と同じ。以下は読んでいた時の記録。2026-11-18 に 0 頭の日の文「現在、センターに収容されている猫はいません。」が出た（その文の枠があり li・写真・表が 1 つも無い日だけ 0 頭にする empty_absent）。写真の無い子は「写真は掲載しておりません」で、管理番号で載せていた。"
 - slug: zaidan_fukuoka_douai-1
-  name: 福岡県動物愛護協会（保健所収容犬）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（保健所収容犬）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5117,6 +5119,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-1.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5125,8 +5128,8 @@ sources:
     list_link_pattern: a[href*='/animals/protection-detail/']
     pdf_link_pattern: null
 - slug: zaidan_fukuoka_douai-2
-  name: 福岡県動物愛護協会（保健所収容猫）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（保健所収容猫）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5140,6 +5143,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-2.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5148,8 +5152,8 @@ sources:
     list_link_pattern: a[href*='/animals/protection-detail/']
     pdf_link_pattern: null
 - slug: zaidan_fukuoka_douai-3
-  name: 福岡県動物愛護協会（一般保護犬）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（一般保護犬）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5163,6 +5167,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-3.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5171,8 +5176,8 @@ sources:
     list_link_pattern: null
     pdf_link_pattern: null
 - slug: zaidan_fukuoka_douai-4
-  name: 福岡県動物愛護協会（一般保護猫）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（一般保護猫）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5186,6 +5191,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-4.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5194,8 +5200,8 @@ sources:
     list_link_pattern: null
     pdf_link_pattern: null
 - slug: zaidan_fukuoka_douai-5
-  name: 福岡県動物愛護協会（センター譲渡犬）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（センター譲渡犬）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5209,6 +5215,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-5.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5217,8 +5224,8 @@ sources:
     list_link_pattern: null
     pdf_link_pattern: null
 - slug: zaidan_fukuoka_douai-6
-  name: 福岡県動物愛護協会（センター譲渡猫）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（センター譲渡猫）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5232,6 +5239,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-6.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5240,8 +5248,8 @@ sources:
     list_link_pattern: null
     pdf_link_pattern: null
 - slug: zaidan_fukuoka_douai-7
-  name: 福岡県動物愛護協会（団体譲渡犬）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（団体譲渡犬）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5255,6 +5263,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-7.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5263,8 +5272,8 @@ sources:
     list_link_pattern: null
     pdf_link_pattern: null
 - slug: zaidan_fukuoka_douai-8
-  name: 福岡県動物愛護協会（団体譲渡猫）
-  municipality: 福岡県動物愛護協会
+  name: 福岡県動物愛護センター（団体譲渡猫）
+  municipality: 福岡県動物愛護センター
   prefecture: 福岡県
   phone: 092-944-1281
   address: 〒811-3135 福岡県古賀市小竹131-2
@@ -5278,6 +5287,7 @@ sources:
   recipe: recipes/zaidan_fukuoka_douai-8.yaml
   enabled: true
   link_site: 福岡県動物愛護センター
+  note: "2026-12-09 T666: 公開の名前をサイトの名乗り「福岡県動物愛護センター」（運営は公益財団法人 福岡県動物愛護センター）にした（POLICY.md 方針 64 と同じ形）。旧名「福岡県動物愛護協会」はサイトに無い語だった。動物の ID は slug から作るので URL は変わらない。"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/zaidan_fukuoka_douai.py
@@ -5285,6 +5295,76 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: zaidan_fukuoka_douai-9
+  name: 福岡県動物愛護センター（個人間譲渡犬）
+  municipality: 福岡県動物愛護センター
+  prefecture: 福岡県
+  phone: 092-944-1281
+  address: 〒811-3135 福岡県古賀市小竹131-2
+  url: https://www.zaidan-fukuoka-douai.or.jp/personal-animals/kojin/dog
+  verified_at: '2026-12-09'
+  verified_phone_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/kojin/dog"
+  verified_address_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/kojin/dog"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  link_site: 福岡県動物愛護センター
+  photo: "no"
+  note: "2026-12-09 T665 で足した。同じサイトの「個人間譲渡［犬］」のページで、個人が譲渡先を探している犬の掲示（保健福祉（環境）事務所から譲渡されるものではなく、センターは内容に関与しないと明記）。飼い主が自分のペットを手放すための譲渡なのでリンクのみ（POLICY.md 方針 41）。2026-12-09 は2 件。電話と所在地は同じページのフッター（公益財団法人 福岡県動物愛護センター）。"
+- slug: zaidan_fukuoka_douai-10
+  name: 福岡県動物愛護センター（個人間譲渡猫）
+  municipality: 福岡県動物愛護センター
+  prefecture: 福岡県
+  phone: 092-944-1281
+  address: 〒811-3135 福岡県古賀市小竹131-2
+  url: https://www.zaidan-fukuoka-douai.or.jp/personal-animals/kojin/cat
+  verified_at: '2026-12-09'
+  verified_phone_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/kojin/cat"
+  verified_address_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/kojin/cat"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  link_site: 福岡県動物愛護センター
+  photo: "no"
+  note: "2026-12-09 T665 で足した。同じサイトの「個人間譲渡［猫］」のページで、個人が譲渡先を探している猫の掲示（保健福祉（環境）事務所から譲渡されるものではなく、センターは内容に関与しないと明記）。飼い主が自分のペットを手放すための譲渡なのでリンクのみ（POLICY.md 方針 41）。2026-12-09 は0 件。電話と所在地は同じページのフッター（公益財団法人 福岡県動物愛護センター）。"
+- slug: zaidan_fukuoka_douai-11
+  name: 福岡県動物愛護センター（飼い主が探している迷子犬）
+  municipality: 福岡県動物愛護センター
+  prefecture: 福岡県
+  phone: 092-944-1281
+  address: 〒811-3135 福岡県古賀市小竹131-2
+  url: https://www.zaidan-fukuoka-douai.or.jp/personal-animals/maigo/dog
+  verified_at: '2026-12-09'
+  verified_phone_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/maigo/dog"
+  verified_address_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/maigo/dog"
+  kind: lost
+  species: dog
+  mode: recipe
+  recipe: recipes/zaidan_fukuoka_douai-11.yaml
+  enabled: true
+  link_site: 福岡県動物愛護センター
+  photo: pending
+  note: "2026-12-09 T665 で足した。同じサイトの「迷子を探しています［犬］」のページで、飼い主が探している迷子の告知（区分は「飼い主が探してます」）。一覧の作りは「一般の方が保護しています」（zaidan_fukuoka_douai-3）と同じ div.animals-list li で、迷子になった日と場所を読む。写真はほかの行と同じく県の返事待ちで pending（POLICY.md 方針 1・5）。2026-12-09 は10 件。電話と所在地は同じページのフッター。"
+- slug: zaidan_fukuoka_douai-12
+  name: 福岡県動物愛護センター（飼い主が探している迷子猫）
+  municipality: 福岡県動物愛護センター
+  prefecture: 福岡県
+  phone: 092-944-1281
+  address: 〒811-3135 福岡県古賀市小竹131-2
+  url: https://www.zaidan-fukuoka-douai.or.jp/personal-animals/maigo/cat
+  verified_at: '2026-12-09'
+  verified_phone_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/maigo/cat"
+  verified_address_url: "https://www.zaidan-fukuoka-douai.or.jp/personal-animals/maigo/cat"
+  kind: lost
+  species: cat
+  mode: recipe
+  recipe: recipes/zaidan_fukuoka_douai-12.yaml
+  enabled: true
+  link_site: 福岡県動物愛護センター
+  photo: pending
+  note: "2026-12-09 T665 で足した。同じサイトの「迷子を探しています［猫］」のページで、飼い主が探している迷子の告知（区分は「飼い主が探してます」）。一覧の作りは「一般の方が保護しています」（zaidan_fukuoka_douai-4）と同じ div.animals-list li で、迷子になった日と場所を読む。写真はほかの行と同じく県の返事待ちで pending（POLICY.md 方針 1・5）。2026-12-09 は47 件。電話と所在地は同じページのフッター。"
 - slug: zuttoissho_fukuoka-1
   name: 福岡市（犬譲渡）
   municipality: 福岡市
