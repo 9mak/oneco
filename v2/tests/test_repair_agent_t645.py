@@ -531,3 +531,102 @@ def test_agent_profile_confines_reads_and_writes_in_the_real_sandbox(tmp_path):
     got = json.loads(p.stdout.strip().splitlines()[-1])
     assert got == {"write_wt": "ok", "write_home": "ok", "read_git": "ok", "write_git": "PermissionError",
                    "write_outside": "PermissionError", "read_decoy": "PermissionError", "list_real_home": "PermissionError"}
+
+
+# --- 3 回目のレビュー blocker: agy 用の sandbox から手元（loopback・unix socket）の待ち受けにつながせない ---------------------
+# （手元の 127.0.0.1:9222 などは、ログイン済みのブラウザを操作する窓口。MCP が無くても curl や websocket でつながる）
+def test_agent_profile_denies_loopback_and_unix_sockets_but_keeps_dns(tmp_path, monkeypatch):
+    from collector import repair_sandbox as sb
+
+    monkeypatch.delenv("ONECO_REPAIR_AGY_LOOPBACK_PORT", raising=False)
+    prof = sb.agent_profile(tmp_path / "wt", tmp_path / "home", agy_bin=tmp_path / "agy")
+    assert '(deny network* (remote ip "localhost:*"))' in prof
+    assert "(deny network* (remote unix-socket))" in prof
+    assert '(remote unix-socket (path-literal "/private/var/run/mDNSResponder"))' in prof     # 名前解決は残す
+    assert 'localhost:' not in prof.split('(deny network* (remote ip "localhost:*"))', 1)[1]  # 既定はどのポートも許さない
+
+
+@pytest.mark.parametrize(("value", "port"), [("8765", 8765), ("x", None), ("0", None), ("70000", None), ("", None)])
+def test_one_loopback_port_can_be_allowed_by_environment(tmp_path, monkeypatch, value, port):
+    from collector import repair_sandbox as sb
+
+    monkeypatch.setenv("ONECO_REPAIR_AGY_LOOPBACK_PORT", value)
+    assert sb.loopback_port() == port
+    prof = sb.agent_profile(tmp_path / "wt", tmp_path / "home", agy_bin=tmp_path / "agy")
+    tail = prof.split('(deny network* (remote ip "localhost:*"))', 1)[1]
+    assert (f'(allow network-outbound (remote ip "localhost:{port}"))' in tail) is (port is not None)
+    assert tail.count("localhost:") == (1 if port else 0)
+
+
+LOOPBACK_PROBE = r"""
+import json, socket, sys
+port, upath = int(sys.argv[1]), sys.argv[2]
+out = {}
+def attempt(name, fn):
+    try:
+        fn()
+        out[name] = "ok"
+    except OSError as e:
+        out[name] = type(e).__name__
+attempt("v4", lambda: socket.create_connection(("127.0.0.1", port), timeout=3).close())
+attempt("v6", lambda: socket.create_connection(("::1", port), timeout=3).close())
+def unix():
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(3)
+    s.connect(upath)
+    s.close()
+attempt("unix", unix)
+print(json.dumps(out))
+"""
+
+
+@pytest.mark.skipif(not __import__("collector.repair_sandbox", fromlist=["x"]).available(),
+                    reason="sandbox-exec が使えない（macOS 以外か、すでに sandbox の中）")
+def test_agent_sandbox_cannot_reach_local_listeners_in_the_real_sandbox(tmp_path, monkeypatch):
+    import socket
+    import sys
+    import tempfile
+    import threading
+
+    from collector import repair_sandbox as sb
+
+    monkeypatch.delenv("ONECO_REPAIR_AGY_LOOPBACK_PORT", raising=False)
+    seen: list[str] = []
+    tcp = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+    tcp.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+    tcp.bind(("::", 0))
+    tcp.listen(5)
+    port = tcp.getsockname()[1]
+    short = Path(tempfile.mkdtemp(prefix="u", dir="/tmp"))     # unix socket のパスは 104 バイトまで
+    upath = str(short / "u.sock")
+    uds = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    uds.bind(upath)
+    uds.listen(5)
+
+    def accept(s: socket.socket, tag: str) -> None:
+        s.settimeout(15)
+        try:
+            while True:
+                c, _ = s.accept()
+                seen.append(tag)
+                c.close()
+        except OSError:
+            pass
+
+    for s, tag in ((tcp, "tcp"), (uds, "unix")):
+        threading.Thread(target=accept, args=(s, tag), daemon=True).start()
+    wt, home = tmp_path / "wt", tmp_path / "agyhome"
+    wt.mkdir()
+    home.mkdir()
+    prof = sb.agent_profile(wt, home, agy_bin=Path(os.path.realpath(sys.executable)))
+    try:
+        p = sb.run_group(["/usr/bin/sandbox-exec", "-p", prof, sys.executable, "-I", "-c", LOOPBACK_PROBE, str(port), upath],
+                         cwd=wt, env={"PATH": "/usr/bin:/bin", "HOME": str(home)}, timeout=60)
+    finally:
+        tcp.close()
+        uds.close()
+        Path(upath).unlink(missing_ok=True)
+        short.rmdir()
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert json.loads(p.stdout.strip().splitlines()[-1]) == {"v4": "PermissionError", "v6": "PermissionError", "unix": "PermissionError"}
+    assert seen == []

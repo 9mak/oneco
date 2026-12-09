@@ -112,6 +112,11 @@ def read_allowlist(*extra: Path) -> list[Path]:
 
 # Go の名前解決が読む（エージェント用。通信を許すときだけ）
 RESOLV_CONF = Path("/private/var/run/resolv.conf")
+# 名前解決（getaddrinfo）が話す unix socket。手元への通信を止めても、これだけは残す
+MDNS_SOCKET = "/private/var/run/mDNSResponder"
+# エージェントの sandbox で、手元（loopback）への通信を 1 つだけ許すポート（agy が自分の language server につなぐ必要が
+# あったとき用。既定は無し）
+LOOPBACK_PORT_ENV = "ONECO_REPAIR_AGY_LOOPBACK_PORT"
 
 
 def _rules(*, read: list[Path], write: list[Path], network: bool, read_literals: list[Path] | None = None) -> list[str]:
@@ -136,12 +141,30 @@ def profile(wt: Path, tmp: Path) -> str:
     return "\n".join(_rules(read=read_allowlist(wt, tmp), write=[wt, tmp], network=False)) + "\n"
 
 
+def loopback_port() -> int | None:
+    """ONECO_REPAIR_AGY_LOOPBACK_PORT（1〜65535 の数）。無い・読めないときは None（どのポートも許さない）。"""
+    try:
+        port = int(os.environ.get(LOOPBACK_PORT_ENV, "").strip())
+    except ValueError:
+        return None
+    return port if 0 < port < 65536 else None
+
+
 def agent_profile(wt: Path, home: Path, *, agy_bin: Path, git_dir: Path | None = None) -> str:
-    """修復エージェント（agy 本体と、agy が動かすコマンド）を閉じ込めるプロファイル。実ページの取得に要るので通信は許す。
+    """修復エージェント（agy 本体と、agy が動かすコマンド）を閉じ込めるプロファイル。実ページの取得に要るので外への通信は許す。
+    手元（loopback）と unix socket への通信は拒否する（ログイン済みのブラウザを操作する 127.0.0.1:9222 などに届かせない）。
+    名前解決の unix socket だけは残し、loopback は ONECO_REPAIR_AGY_LOOPBACK_PORT のポートを 1 つだけ許せる（既定は無し）。
     読み取りは許可リスト（worktree・専用 HOME・作業用クローンの .git・python と venv・システムの領域・agy の実行ファイル）、
     書き込みは worktree と専用 HOME だけ（共有の .git は読むだけで書き換えさせない）。Keychain の securityd は拒否する。"""
     read = read_allowlist(wt, home, *([git_dir] if git_dir is not None else []))
-    return "\n".join(_rules(read=read, write=[wt, home], network=True, read_literals=[agy_bin, RESOLV_CONF])) + "\n"
+    port = loopback_port()
+    rules = _rules(read=read, write=[wt, home], network=True, read_literals=[agy_bin, RESOLV_CONF]) + [
+        '(deny network* (remote ip "localhost:*"))',
+        *([f'(allow network-outbound (remote ip "localhost:{port}"))'] if port else []),
+        "(deny network* (remote unix-socket))",
+        f'(allow network* (remote unix-socket (path-literal "{MDNS_SOCKET}")))',
+    ]
+    return "\n".join(rules) + "\n"
 
 
 def sandbox_env(base: Mapping[str, str], tmp: Path) -> dict[str, str]:
