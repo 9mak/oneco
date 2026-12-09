@@ -1,0 +1,14 @@
+# 福岡県動物愛護センター（迷子を探しています・猫）https://www.zaidan-fukuoka-douai.or.jp/personal-animals/maigo/cat
+# 飼い主が探している迷子の告知（kind lost）。2026-12-09 T665 で足した。一覧の作りは「一般の方が保護しています」
+# （zaidan_fukuoka_douai-4）と同じで、1 頭 = div.animals-list li（写真 figure.list-pht img、dl > dt/dd に迷子になった日・
+# 迷子になった場所、a は詳細ページ）。番号は img の alt「迷子猫No.2422の写真」にしか無い。
+# 0 頭の日は一般保護と同じく ul が空になると見て empty_selector で読む（0 頭の日の実ページは未確認）。器が無い日は failed で通知される。
+rows: "div.animals-list li"
+image: "figure.list-pht img@src"
+fields:
+  management_no: {selector: "figure.list-pht img", attr: "alt", regex: "(No\\.\\s*[A-Za-z0-9]+)"}
+  shelter_date: {label: "迷子になった日"}
+  location: {label: "迷子になった場所"}
+  detail: {selector: "a", attr: "href"}
+empty_selector: "div.animals-list ul"
+empty_text: ["現在、掲載されている情報はありません"]
