@@ -3,7 +3,8 @@
 生のテキストの正規表現だけでは &#64; や全角の数字を取りこぼしたので、html.unescape と NFKC に
 かけた文字列で走査する。見るのは次の 4 種類。
 - 携帯・IP 電話（070/080/090/050）: 伏せ字 0X0-0000-0000 以外は落とす
-- メール（@・&#64;・(a)・[at]・(at)）: example / mihon.jp / *.lg.jp / *.go.jp 以外は落とす
+- メール（@・&#64;・(a)・[at]・(at)）: ドメインが example.com 等・.example・mihon.jp・*.lg.jp・*.go.jp で終わるもの以外は落とす
+  （末尾で判定する。collector/repair_check.py の ok_email_domain と同じ）
 - 長野市の「連絡先／」の li: 伏せ字以外は落とす（窓口の番号だけが出る nagano1 は除く）
 - 松本市の「掲載希望者（連絡先）」「譲渡希望者（連絡先）」の欄: 姓が 〇〇 以外、番号が伏せ字以外なら落とす
 """
@@ -26,7 +27,8 @@ EMAIL = re.compile(
     r"[A-Za-z0-9._%+-]{2,}\s*(?:@|\(a\)|\[at\]|\(at\))\s*([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)",
     re.I,
 )
-OK_EMAIL_DOMAIN = ("example", "mihon.jp", ".lg.jp", ".go.jp")
+OK_EMAIL_DOMAINS = ("example.com", "example.net", "example.org", "example.jp", "mihon.jp")   # これか、そのサブドメイン
+OK_EMAIL_SUFFIXES = (".example", ".lg.jp", ".go.jp")
 PHONE = re.compile(r"^(0[0-9]{1,4})-?([0-9]{1,4})-?([0-9]{3,4})")
 # 長野市の窓口（長野市保健所動物愛護センター）の番号だけが「連絡先／」に出る fixture
 NAGANO_OFFICIAL_ONLY = ("t519v_g5_nagano1_",)
@@ -36,6 +38,11 @@ BUSINESS = re.compile("法人|会|カフェ|団体|センター|病院|協会|�
 def _text(path: Path) -> str:
     raw = path.read_text(encoding="utf-8", errors="replace")
     return unicodedata.normalize("NFKC", html.unescape(raw))
+
+
+def _ok_domain(domain: str) -> bool:
+    d = domain.lower().rstrip(".")
+    return d == "example" or d.endswith(OK_EMAIL_SUFFIXES) or any(d == k or d.endswith(f".{k}") for k in OK_EMAIL_DOMAINS)
 
 
 def _is_placeholder(digits: str) -> bool:
@@ -53,7 +60,7 @@ def test_fixture_has_no_private_contact(path: Path) -> None:
     assert not mobiles, f"{path.name}: 携帯・IP 電話の形が {len(mobiles)} 件（伏せ字 0X0-0000-0000 にする）"
 
     emails = sorted(
-        {m.group(0) for m in EMAIL.finditer(plain) if not any(k in m.group(1).lower() for k in OK_EMAIL_DOMAIN)}
+        {m.group(0) for m in EMAIL.finditer(plain) if not _ok_domain(m.group(1))}
     )
     assert not emails, f"{path.name}: 私人のメールの形が {len(emails)} 件（masked@example.jp にする）"
 

@@ -65,10 +65,17 @@ REFETCH_MAX_DIFF_LINES = 4
 # 0 頭の根拠として認める種類（extract.empty_hits の kind）。all_excluded は「全行を除外しただけ」で、雛形・案内文の行を落としているだけのことがある
 REAL_EMPTY_EVIDENCE = frozenset({"empty_selector", "empty_absent", "empty_text", "empty_text_all", "empty_text_entries"})
 _SAFE_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
-# tests/test_fixtures_pii_guard.py と同じ判定（伏せ字 0X0-0000-0000・example / mihon.jp / *.lg.jp / *.go.jp のメールは許す）
+# tests/test_fixtures_pii_guard.py と同じ判定（伏せ字 0X0-0000-0000 と、example.com 等・.example・mihon.jp・*.lg.jp・*.go.jp で
+# 終わるドメインのメールは許す。ドメインは末尾で判定する（"example" を途中に含むだけのドメインは許さない））
 _MOBILE = re.compile(r"(?<![0-9])0[5789]0[-‐‑–—−\s.]?[0-9]{4}[-‐‑–—−\s.]?[0-9]{4}(?![0-9])")
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]{2,}\s*(?:@|\(a\)|\[at\]|\(at\))\s*([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", re.I)
-_OK_EMAIL_DOMAIN = ("example", "mihon.jp", ".lg.jp", ".go.jp")
+_OK_EMAIL_DOMAINS = ("example.com", "example.net", "example.org", "example.jp", "mihon.jp")   # これか、そのサブドメイン
+_OK_EMAIL_SUFFIXES = (".example", ".lg.jp", ".go.jp")
+
+
+def ok_email_domain(domain: str) -> bool:
+    d = domain.lower().rstrip(".")
+    return d == "example" or d.endswith(_OK_EMAIL_SUFFIXES) or any(d == k or d.endswith(f".{k}") for k in _OK_EMAIL_DOMAINS)
 
 
 @dataclass
@@ -224,7 +231,7 @@ def pii_hits(text: str) -> list[str]:
         if not (digits[3:] == "00000000" or digits == "0000000000"):
             hits.append("携帯・IP 電話の形")
     for m in _EMAIL.finditer(plain):
-        if not any(k in m.group(1).lower() for k in _OK_EMAIL_DOMAIN):
+        if not ok_email_domain(m.group(1)):
             hits.append("私人のメールの形")
     return sorted(set(hits))
 

@@ -638,3 +638,14 @@ def test_green_counts_only_the_added_tests(wt):
     assert any(any(x.endswith(f"test_repair_{SLUG}_{YMD}.py") for x in c) and not any(x.endswith("test_old_x.py") for x in c)
                for c in green)
     assert res.details["tests_added"] == 2
+
+
+# --- minor: メールのドメインは末尾で判定する（"example" を含むだけ・.lg.jp を途中に含むだけのドメインは許さない） -------------
+@pytest.mark.parametrize(("addr", "hit"), [
+    ("masked@example.jp", False), ("info@example.com", False), ("ab@sub.example.org", False), ("ab@test.example", False),
+    ("ab@mihon.jp", False), ("ab@shi.mihon.jp", False), ("hogo@city.nagano.lg.jp", False), ("ab@env.go.jp", False),
+    ("someone@notexample.com", True), ("ab@example.com.evil.test", True), ("ab@evil.lg.jp.attacker.net", True),
+    ("ab@mihon.jp.evil.test", True), ("ab@go.jp.evil.test", True), ("someone@gmail.com", True),
+])
+def test_email_domains_are_judged_by_their_end(addr, hit):
+    assert bool(rc.pii_hits(f"<p>連絡先 {addr}</p>")) == hit
