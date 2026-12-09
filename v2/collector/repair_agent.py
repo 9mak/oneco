@@ -2,7 +2,7 @@
 
 agy は実の HOME でなく、slug ごとの一時ディレクトリの中の専用 HOME（agyhome）で動かす。実の ~/.gemini にある MCP（ブラウザ操作・
 個人の記録など）・プラグイン・フック・資格情報を読ませないため。認証に要るファイルは、ONECO_REPAIR_AGY_HOME_FILES に並べたもの
-だけを専用 HOME に写す（既定は何も写さない。何を写すかは試運転のときに人が決める）。
+だけを専用 HOME に写す（既定は何も写さない。写せる名前はコードで固定した AGY_AUTH_FILES だけ。写すかは試運転のときに人が決める）。
 
 作業用クローン（ONECO_REPAIR_CLONE。本番クローンとは別）の中に repair/<slug> の worktree を切り、その中だけで agy（主）か
 claude -p（予備）を動かす。子プロセスの環境変数は許可リスト方式で、Cloudflare・Discord・GitHub のトークンなどの秘密は渡さない。
@@ -19,7 +19,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 import stat
 import subprocess
@@ -54,9 +53,9 @@ _KEEP_TEXT = ("user.name", "user.email")
 # HOME と TMPDIR も実のものは渡さない（agent_env の home で専用の場所を指す）
 ENV_ALLOW = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "USER", "LOGNAME", "TERM", "ANTHROPIC_API_KEY")
 HOME_FILES_ENV = "ONECO_REPAIR_AGY_HOME_FILES"
-# 専用 HOME に写してよいのは ~/.gemini の下の認証のファイルだけ。MCP・プラグイン・フックの設定は写さない（写すと MCP が戻る）
-_HOME_FILES_ROOT = ".gemini/"
-_HOME_FILES_DENY = re.compile(r"(?:^|/)(?:config/|mcp_config\.json$|hooks\.json$|plugins\.json$)")
+# 専用 HOME に写してよいファイル（コードで固定した許可リスト。agy の認証に要る最小のもの）。これ以外の名前は、環境変数に
+# 書かれても写さずに止める（~/.gemini には個人の記録・会話の履歴・アカウントの一覧・MCP の設定もある）
+AGY_AUTH_FILES = (".gemini/oauth_creds.json",)
 
 
 def agent_env(runner: str, base: Mapping[str, str], api_key: str | None = None, python_dir: str | None = None,
@@ -77,13 +76,12 @@ def agent_env(runner: str, base: Mapping[str, str], api_key: str | None = None, 
 
 
 def agy_home_files() -> list[str]:
-    """ONECO_REPAIR_AGY_HOME_FILES（: で区切った、ホームからの相対パス）。~/.gemini の下の認証のファイルだけを受け付ける。"""
+    """ONECO_REPAIR_AGY_HOME_FILES（: で区切った、ホームからの相対パス）。AGY_AUTH_FILES にある名前だけを受け付ける。"""
     raw = os.environ.get(HOME_FILES_ENV, "")
     entries = [e.strip() for e in raw.split(":") if e.strip()]
     for e in entries:
-        parts = Path(e).parts
-        if e.startswith("/") or ".." in parts or not e.startswith(_HOME_FILES_ROOT) or _HOME_FILES_DENY.search(e):
-            raise StepError(f"{HOME_FILES_ENV} に写せないファイルがある（~/.gemini の下の認証のファイルだけ）: {e!r}")
+        if e not in AGY_AUTH_FILES:
+            raise StepError(f"{HOME_FILES_ENV} に写せないファイルがある（写せるのは {'・'.join(AGY_AUTH_FILES)} だけ）: {e!r}")
     return entries
 
 

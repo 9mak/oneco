@@ -630,3 +630,23 @@ def test_agent_sandbox_cannot_reach_local_listeners_in_the_real_sandbox(tmp_path
     assert p.returncode == 0, p.stdout + p.stderr
     assert json.loads(p.stdout.strip().splitlines()[-1]) == {"v4": "PermissionError", "v6": "PermissionError", "unix": "PermissionError"}
     assert seen == []
+
+
+# --- 3 回目のレビュー major: 専用 HOME に写せる名前は、コードで固定した許可リスト（agy の認証に要る最小のもの）だけ ------------
+@pytest.mark.parametrize("entry", [".gemini/personal-profile.md", ".gemini/history/a.json", ".gemini/google_accounts.json",
+                                   ".gemini/antigravity-cli/settings.json", ".gemini/installation_id",
+                                   ".gemini/oauth_creds.json:.gemini/personal-profile.md"])
+def test_only_the_fixed_auth_files_can_be_copied(tmp_path, monkeypatch, entry):
+    real = _real_home(tmp_path)
+    for rel in (".gemini/personal-profile.md", ".gemini/history/a.json", ".gemini/google_accounts.json",
+                ".gemini/antigravity-cli/settings.json", ".gemini/installation_id"):
+        (real / rel).parent.mkdir(parents=True, exist_ok=True)
+        (real / rel).write_text("x", encoding="utf-8")
+    monkeypatch.setenv("ONECO_REPAIR_AGY_HOME_FILES", entry)
+    with pytest.raises(ra.StepError, match="写せない"):
+        ra.prepare_agy_home(tmp_path / "work", real_home=real)
+    assert not list((tmp_path / "work").rglob("personal-profile.md"))
+
+
+def test_the_allowlist_is_the_minimum_for_agy_login():
+    assert ra.AGY_AUTH_FILES == (".gemini/oauth_creds.json",)
