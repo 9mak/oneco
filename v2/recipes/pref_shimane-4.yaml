@@ -1,0 +1,22 @@
+# 島根県 雲南保健所 譲渡動物情報 https://www.pref.shimane.lg.jp/infra/nature/animal/unnan_hoken/hogo/jyouto-info.html
+# 「譲渡動物一覧」の表（caption）。1 頭 = 表の 1 行（管理番号・種類・画像・性別・推定年齢・体格・備考）。列は見出しの語で引く（header_row）。
+# 犬猫の列は無く、管理番号の「雲犬24-005」の「犬」で決める（Wayback 2025-02 の 1 頭）。決まらなければ種別なし。
+# 0 頭の日（2026-11-29）は、見出しの行だけの表が残る（子のいた 2025-02 の版は表に動物の行がある）。表の枠があり、その表に見出し行以外の行が 1 つも無い日を 0 頭と確定する
+#   （出雲の一覧は動物の行が th だけで書かれている。雲南が同じ書き方になっても、動物の行を 0 頭と読まない。読む行は td のある行だけなので、その日は読めなかった扱いで通知される）。
+#   文言は使わない（「現在保護している動物はおりません。」は同じ作りの出雲保健所のページで子がいる日にも出ている）。表そのものが無い日（Wayback 2023・2024 の版）は 0 頭と確定せず読めなかった扱い。
+rows: "table:has(caption:-soup-contains('譲渡動物一覧')) tr:has(td)"
+empty_absent:
+  page: "table:has(caption:-soup-contains('譲渡動物一覧'))"
+  none: "table:has(caption:-soup-contains('譲渡動物一覧')) tr:not(:first-child)"   # 見出し行（1 行目）以外の行が 1 つも無い（th だけで書いた動物の行も数える）
+image: "img@src"
+fields:
+  management_no: {label: "管理番号", header_row: true}
+  breed: {label: "種類", header_row: true}
+  sex: {label: "性別", header_row: true}
+  age: {label: "推定年齢", header_row: true}
+  size: {label: "体格", header_row: true}
+  note: {label: "備考", header_row: true}
+  species: {label: "管理番号", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}

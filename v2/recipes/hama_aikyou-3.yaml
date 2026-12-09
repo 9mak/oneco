@@ -1,0 +1,11 @@
+# 浜松市動物愛護教育センター（はぴまるの丘） 市から猫を譲り受ける https://www.hama-aikyou.jp/jouto/cat/index.html
+# 「飼い主募集中の子猫（1歳齢未満）」は頭数だけの表（「6ヵ月未満の猫に関しては、頭数のみを掲載します」。2026-11-29 は 6 か月未満 10 頭・6 か月〜1 歳 2 頭）で、
+# 1 頭ずつの掲載が無いので載らない。「飼い主募集中の成猫」は 1 頭 = カード 1 つ（作りは犬 hama_aikyou-2 と同じ。名前の h2 のリンク・写真・状態の短い文「トライアル中」）。
+# 2025-09 の Wayback の版は成猫の作りが違い（カードの div が無い）、今の作りの日だけ読む。作りが変わった日は行が取れず、読めなかった扱いで通知される。
+# 0 頭の日の書き方は未確認。0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+rows: "div.junc-left, div.junc-right"
+image: "p.junction-outline-img img@src"
+fields:
+  name: {selector: "h2.junction-h2"}
+  detail: {selector: "h2.junction-h2 a", attr: "href"}
+  note: {selector: "p.junction-outline-tx"}

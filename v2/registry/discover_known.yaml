@@ -14,10 +14,10 @@ domains:
   city.kofu.yamanashi.jp: {status: covered, name: 甲府市, slugs: [city_kofu-1, city_kofu-2], note: "リンク先（hokenjo/2019mayoiinuneko.html）は 2026-10-27〜28 に市のサイトが www.city.kofu.lg.jp へ移り、旧 URL は 301 で新ページ（k053/p001733.html）へ飛ばすだけになった。台帳は新ドメインの URL で載せている（2026-10-31 確認）"}
   city.kurume.fukuoka.jp: {status: covered, name: 久留米市, slugs: [city_kurume-1, city_kurume-2], note: "リンク先（保護犬・猫の情報）は city_kurume-1（迷い犬・猫）。里親募集の犬・猫は別ページ（犬・猫の譲渡）で city_kurume-2。2026-11-07 追加"}
   city.sagamihara.kanagawa.jp: {status: covered, name: 相模原市, slugs: [city_sagamihara-1, city_sagamihara-2], note: "リンク先は収容犬の公示（city_sagamihara-2・link_only）。市の譲渡対象猫は別ページ（city_sagamihara-1・recipe）。2026-10-09 追加"}
-  hokeniryo.metro.tokyo.lg.jp: {status: covered, name: 東京都, slugs: [shuyojoho_tokyo-1, shuyojoho_tokyo-2], note: "リンク先（東京都動物愛護相談センター「収容動物情報について」）は shuyojoho.metro.tokyo.lg.jp へ案内する。それを載せている"}
+  hokeniryo.metro.tokyo.lg.jp: {status: covered, name: 東京都, slugs: [shuyojoho_tokyo-1, shuyojoho_tokyo-2, tokyo_jouto-1, tokyo_jouto-2], note: "リンク先（東京都動物愛護相談センター「収容動物情報について」）は shuyojoho.metro.tokyo.lg.jp へ案内する。それを載せている。同じサイトの譲渡動物情報（/generals・/generals/cat）は tokyo_jouto-1・2 で足した（2026-11-29）"}
   pref.aichi.jp: {status: covered, name: 愛知県, slugs: [wannyan_navi_aichi], note: "リンク先（愛知県動物愛護センター）は譲渡を wannyan-navi.pref.aichi.jp へ案内する。それを載せている"}
-  pref.akita.lg.jp: {status: covered, name: 秋田県, slugs: [spec_wannyapia_akita-1, spec_wannyapia_akita-2], note: "リンク先（県の動物愛護ジャンル）は譲渡をワンニャピアあきた（wannyapia.akita.jp）へ案内する。それを載せている"}
-  pref.hokkaido.lg.jp: {status: covered, name: 北海道, slugs: [spec_aniwel, nyantomo, spec_douaicenter-1, city_sapporo-1, hokkaido_sorachi-1, hokkaido_sorachi-2, hokkaido_sorachi-3, hokkaido_sorachi-4, hokkaido_ishikari-1, hokkaido_ishikari-2, hokkaido_ishikari-3, hokkaido_ishikari-4, hokkaido_shiribeshi-1, hokkaido_shiribeshi-2, hokkaido_shiribeshi-3, hokkaido_iburi-1, hokkaido_iburi-2, hokkaido_iburi-3, hokkaido_hidaka-1, hokkaido_hidaka-2, hokkaido_tokachi-1, hokkaido_tokachi-2, hokkaido_kushiro-1, hokkaido_kushiro-2, hokkaido_nemuro-1, hokkaido_nemuro-2, hokkaido_nemuro-3, hokkaido_oshima-1, hokkaido_oshima-2, hokkaido_oshima-3, hokkaido_hiyama-1, hokkaido_hiyama-2, hokkaido_kamikawa-1, hokkaido_kamikawa-2, hokkaido_kamikawa-3, hokkaido_kamikawa-4, hokkaido_rumoi-1, hokkaido_rumoi-2, hokkaido_souya-1, hokkaido_souya-2, hokkaido_okhotsk-1, hokkaido_okhotsk-2, hokkaido_okhotsk-3, hokkaido_okhotsk-4, hokkaido_okhotsk-5], note: "道内の振興局・保健所 40 余りへのリンク集。専用サイト（aniwel.jp・nyantomo.jp・douaicenter.jp）・札幌市は既存。振興局（*.pref.hokkaido.lg.jp）の 39 ページは 2026-11-07 W006 で足した（檜山の環境生活課の旧ページは HTTP 404 だが移転先を hokkaido_hiyama-2 で足した）。別ドメインの行を参照"}
+  pref.akita.lg.jp: {status: covered, name: 秋田県, slugs: [spec_wannyapia_akita-1, spec_wannyapia_akita-2, pref_akita-2, pref_akita-3], note: "リンク先（県の動物愛護ジャンル）は譲渡をワンニャピアあきた（wannyapia.akita.jp）へ案内する。それを載せている。ワンニャピアあきたが 2026-11-26 から公開停止中のため、県のサイトの譲渡犬・譲渡猫の 2 ページを pref_akita-2・3 で足した（2026-11-27）"}
+  pref.hokkaido.lg.jp: {status: covered, name: 北海道, slugs: [spec_douaicenter-1, city_sapporo-1, hokkaido_sorachi-1, hokkaido_sorachi-2, hokkaido_sorachi-3, hokkaido_sorachi-4, hokkaido_ishikari-1, hokkaido_ishikari-2, hokkaido_ishikari-3, hokkaido_ishikari-4, hokkaido_shiribeshi-1, hokkaido_shiribeshi-2, hokkaido_shiribeshi-3, hokkaido_iburi-1, hokkaido_iburi-2, hokkaido_iburi-3, hokkaido_hidaka-1, hokkaido_hidaka-2, hokkaido_tokachi-1, hokkaido_tokachi-2, hokkaido_kushiro-1, hokkaido_kushiro-2, hokkaido_nemuro-1, hokkaido_nemuro-2, hokkaido_nemuro-3, hokkaido_oshima-1, hokkaido_oshima-2, hokkaido_oshima-3, hokkaido_hiyama-1, hokkaido_hiyama-2, hokkaido_kamikawa-1, hokkaido_kamikawa-2, hokkaido_kamikawa-3, hokkaido_kamikawa-4, hokkaido_rumoi-1, hokkaido_rumoi-2, hokkaido_souya-1, hokkaido_souya-2, hokkaido_okhotsk-1, hokkaido_okhotsk-2, hokkaido_okhotsk-3, hokkaido_okhotsk-4, hokkaido_okhotsk-5], note: "道内の振興局・保健所 40 余りへのリンク集。専用サイト（douaicenter.jp）・札幌市は既存。団体自身のサイト（aniwel.jp・nyantomo.jp）は 2026-11-24 に外した（POLICY.md 方針 9）。振興局（*.pref.hokkaido.lg.jp）の 39 ページは 2026-11-07 W006 で足した（檜山の環境生活課の旧ページは HTTP 404 だが移転先を hokkaido_hiyama-2 で足した）。別ドメインの行を参照"}
   pref.nara.jp: {status: covered, name: 奈良県, slugs: [pref_nara-1, pref_nara-2, pref_nara-3], note: "リンク先（www.pref.nara.jp/dd.aspx?menuid=8439）は 2026-10 にサイトが www.pref.nara.lg.jp/n070/ へ移り、旧ドメインは証明書が失効したまま 301 で新ドメインへ飛ばすだけになった。台帳は新ドメインの URL で載せている（T519v G5）"}
   pref.okayama.jp: {status: covered, name: 岡山県, slugs: [pref_okayama], note: "リンク先（www.pref.okayama.jp/page/859555.html）は 2026-11-11 から県のサイトが www.pref.okayama.lg.jp へ移り、旧ドメインは同じパスへ 301 で飛ばすだけになった。台帳は新ドメインの URL で載せている（2026-11-13 確認）"}
   pref.ishikawa.lg.jp: {status: covered, name: 石川県, slugs: [pref_ishikawa], note: "リンク先（保護犬・猫情報）は案内だけで、実データは委託先 aigo-ishikawa.jp の迷子情報。台帳の url は 2026-10-10 にそちらへ変えた"}
@@ -27,6 +27,7 @@ domains:
   # --- 台帳にあってリンク集に無いドメイン（2026-10-05 時点 9 件。専用サイトで、リンク集は自治体のページを指している）
   pref.nara.lg.jp: {status: covered, slugs: [pref_nara-1, pref_nara-2, pref_nara-3], note: "リンク集は旧ドメイン（pref.nara.jp）を指す。奈良県が 2026-10 に移った先で、台帳はこちらの URL で載せている"}
   pref.okayama.lg.jp: {status: covered, slugs: [pref_okayama], note: "リンク集は旧ドメイン（pref.okayama.jp）を指す。岡山県が 2026-11-11 に移った先で、台帳はこちらの URL で載せている"}
+  pref.mie.lg.jp: {status: covered, slugs: [pref_mie-1, pref_mie-2, pref_mie-3], note: "リンク集は三重県動物愛護管理センター（mie-dakc.server-shared.com）を指し、その「犬の譲渡」「猫の譲渡」が案内する県のサイト内の三重県動物愛護推進センター（あすまいる）のページ。譲渡対象の犬・猫と、保健所にいる譲渡対象犬・猫。2026-11-29 追加（POLICY.md 方針 13）"}
   city.kofu.lg.jp: {status: covered, slugs: [city_kofu-1, city_kofu-2], note: "リンク集は旧ドメイン（city.kofu.yamanashi.jp）を指す。甲府市が 2026-10 に移った先で、台帳はこちらの URL で載せている"}
   aigo-ishikawa.jp: {status: covered, slugs: [pref_ishikawa], note: "リンク集は石川県（pref.ishikawa.lg.jp）を指し、そこから案内される委託先サイト"}
   sorachi.pref.hokkaido.lg.jp: {status: covered, name: 空知総合振興局, slugs: [hokkaido_sorachi-1, hokkaido_sorachi-2, hokkaido_sorachi-3, hokkaido_sorachi-4], note: "リンク集は北海道（pref.hokkaido.lg.jp）を指し、そこから案内される振興局・保健所のページ。2026-11-07 W006 で足した（子が載っているページと、0 頭の文で 0 頭と読めるページはレシピ、他は link_only。0 頭の根拠は各レシピのコメント）"}
@@ -43,12 +44,12 @@ domains:
   rumoi.pref.hokkaido.lg.jp: {status: covered, name: 留萌振興局, slugs: [hokkaido_rumoi-1, hokkaido_rumoi-2], note: "リンク集は北海道（pref.hokkaido.lg.jp）を指し、そこから案内される振興局・保健所のページ。2026-11-07 W006 で足した（子が載っているページと、0 頭の文で 0 頭と読めるページはレシピ、他は link_only。0 頭の根拠は各レシピのコメント）"}
   souya.pref.hokkaido.lg.jp: {status: covered, name: 宗谷総合振興局, slugs: [hokkaido_souya-1, hokkaido_souya-2], note: "リンク集は北海道（pref.hokkaido.lg.jp）を指し、そこから案内される振興局・保健所のページ。2026-11-07 W006 で足した（子が載っているページと、0 頭の文で 0 頭と読めるページはレシピ、他は link_only。0 頭の根拠は各レシピのコメント）"}
   okhotsk.pref.hokkaido.lg.jp: {status: covered, name: オホーツク総合振興局, slugs: [hokkaido_okhotsk-1, hokkaido_okhotsk-2, hokkaido_okhotsk-3, hokkaido_okhotsk-4, hokkaido_okhotsk-5], note: "リンク集は北海道（pref.hokkaido.lg.jp）を指し、そこから案内される振興局・保健所のページ。2026-11-07 W006 で足した（子が載っているページと、0 頭の文で 0 頭と読めるページはレシピ、他は link_only。0 頭の根拠は各レシピのコメント）"}
-  aniwel.jp: {status: covered, slugs: [spec_aniwel], note: "リンク集は北海道（pref.hokkaido.lg.jp）を指し、そこから案内される専用サイト"}
+  aniwel.jp: {status: excluded, note: "アニウェル北海道。団体自身のサイトなので載せない（POLICY.md 方針 9。2026-11-22 決定。台帳の spec_aniwel は 2026-11-24 に外した）"}
   douai.sakura.ne.jp: {status: covered, slugs: [spec_douai_pref_tochigi_stray-1, spec_douai_pref_tochigi_stray-2], note: "リンク集は栃木県（douai.pref.tochigi.lg.jp）を指し、そこから案内される専用サイト"}
-  nyantomo.jp: {status: covered, slugs: [nyantomo], note: "リンク集は北海道（pref.hokkaido.lg.jp）を指し、そこから案内される専用サイト"}
+  nyantomo.jp: {status: excluded, note: "函館どうなん動物愛護センター・ニャン友ねっとわーく北海道。団体自身のサイトなので載せない（POLICY.md 方針 9。2026-11-22 決定。台帳の nyantomo は 2026-11-24 に外した）"}
   oita-aigo.com: {status: covered, slugs: [oita_aigo-1, oita_aigo-2, oita_aigo-3], note: "リンク集は大分県（pref.oita.jp）を指し、そこから案内される専用サイト"}
   sapca.jp: {status: covered, slugs: [spec_sapca], note: "リンク集は滋賀県（pref.shiga.lg.jp）を指し、そこから案内される専用サイト"}
-  shuyojoho.metro.tokyo.lg.jp: {status: covered, slugs: [shuyojoho_tokyo-1, shuyojoho_tokyo-2], note: "リンク集は東京都（hokeniryo.metro.tokyo.lg.jp）を指し、そこから案内される専用サイト"}
+  shuyojoho.metro.tokyo.lg.jp: {status: covered, slugs: [shuyojoho_tokyo-1, shuyojoho_tokyo-2, tokyo_jouto-1, tokyo_jouto-2], note: "リンク集は東京都（hokeniryo.metro.tokyo.lg.jp）を指し、そこから案内される専用サイト。収容動物情報は shuyojoho_tokyo-1・2、譲渡動物情報（/generals・/generals/cat）は tokyo_jouto-1・2"}
   wannyan-navi.pref.aichi.jp: {status: covered, slugs: [wannyan_navi_aichi], note: "リンク集は愛知県（pref.aichi.jp）を指し、そこから案内される専用サイト"}
   wannyapia.akita.jp: {status: covered, slugs: [spec_wannyapia_akita-1, spec_wannyapia_akita-2], note: "リンク集は秋田県（pref.akita.lg.jp）を指し、そこから案内される専用サイト"}
   zuttoissho.com: {status: covered, slugs: [zuttoissho_fukuoka-1, zuttoissho_fukuoka-2], note: "リンク集は福岡市（wannyan.city.fukuoka.lg.jp）を指し、そこから案内される専用サイト"}
@@ -56,36 +57,36 @@ domains:
   city.fukuoka.lg.jp: {status: covered, slugs: [city_fukuoka_interim-1, city_fukuoka_interim-2], note: "リンク集は福岡市（wannyan.city.fukuoka.lg.jp）を指す。わんにゃんよかネットは閉鎖したので、市の公式サイトの「センターに収容されている犬・猫」をリンクだけで載せる（2026-11-19 返事・T630）"}
   fapscsite.com: {status: covered, slugs: [fapscsite-1, fapscsite-2, fapscsite-3], note: "リンク集は福井市（city.fukui.lg.jp）を指し、そこから案内される専用サイト（福井県動物愛護センターの公示・譲渡情報）"}
   ikutopia.com: {status: covered, slugs: [ikutopia-1], note: "リンク集は新潟市（city.niigata.lg.jp）を指し、その譲渡猫ページの「動物ふれあいセンター」の節から案内される別サイト（いくとぴあ食花）"}
-  wannyan-musubi.pref.miyagi.jp: {status: covered, slugs: [wannyan_musubi_miyagi-1, wannyan_musubi_miyagi-2], note: "リンク集は宮城県（pref.miyagi.jp）を指し、その保健所の譲渡ページが「今後は本サイトに掲載」と案内する県の譲渡情報サイト（県の収容犬猫のみ）"}
+  wannyan-musubi.pref.miyagi.jp: {status: covered, slugs: [wannyan_musubi_miyagi-1], note: "リンク集は宮城県（pref.miyagi.jp）を指し、その保健所の譲渡ページが「今後は本サイトに掲載」と案内する県の譲渡情報サイト。2026-12-01 の返事（個別ページへの直接リンクは控え、トップページへ）で、トップページへのリンクだけの 1 行にした（-2 は台帳から外した）"}
 
 # --- discover --pages（ページ単位。T641）。キーは正規化した URL（スキーム・www・末尾の / と index.html を除き、クエリは残す。collector.discover.norm）
 # collector discover --pages --notify は、ここに無い候補だけを Discord に送る。status・note・slugs の意味は domains: と同じ。
 # 2026-11-17 の棚卸しで「載せない」と決めた市民の譲渡の掲示板と、動物の一覧が無い案内のハブ。
 pages:
-  city.miyazaki.miyazaki.jp/life/pet/protection/51367.html: {status: excluded, note: "宮崎市「市民の皆さんが猫の新しい飼い主を探しています」。飼えなくなった飼い主からの譲渡で、載せない（2026-11-17 決定）"}
-  city.miyazaki.miyazaki.jp/life/pet/protection/84989.html: {status: excluded, note: "宮崎市「市民の皆さんが犬の新しい飼い主を探しています」。飼えなくなった飼い主からの譲渡で、載せない（2026-11-17 決定）"}
-  pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html: {status: excluded, note: "山口県「猫の飼い主募集（健康福祉センター経由）」。飼い主からの譲渡で載せない（2026-11-17 決定）"}
-  pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html: {status: excluded, note: "山口県「犬の飼い主募集（健康福祉センター経由）」。飼い主からの譲渡で載せない（2026-11-17 決定）"}
-  pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html: {status: excluded, note: "山口県「猫の飼い主募集（インターネット利用）」。飼い主からの譲渡で載せない（2026-11-17 決定）"}
-  pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html: {status: excluded, note: "山口県「犬の飼い主募集（インターネット利用）」。飼い主からの譲渡で載せない（2026-11-17 決定）"}
-  pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html: {status: excluded, note: "埼玉県「新しい飼い主さがし掲示板」本所管内。飼い主からの直接譲渡で載せない（2026-11-17 決定）"}
-  pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html: {status: excluded, note: "埼玉県「新しい飼い主さがし掲示板」南支所管内。飼い主からの直接譲渡で載せない（2026-11-17 決定）"}
-  pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-1.html: {status: excluded, note: "埼玉県「新しい飼い主さがし掲示板」の入口。飼い主からの直接譲渡で載せない（2026-11-17 決定）"}
-  city.koshigaya.saitama.jp/kurashi_shisei/fukushi/hokenjo/pet/jouto/keijiban.html: {status: excluded, note: "越谷市「新しい飼い主探し掲示板」。飼えなくなった飼い主からの譲渡の掲示板で載せない（2026-11-17 決定「市民の掲示板は迷子だけ・飼い主からの譲渡は載せない」。2026-11-19 T630）"}
-  sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html: {status: excluded, note: "北海道 空知の「飼い主さがしノート」。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html: {status: excluded, note: "北海道 石狩の「飼い主さがしノート」掲載情報。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html: {status: excluded, note: "北海道 後志の「飼い主さがしノート」閲覧ページ。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html: {status: excluded, note: "北海道 十勝の「飼い主さがしノート」閲覧用ページ。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html: {status: excluded, note: "北海道 釧路の「飼い主さがしノート」。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html: {status: excluded, note: "北海道 渡島の「飼い主さがしノート」掲載情報。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html: {status: excluded, note: "北海道 檜山の「犬猫の新しい飼い主さがしノート」。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html: {status: excluded, note: "北海道 留萌の「犬猫の飼い主さがしノート」掲載情報。市民から市民への譲渡で載せない（2026-11-17 決定）"}
-  toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=dog: {status: excluded, note: "豊橋市「市民の方から：飼い主募集掲示板」（犬）。市民間の譲渡で載せない（2026-11-17 決定）"}
-  toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=cat: {status: excluded, note: "豊橋市「市民の方から：飼い主募集掲示板」（猫）。市民間の譲渡で載せない（2026-11-17 決定）"}
-  city.yamagata-yamagata.lg.jp/kurashi/pet/1006550/1005144.html: {status: excluded, note: "山形市「市民の方が新しい飼い主を探しています」。市民間の譲渡で載せない（2026-11-17 決定）"}
-  city.sendai.jp/kurashi/shizen/petto/hogodobutsu/note: {status: excluded, note: "仙台市「わんにゃん命のリレーノート（新しい飼い主さがし）」。市民間の譲渡で載せない（2026-11-17 決定）"}
-  city.otaru.lg.jp/docs/2020101100124: {status: excluded, note: "小樽市「小樽飼い主探しサポート」。市民間の譲渡で載せない（2026-11-17 決定）"}
-  city.sapporo.jp/inuneko/note/note.html: {status: excluded, note: "札幌市「飼い主さがしノート（市民から市民への直接譲渡支援）」。載せない（2026-11-17 決定）"}
+  city.miyazaki.miyazaki.jp/life/pet/protection/51367.html: {status: covered, slugs: [city_miyazaki-8], note: "宮崎市「市民の皆さんが猫の新しい飼い主を探しています」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  city.miyazaki.miyazaki.jp/life/pet/protection/84989.html: {status: covered, slugs: [city_miyazaki-9], note: "宮崎市「市民の皆さんが犬の新しい飼い主を探しています」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html: {status: covered, slugs: [pref_yamaguchi-2], note: "山口県「猫の飼い主募集（健康福祉センター経由）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html: {status: covered, slugs: [pref_yamaguchi-3], note: "山口県「犬の飼い主募集（健康福祉センター経由）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html: {status: covered, slugs: [pref_yamaguchi-4], note: "山口県「猫の飼い主募集（インターネット利用）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.yamaguchi.lg.jp/site/doubutuaigo/10031.html: {status: covered, slugs: [pref_yamaguchi-5], note: "山口県「犬の飼い主募集（インターネット利用）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-h.html: {status: covered, slugs: [pref_saitama_center_honsho-3], note: "埼玉県「新しい飼い主さがし掲示板」本所管内。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-m.html: {status: covered, slugs: [pref_saitama_center_minami-3], note: "埼玉県「新しい飼い主さがし掲示板」南支所管内。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.saitama.lg.jp/b0716/doubutu-kaikata-kainushisagashikeijiban-1.html: {status: covered, slugs: [pref_saitama_center_honsho-3, pref_saitama_center_minami-3], note: "埼玉県「新しい飼い主さがし掲示板」の入口。本所・南支所の 2 ページへの案内なので、その 2 ページを掲示板としてリンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  city.koshigaya.saitama.jp/kurashi_shisei/fukushi/hokenjo/pet/jouto/keijiban.html: {status: covered, slugs: [city_koshigaya-5], note: "越谷市「新しい飼い主探し掲示板」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-22 決定。2026-11-17 の決定は方針 41 が置き換えた）"}
+  sorachi.pref.hokkaido.lg.jp/hk/kks/inunekonoteitirann.html: {status: covered, slugs: [hokkaido_sorachi-5], note: "北海道 空知の「飼い主さがしノート」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  ishikari.pref.hokkaido.lg.jp/hk/kks/kansei/kainusisagasinote-rist.html: {status: covered, slugs: [hokkaido_ishikari-5], note: "北海道 石狩の「飼い主さがしノート」掲載情報。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  shiribeshi.pref.hokkaido.lg.jp/hk/kks/kainusisagasinote.html: {status: covered, slugs: [hokkaido_shiribeshi-4], note: "北海道 後志の「飼い主さがしノート」閲覧ページ。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  tokachi.pref.hokkaido.lg.jp/hk/kks/noteeturan.html: {status: covered, slugs: [hokkaido_tokachi-3], note: "北海道 十勝の「飼い主さがしノート」閲覧用ページ。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  kushiro.pref.hokkaido.lg.jp/hk/kks/174686.html: {status: covered, slugs: [hokkaido_kushiro-3], note: "北海道 釧路の「飼い主さがしノート」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  oshima.pref.hokkaido.lg.jp/hk/kks/inuneko2/inunekojouhou.html: {status: covered, slugs: [hokkaido_oshima-4], note: "北海道 渡島の「飼い主さがしノート」掲載情報。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  hiyama.pref.hokkaido.lg.jp/hk/kks/a0003/b0006/kainusisagasi/139915.html: {status: covered, slugs: [hokkaido_hiyama-3], note: "北海道 檜山の「犬猫の新しい飼い主さがしノート」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  rumoi.pref.hokkaido.lg.jp/hk/kks/atarashiikainushi/inunekoyuzuri.html: {status: covered, slugs: [hokkaido_rumoi-3], note: "北海道 留萌の「犬猫の飼い主さがしノート」掲載情報。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=dog: {status: covered, slugs: [spec_toyohashi_aikuru-3], note: "豊橋市「市民の方から：飼い主募集掲示板」（犬）。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  toyohashi-aikuru.jp/animal_category/forum-to-find-new-home-for-your-pets?animal_type=cat: {status: covered, slugs: [spec_toyohashi_aikuru-4], note: "豊橋市「市民の方から：飼い主募集掲示板」（猫）。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  city.yamagata-yamagata.lg.jp/kurashi/pet/1006550/1005144.html: {status: covered, slugs: [city_yamagata-4], note: "山形市「市民の方が新しい飼い主を探しています」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  city.sendai.jp/kurashi/shizen/petto/hogodobutsu/note: {status: covered, slugs: [city_sendai-4], note: "仙台市「わんにゃん命のリレーノート（新しい飼い主さがし）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  city.otaru.lg.jp/docs/2020101100124: {status: covered, slugs: [city_otaru-2], note: "小樽市「小樽飼い主探しサポート」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  city.sapporo.jp/inuneko/note/note.html: {status: covered, slugs: [city_sapporo-5], note: "札幌市「飼い主さがしノート（市民から市民への直接譲渡支援）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
   pref.tottori.lg.jp/220718.htm: {status: excluded, note: "鳥取県「犬・猫の譲渡情報」。動物の一覧が無い案内のハブ（2026-11-17 確認。写真 5 枚・性別の記載なし）"}
   # 2026-11-18 の試運転（1 段・起点 789・取得 1,271・通知対象 38）で仕分けた 35 件。残り 3 件（千葉市 育成中の子猫・岩手県 中部保健所の迷子・高知 アニマルステーション）は台帳に足す（T640 3 回目）。
   # covered = 同じ子を別の URL から既に読んでいる。excluded = 自治体が収容している子の一覧ではない。pending = 足し方の判断待ち。
@@ -95,9 +96,10 @@ pages:
   city.maebashi.gunma.jp/soshiki/kenko/eiseikensa/gyomu/1/1/1/9485.html: {status: covered, slugs: [city_maebashi-2], note: "前橋市【行方不明一覧】の別の URL。同じ一覧を kurashi_tetsuzuki/1/1/1/11960.html から読んでいる（2026-11-18 試運転。YD2026-10-01 が公開データにある）"}
   hug-u.pet/applicant_u501666.html: {status: excluded, note: "名古屋市動物愛護センターの譲渡猫が載る外部の民間サイト「ハグー」。足さない（2026-11-17 #130 で報告のみと決定）（2026-11-18 試運転）"}
   city.machida.tokyo.jp/iryo/hokenjo/pet/mayoi/search.html: {status: excluded, note: "町田市「ペットの行方不明情報」の 1 ページ版。更新日が 2026-06-01 のまま止まった古いページで、今の公開データの子（city_machida-2〜4 の 120 頭）は 1 頭も載っていない。今の一覧は pet_fumei/search_dog・search_cat・search_sonota の 3 ページ（2026-11-18 試運転・#131 レビュー Q7）"}
-  nyantomo.jp/%e9%87%8c%e8%a6%aa%e3%81%ab%e3%81%aa%e3%82%8a%e3%81%9f%e3%81%84-2: {status: excluded, note: "ニャン友ねっとわーく北海道「里親になりたい」。NPO のサイトの案内ページ（台帳の nyantomo は函館どうなん動物愛護センターのページだけ）（2026-11-18 試運転）"}
+  nyantomo.jp/%e9%87%8c%e8%a6%aa%e3%81%ab%e3%81%aa%e3%82%8a%e3%81%9f%e3%81%84-2: {status: excluded, note: "ニャン友ねっとわーく北海道「里親になりたい」。NPO のサイトの案内ページ。団体自身のサイトなので載せない（POLICY.md 方針 9。2026-11-18 試運転）"}
   city.takasaki.gunma.jp/docs/2014011900189: {status: covered, slugs: [city_takasaki-4], note: "高崎市「一般の方が保護している動物一覧（猫、その他）」の旧 URL（ページID 3988）。page/3988.html から読んでいる（2026-11-18 試運転）"}
-  city.kumamoto.jp/doubutuaigo/list03629.html: {status: pending, note: "熊本市「愛護センターからの譲渡」（全 45 件。後日談の記事・種別の欄なし・古い掲載が混ざる）。#129 で判断保留。足し方はオーナーの判断待ち（T640）"}
+  city.kumamoto.jp/doubutuaigo/list03629.html: {status: covered, slugs: [city_kumamoto-6, city_kumamoto-7], note: "熊本市「愛護センターからの譲渡」。全 44 件だが、センターの譲渡犬・譲渡猫の検索結果（SearchList.aspx?kbn=jdog 63 件・jcat 26 件）にいる子が抜けていて、「譲渡後（あの子は今）」の記事 12 件も混ざる。台帳は検索結果の 2 ページ（city_kumamoto-6 譲渡犬・-7 譲渡猫）を読む（2026-12-02 T643）"}
+  city.kumamoto.jp/doubutuaigo/list03634.html: {status: covered, slugs: [city_kumamoto-3, city_kumamoto-4, city_kumamoto-5], note: "熊本市「飼い主さんが探しています」。不明犬・不明猫・不明動物（犬・猫以外）の 3 ページの合算（2026-11-29 は不明猫の 4 件と同じ）で、3 ページを台帳に足した（2026-11-29）"}
   nyantomo.jp/2023/08/29/noraneko-satooya: {status: excluded, note: "ニャン友ねっとわーく北海道の記事（譲渡の条件）。動物の一覧ではない（2026-11-18 試運転）"}
   city.kawagoe.saitama.jp/kurashi/s-kankyo/1002982/1002989/1022867.html: {status: excluded, note: "川越市「飼い主のいない猫との付き合い方」。啓発のページで動物の一覧ではない（2026-11-18 試運転）"}
   animal-net.pref.nagasaki.jp/hogoform: {status: excluded, note: "ながさき犬猫ネット「保護している動物登録フォーム」。登録フォーム（2026-11-18 試運転）"}
@@ -133,3 +135,13 @@ pages:
   fapscsite.com/information_animal/info_animal_kind/adoptable: {status: covered, slugs: [fapscsite-3], note: "福井県動物愛護センター「情報掲載の動物」の飼い主募集だけの絞り込み。同じ一覧を information_animal/ から読んでいる（2026-11-18 試運転）"}
   pref.osaka.lg.jp/doaicenter/doaicenter/jyoutoinu2.html: {status: covered, slugs: [pref_osaka_joto-1], note: "大阪府「譲渡犬情報」の古いパス（環境省リンク集の大阪市の欄から。http）。同じページを o120200/doaicenter/doaicenter/jyoutoinu2.html から読んでいる（2026-11-18 試運転）"}
   aniwel-pref.okinawa/animals/form/missing: {status: excluded, note: "沖縄県動物愛護管理センター「行方不明の登録」。登録フォーム（2026-11-18 試運転）"}
+  # 2026-12-07 島根県の保健所の消えるページ（POLICY.md 方針 61・68）。子のいる月に毎月の別ページの検出の候補に出ないよう、扱っている掲載元（保健所のトップのリンクのみ）を付けて載せる
+  pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/top.html: {status: covered, slugs: [pref_shimane-21], note: "県央保健所「保護動物情報」。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06）"}
+  pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/zyuumin_hogo.html: {status: covered, slugs: [pref_shimane-21], note: "県央保健所「住民の方が保護している動物情報」。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06。方針 68 で 2026-12-07 に例外を外した）"}
+  pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/top2.html: {status: covered, slugs: [pref_shimane-22], note: "県央保健所「譲渡動物情報」。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06）"}
+  pref.shimane.lg.jp/infra/nature/animal/kenou_hoken/zyuminzyouto.html: {status: covered, slugs: [pref_shimane-22], note: "県央保健所「家庭で飼育中の動物の譲渡情報」（飼い主の手放し。方針 41）。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06。方針 68 で 2026-12-07 に例外を外した）"}
+  pref.shimane.lg.jp/infra/nature/animal/oki_hoken/hogo.html: {status: covered, slugs: [pref_shimane-23], note: "隠岐保健所「保護動物情報」。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06）"}
+  pref.shimane.lg.jp/infra/nature/animal/oki_hoken/jouto.html: {status: covered, slugs: [pref_shimane-24], note: "隠岐保健所「譲渡動物情報」。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06）"}
+  pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/maigodoubutuno.html: {status: covered, slugs: [pref_shimane-25], note: "浜田保健所「飼い主の方が迷子になった動物を探しています」。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06）"}
+  pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/volunteer-jyoutojyouhou1.html: {status: covered, slugs: [pref_shimane-17], note: "浜田保健所「住民の方が保護している迷子動物の情報」。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06。方針 68 で 2026-12-07 に例外を外した）"}
+  pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/jumin_kainusibosyu.html: {status: covered, slugs: [pref_shimane-18], note: "浜田保健所「住民の方が（家庭で）飼育している動物の新しい飼い主を募集」（飼い主の手放し。方針 41）。子のいない日にページごと消える（保健所のトップに「…がいない場合はリンク先のページが表示されません」）ので台帳に入れず、保健所のトップをリンクのみで載せている（POLICY.md 方針 61。2026-12-06。方針 68 で 2026-12-07 に例外を外した）"}

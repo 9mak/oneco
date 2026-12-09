@@ -4,6 +4,7 @@ Gemini の 1 次判定（軽い項目の欠け）を実ページで確かめて�
 （w006c_*）。レシピ本体 v2/recipes/<slug>.yaml をそのまま読む。
 """
 
+import dataclasses
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -15,7 +16,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"city_chiba-1"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 
 def _fx(name: str) -> str:
@@ -153,7 +159,7 @@ WK2 = "https://www.city.wakayama.wakayama.jp/kurashi/kenko_iryo/1009125/1035775/
 def test_wakayama_stray_page_reads_the_small_dog():
     assert "city_wakayama-2" in SOURCES
     s = SOURCES["city_wakayama-2"]
-    assert s.url == WK2 and s.kind == "stray" and s.photo == "pending"
+    assert s.url == WK2 and s.kind == "stray" and s.photo == "no"   # 2026-12-02 和歌山市「表示しないでほしい」（T630）
     (a,) = _animals("city_wakayama-2", _fx("w006c_city_wakayama-2_20261107.html"))
     assert a["species"] == "dog"
     assert (a["management_no"], a["breed"], a["location"], a["sex"]) == ("2026-10-29-1", "小型犬", "平井", "メス")

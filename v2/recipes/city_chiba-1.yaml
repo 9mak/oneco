@@ -25,7 +25,6 @@ fields:
   color: {selector: "p:-soup-contains('収容場所')", regex: "(?<![^\\s])(?:毛色|色)[:：]\\s*(?=\\S)(?![^\\s\\d:：]{1,8}[:：])(.+?)(?=\\s+(?![A-Za-zＡ-Ｚａ-ｚ])[^\\s\\d:：]{1,8}[:：]|$)"}
   sex: {label: "性別"}
   size: {label: "体格"}
-  note: {selector: "p:-soup-contains('特徴')", regex: "特徴[:：]\\s*(.+)"}
 empty_text:
   - "現在迷い犬の情報はございません"
   - "現在、対象の動物はいません"

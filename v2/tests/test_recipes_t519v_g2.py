@@ -220,17 +220,34 @@ def test_miyagi6_today_and_slash_dates_and_zero_day_with_fullwidth_comma():
 
 
 # --- みやぎわんにゃん家族むすび（wannyan_musubi_miyagi-1・2） ----------------------------------------
+# 2026-12-02: 県の返事（個別ページへの直接リンクは控え、トップページへ）で台帳は -1 のトップページへのリンクのみ 1 行になり、
+# -2 は台帳から外れた。レシピは許諾が変わったときのために残してあるので、以前の台帳の値（url・species）の掲載元を組み立てて試す。
+_WANNYAN = {
+    "wannyan_musubi_miyagi-1": ("https://wannyan-musubi.pref.miyagi.jp/animal?category=0&has_management_no=1", "cat"),
+    "wannyan_musubi_miyagi-2": ("https://wannyan-musubi.pref.miyagi.jp/animal?category=1&has_management_no=1", "dog"),
+}
+
+
+def _wannyan(slug: str, fixture: str):
+    from collector.registry import Source
+    url, species = _WANNYAN[slug]
+    src = Source(slug=slug, name="みやぎわんにゃん家族むすび", municipality="宮城県（保健所・動物愛護センター）", prefecture="宮城県",
+                 url=url, kind="adoption", species=species, mode="recipe", recipe=f"recipes/{slug}.yaml")
+    html = (FIX / fixture).read_text(encoding="utf-8")
+    return build(src, Recipe.load(ROOT / src.recipe), [Doc(url=src.url, html=html, soup=BeautifulSoup(html, "lxml"))])
+
+
 def test_wannyan_musubi_cats_exclude_center_and_keep_health_center_cards():
-    res = _run("wannyan_musubi_miyagi-1", "t519v_g2_wannyan_musubi_miyagi-1_today.html")
+    res = _wannyan("wannyan_musubi_miyagi-1", "t519v_g2_wannyan_musubi_miyagi-1_today.html")
     assert len(res.animals) == 16 and {a["species"] for a in res.animals} == {"cat"}
     assert res.animals[0]["location"] == "石巻保健所" and res.animals[0]["source_url"].endswith("/animal/399")
     # 絞り込み前の一覧（Wayback 2026-06-07）でも、センターの子は除かれ、保健所の子と個人・団体の投稿は同じ作りで読める
-    res = _run("wannyan_musubi_miyagi-1", "t519v_g2_wannyan_musubi_miyagi-1_wb20260607all.html")
+    res = _wannyan("wannyan_musubi_miyagi-1", "t519v_g2_wannyan_musubi_miyagi-1_wb20260607all.html")
     assert len(res.animals) == 9 and not any("センタ" in (a["location"] or "") for a in res.animals)
 
 
 def test_wannyan_musubi_dogs_all_center_is_zero():
-    res = _run("wannyan_musubi_miyagi-2", "t519v_g2_wannyan_musubi_miyagi-2_today.html")
+    res = _wannyan("wannyan_musubi_miyagi-2", "t519v_g2_wannyan_musubi_miyagi-2_today.html")
     assert res.animals == [] and res.empty_confirmed
 
 

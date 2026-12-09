@@ -5,6 +5,7 @@
 """
 
 
+import dataclasses
 from pathlib import Path
 
 from collector.fetch import FakeFetcher
@@ -13,7 +14,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"pref_iwate_chubu", "pref_iwate_chubu-2"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 
 def _fx(name: str) -> str:
@@ -39,7 +45,7 @@ def test_iwate_registry():
     s = SOURCES[IWATE]
     assert (s.url, s.kind, s.species, s.mode, s.enabled) == (IWATE_URL, "stray", "mixed", "recipe", True)
     assert (s.municipality, s.prefecture, s.phone) == ("中部保健所", "岩手県", "0198-41-3276")
-    assert s.photo == "ok" and s.recipe_path.exists()   # 既存の pref_iwate_chubu と同じ（未指定＝ok）
+    assert s.photo == "no" and s.recipe_path.exists()   # 2026-11-26 岩手県の返事（保健所のページはリンクのみ）で、リンクのみ・写真なし
 
 
 def test_iwate_today_reads_the_4_stray_animals_the_adoption_slug_does_not_read():

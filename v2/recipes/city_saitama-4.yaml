@@ -4,17 +4,18 @@
 #   1 頭の始まりを名前の p にし、写真は直前の兄弟（見出しの p）から取る。項目は p の文字から regex で取る。
 # 印（トライアル中・トライアル予定あり・飼い主さんが決まりました）は見出しの p にあり、行の外なので、行より前にある直近の「譲渡No」の p から取って note の材料にする。
 #   トライアルの子は載せて note に出し、「飼い主さんが決まりました」の子は載せない（field_lacks で落とす）。今日は決まった子はいない（Wayback 2025-03 には 3 頭いた）。
-# 作りは日で変わる: Wayback 2024-11・2025-03 は見出し・写真・名前が 1 つの p に入る作り。その p は「譲渡No」を含むので text_lacks で行にせず、1 頭も読めない日は failed で通知する
-#   （前の頭の印が次の頭に付く取り違えを避ける。この作りの日は動物が載っているので 0 頭とは言わない）。2025-03 のように作りが混ざる日は、今の作りの頭（その日は No.7 ニナ）だけ読む。
+# 作りは日で変わる: Wayback 2024-11・2025-03 は見出し・写真・名前が 1 つの p に入る作り。その p は自分の中の「譲渡No」を見出しとする（own）。2025-03 のように作りが混ざる日も全頭を読む
+#   （以前は「譲渡No」を含む p を行にせず、今の作りの 1 頭だけ読んで ok にしていた。2026-11-29）。
+# 見出しの無い頭は、前の頭の見出しを引き継がない（after_prev_row: 前の行の始まりより後ろの見出しだけ見る）。前の頭が「決まりました」でも消えず、前の頭の「トライアル中」も付かない。
+#   印の regex は「名前：」より前の文字（見出しの文字）だけに当てる（性格・健康状態の文に「トライアル」があっても拾わない）。
 # 0 頭: 「現在、掲載可能な譲渡対象犬はいません。」（Wayback 2024-04 に出る 0 頭の日の文。犬のいる日 2024-11・2025-03・2026-11 には出ない）。
 #   文が変わった日に備え、枠（h2 ～譲渡対象犬～）はあるが、名前の欄・譲渡No・写真のリンクが 1 つも無い日も 0 頭にする。
 rows: "div.wysiwyg_area p:-soup-contains-own('名前：')"
 row_filter:
-  text_lacks: ["譲渡No"]
   field_lacks: {note: ["飼い主さんが決まりました", "譲渡が決まりました"]}
 image: {selector: "img@src", scope: self_or_prev_siblings, stop_at: row}
 fields:
-  management_no: {from: heading, selector: "p:-soup-contains-own('譲渡No')", regex: "(譲渡No\\.?\\s*\\d+)"}
+  management_no: {from: heading, selector: "p:-soup-contains-own('譲渡No')", own: true, after_prev_row: true, regex: "(譲渡No\\.?\\s*\\d+)"}
   detail: {selector: "span.__none__", default: "https://www.city.saitama.lg.jp/008/004/003/005/jyoutokensyoukai.html"}
   name: {regex: "名前[:：]\\s*(\\S+)"}
   breed: {regex: "犬種[:：]\\s*(\\S+)"}
@@ -23,8 +24,8 @@ fields:
   age: {regex: "年齢[^:：]*[:：]\\s*(\\S+)"}
   note:
     join:
-      - {from: heading, selector: "p:-soup-contains-own('譲渡No')", regex: "(トライアル(?:中|予定あり))"}
-      - {from: heading, selector: "p:-soup-contains-own('譲渡No')", regex: "(飼い主さんが決まりました|譲渡が決まりました)"}
+      - {from: heading, selector: "p:-soup-contains-own('譲渡No')", own: true, after_prev_row: true, regex: "^(?:(?!名前[:：]).)*?(トライアル(?:中|予定あり))"}
+      - {from: heading, selector: "p:-soup-contains-own('譲渡No')", own: true, after_prev_row: true, regex: "^(?:(?!名前[:：]).)*?(飼い主さんが決まりました|譲渡が決まりました)"}
       - {regex: "性格[:：]\\s*(.+?)(?=\\s+健康状態等[:：]|$)"}
       - {regex: "健康状態等[:：]\\s*(.+)"}
     sep: " "

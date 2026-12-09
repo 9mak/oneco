@@ -30,7 +30,18 @@ class Source:
     mode: str = "recipe"       # recipe | link_only
     recipe: str | None = None
     enabled: bool = True
-    photo: str = "ok"          # ok | pending（写真表示の許諾を自治体に申請中。返事が来るまで写真を出さない）| no（不可の返事）。T630
+    # ok（規約で二次利用可か、自治体の可の返事がある。根拠を note に書く）| pending（確認が取れていない。お伺いの前も返事待ちも。写真を出さない）
+    # | no（不可の返事・こちらの決まり）。T630。既定は pending（2026-11-22 POLICY.md 方針 1・2: 確認の取れていない写真は出さない）
+    photo: str = "pending"
+    # 写真に付ける利用許諾（T660。例: cc-by-4.0）と出典に出す名前（例: 仙台市）。photo: ok の掲載元だけに書く。
+    # 値は site/build.py の LICENSES にあるものだけ。書いていない掲載元は表示を変えない
+    license: str | None = None
+    attribution: str | None = None
+    # 情報源の一覧のリンクの語。書いていない掲載元は「自治体のページ」（例: 宮城県の 9 ページは「宮城県公式ホームページへ」）
+    link_label: str | None = None
+    # リンク先のサイトの持ち主の名前（例: 千葉県公式ホームページ）。動物のページのリンクの文（写真の枠のボタン・里親募集の一文・迷子情報のボタン）と、
+    # link_label が無い掲載元の情報源の一覧のリンク（「（名前）へ」）に入る。全部の掲載元が持つ（同じホストは同じ名前）。2026-12-08
+    link_site: str | None = None
     legacy: dict[str, Any] = field(default_factory=dict)
 
     @property

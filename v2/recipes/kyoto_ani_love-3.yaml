@@ -1,0 +1,17 @@
+# 京都動物愛護センター 飼い主さんを募集している犬猫（犬） https://kyoto-ani-love.com/recruit-animal/dog/
+# 本文の枠 div.information-owner-recruit-content の中に、1 頭 = div.content 1 つ（h2「センター名：◯◯」・写真 div.image・table.info・備考 div.note）。
+# 見出しには状態が付く（「（新しい飼い主さんが決まりました）」「（新しい飼主さんが決まりました！）」「（検討中の方がおられます）」「（支所で飼育管理中）」。
+# 2026-11-29 の犬の枠は 11 頭のうち 5 頭が決まりました）。決まった子は載せない（POLICY.md 方針 21）。ほかの状態は名前から外して note の先頭に残す。
+# 0 頭の日の書き方は未確認（Wayback 2022〜2026 の犬の 8 版はどれも 14 頭以上）。0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+rows: "div.information-owner-recruit-content div.content"
+row_filter:
+  field_lacks: {status: ["決まりました"]}
+image: "div.image img@src"
+fields:
+  name: {selector: "h2", regex: "^(?:センター名[:：]\\s*)?(.+?)(?:\\s*[（(][^（()）]*(?:決まりました|検討中|支所)[^（()）]*[)）])*\\s*$"}
+  breed: {label: "種類"}
+  sex: {label: "性別"}
+  age: {label: "年齢"}
+  size: {label: "体重"}
+  note: {join: [{selector: "h2", regex: "[（(]([^（()）]*(?:検討中|支所)[^（()）]*)[)）]"}, {label: "性格"}, {selector: "div.note"}], sep: " "}
+  status: {selector: "h2", regex: "(決まりました)"}   # 除外判定用（animals には出ない）

@@ -66,7 +66,11 @@ def test_generates_index_animals_sitemap(built):
         h = _read(page)
         assert a["id"] in h
         assert a["municipality"] in h
-        assert "自治体の公式ページを見る" in h   # 2026-11-15 UI 刷新: 連絡の枠のボタン
+        # 2026-11-15 UI 刷新: 連絡の枠のボタン。2026-12-06 から里親募集の子はボタンでなく文中のリンク（POLICY.md 方針 63）
+        if a["kind"] == "adoption":
+            assert "譲渡の条件や注意事項は" in h and "自治体の公式ページを見る" not in h
+        else:
+            assert "自治体の公式ページを見る" in h
         assert 'property="og:title"' in h
     sitemap = _read(out / "sitemap.xml")
     for a in data["animals"]:
@@ -116,7 +120,7 @@ def test_sources_page_status(tmp_path: Path):
     _load_build().build_site(data, CONFIG, out)
     h = _read(out / "sources" / "index.html")
     assert "徳島県動物愛護管理センター（譲渡犬）" in h and "20 頭" in h
-    assert "本日は読めませんでした。自治体のページをご確認ください" in h and "https://example.jp/failed" in h
+    assert "最新の情報は自治体のページでご確認ください" in h and "https://example.jp/failed" in h
     assert "リンク市（譲渡）" in h and "https://example.jp/link" in h
     assert "timeout" not in h   # エラー内容は公開しない
 
@@ -157,7 +161,12 @@ def test_placeholder_when_no_image(tmp_path: Path):
     assert 'property="og:image" content="https://oneco.pages.dev/brand/oneco-avatar-512.png"' in h   # 写真が無い子はブランド画像
     assert "D999" in h
     with_img = _read(out / "animals" / data["animals"][0]["id"] / "index.html")
-    assert "<img" in with_img and 'property="og:image" content="' + data["animals"][0]["image_url"] in with_img
+    assert "<img" in with_img.split("<main")[1].split("</main>")[0]   # 本文の写真は今までどおり出る
+    # 方針 34: SNS のカード画像は oneco の画像に固定し、自治体の写真の URL は head のどこにも出さない
+    head = with_img.split("</head>")[0]
+    assert 'property="og:image" content="https://oneco.pages.dev/brand/oneco-avatar-512.png"' in head
+    assert '<meta name="twitter:card" content="summary">' in head and "summary_large_image" not in head
+    assert data["animals"][0]["image_url"] not in head
 
 
 def test_affiliate_box_only_when_configured(tmp_path: Path):

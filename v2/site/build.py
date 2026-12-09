@@ -53,7 +53,7 @@ DEFAULT_CFG: dict[str, Any] = {
     "base_url": "https://oneco.pet",
     "issues_url": "https://github.com/9mak/oneco/issues",
     "repo_url": "https://github.com/9mak/oneco",
-    "tagline": "全国の保護動物情報をひとつに",
+    "tagline": "全国の動物の里親募集・迷子情報をひとつに",
     "contact_email": "",
     "affiliate": [],
 }
@@ -83,6 +83,15 @@ SPECIES = {"dog": "犬", "cat": "猫", "other": "その他"}
 # 迷子情報の中は「保護中」（sheltered・stray）と「飼い主が探してます」（lost）。指示書は「施設で保護中」だったが、
 # 千葉市・旭川市・越谷市・埼玉県の個人保護など市民が自宅で保護している子もいる（T518）ので、場所を断定しない「保護中」にした
 # （PR #126 の reviewer と Codex の指摘、2026-11-15 おまえさん決定）
+# 台帳の license の値 → （表示名, ライセンスの URI）。ここに無い値は表示しない（T660）
+LICENSES = {"cc-by-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/deed.ja")}
+# 写真の出典・ライセンスの表示の文言（公開ページの文。差し替えるときはここだけ直す。{who} は出典の名前（元ページへのリンク）、
+# {license} はライセンスのリンク、{name} は出典の名前）。個体ページの写真の下と、情報源の一覧の行で使う（T660）
+PHOTO_CREDIT_TEMPLATE = "写真は{who}のページから加工せず表示しています（{license}）。切り抜かず、枠に収まる大きさで全体を見せています。"
+SOURCE_LICENSE_TEMPLATE = "（写真の出典: {name}・{license}）"
+# 里親募集の子のページの連絡の枠で、電話のボタンの上に出す一文（公開ページの文。{link} は「自治体のページ ↗」の元ページへのリンク）。
+# 2026-12-06 POLICY.md 方針 63（T663。大阪市の 12/3 の返事から。Codex の案 A。文言は変えない）
+ADOPTION_NOTE_TEMPLATE = "譲渡の条件や注意事項は、{link}もご確認ください。"
 KINDS = {"adoption": "里親募集", "sheltered": "保護中", "stray": "保護中", "lost": "飼い主が探してます"}
 GROUPS = {"adopt": "里親募集", "missing": "迷子情報"}
 MISSING_SUB = {"sheltered": "shelter", "stray": "shelter", "lost": "lost"}   # 迷子情報の内訳の絞り込み
@@ -99,9 +108,10 @@ KIND_ORDER = {"adoption": 0, "sheltered": 1, "stray": 2, "lost": 3}
 FIELD_LABELS_BY_KIND = {"lost": {"shelter_date": "いなくなった日", "location": "いなくなった場所"}}
 STATUS = {
     "ok": "掲載あり",
-    "empty": "本日は 0 頭",
-    "failed": "本日は読めませんでした。自治体のページをご確認ください",
-    "ambiguous_empty": "本日は読めませんでした。自治体のページをご確認ください",   # 0 頭に見えるが確定できない日も前回分は載せず failed と同じ扱い
+    # 0 頭と確かめられた日も、読めなかった日も同じ文にする（前の日の子は出さない。2026-11-24 方針 18・19）
+    "empty": "最新の情報は自治体のページでご確認ください",
+    "failed": "最新の情報は自治体のページでご確認ください",
+    "ambiguous_empty": "最新の情報は自治体のページでご確認ください",   # 0 頭に見えるが確定できない日も前回分は載せず failed と同じ扱い
     "link_only": "リンクのみ",
     "disabled": "停止中",
 }
@@ -298,6 +308,37 @@ def parse_date(s: Any) -> date | None:
         if g.get("era"):
             y += _ERA[g["era"]]
         try:
+            return date(y, int(g["m"]), int(g["d"]))
+        except ValueError:
+            return None
+    return None
+
+
+_SORT_DATES = [   # 並べ替え用。parse_date と違い、日付の後ろに時刻・時間帯・曜日の注記が付いていてもよい（先頭が日付であること）
+    re.compile(r"(?P<y>\d{4})\s*[/\-.年]\s*(?P<m>\d{1,2})\s*[/\-.月]\s*(?P<d>\d{1,2})(?!\d)"),
+    # 「令和8(2026)年 11月11日」（西暦の併記）、「R7 8/27」（年と月日の区切りが空白）も読む
+    re.compile(r"(?P<era>令和|平成|[RrHh])\s*(?P<y>\d{1,2}|元)(?:\s*\(\d{4}\))?(?:\s*[年.\-/、]\s*|\s+)(?P<m>\d{1,2})\s*[月.\-/]\s*(?P<d>\d{1,2})(?!\d)"),
+    re.compile(r"(?P<m>\d{1,2})\s*(?:月\s*|/)(?P<d>\d{1,2})(?!\d)"),   # 年の無い日付
+]
+
+
+def parse_shelter_date(s: Any, ref: date | None) -> date | None:
+    """一覧を新しい順に並べるための収容日・保護日（POLICY.md 方針 40）。読めなければ None（推測しない）。
+    年の無い日付（「9月12日」）は、データの日付 ref より後の月日なら前の年、そうでなければ同じ年とみなす。ref が無ければ今日。"""
+    t = str(s or "").strip()
+    for p in _SORT_DATES:
+        m = p.match(t)
+        if not m:
+            continue
+        g = m.groupdict()
+        try:
+            if g.get("y") is None:
+                today = ref or date.today()
+                d = date(today.year, int(g["m"]), int(g["d"]))
+                return d if d <= today else date(today.year - 1, int(g["m"]), int(g["d"]))
+            y = int(g["y"]) if g["y"] != "元" else 1
+            if g.get("era"):
+                y += _ERA[g["era"]]
             return date(y, int(g["m"]), int(g["d"]))
         except ValueError:
             return None
@@ -551,6 +592,7 @@ GA4_CLICK_JS = """(function(){
     if(!a)return;
     var p=Object.assign({},base);
     if(a.classList.contains('btn-secondary')||a.classList.contains('ph-btn')){p.link_url=a.href;gtag('event','external_link_click',p);}
+    else if(a.classList.contains('action-link')){p.link_url=a.href;p.link_place='action_text';gtag('event','external_link_click',p);}
     else if(a.classList.contains('btn-primary')&&(a.getAttribute('href')||'').indexOf('tel:')===0){gtag('event','contact_phone_click',p);}
     else if(a.closest('.prep')){p.link_title=(a.textContent||'').trim();gtag('event','affiliate_click',p);}
   });
@@ -558,12 +600,12 @@ GA4_CLICK_JS = """(function(){
 
 
 def page(cfg: dict[str, Any], *, title: str, desc: str, path: str, body: str,
-         og_image: str = "", og_type: str = "website", extra_head: str = "", body_attrs: str = "") -> str:
+         og_type: str = "website", extra_head: str = "", body_attrs: str = "") -> str:
     site = esc(cfg["site_name"])
     base = cfg["base_url"].rstrip("/")
     url = esc(base + path)
-    # 写真の無いページは OG 画像にブランドのアバター（ふたつの円）を使う
-    og_src = og_image or f"{base}/brand/oneco-avatar-512.png"
+    # OG 画像は全ページ oneco のアバター（ふたつの円）1 枚に固定。自治体の写真を SNS 側に取り込ませない（POLICY.md 方針 34）
+    og_src = f"{base}/brand/oneco-avatar-512.png"
     og_img = f'\n<meta property="og:image" content="{esc(og_src)}">'
     full_title = esc(title) if title == cfg["site_name"] else f"{esc(title)}｜{site}"
     tagline = esc(cfg.get("tagline") or "")
@@ -584,7 +626,7 @@ def page(cfg: dict[str, Any], *, title: str, desc: str, path: str, body: str,
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">{og_img}
-<meta name="twitter:card" content="{'summary_large_image' if og_image else 'summary'}">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -618,16 +660,28 @@ def page(cfg: dict[str, Any], *, title: str, desc: str, path: str, body: str,
 PH_DOTS = '<div class="ph-dots" aria-hidden="true"><i></i><i></i></div>'
 
 
+def link_site(a: dict[str, Any] | None) -> str:
+    """動物のページのリンクの文に入れる、リンク先のサイトの名前（台帳の link_site。build_site が動物に付ける印）。
+    無ければ「自治体のページ」。県の規約で、リンクにその県のホームページへのリンクと明記するときに台帳へ書く。"""
+    return str((a or {}).get("_link_site") or "自治体のページ")
+
+
+def source_link_word(s: dict[str, Any]) -> str:
+    """情報源の一覧のリンクの語。台帳の link_label があればそれ、無ければ「（link_site）へ」、link_site も無ければ「自治体のページ」。"""
+    if s.get("link_label"):
+        return str(s["link_label"])
+    return f'{s["link_site"]}へ' if s.get("link_site") else "自治体のページ"
+
+
 def placeholder(a: dict[str, Any] | None = None, *, small: bool = False, button_url: str = "") -> str:
-    """写真が無い子の枠。丸 2 つ（PH_DOTS）の下に文を置く。写真を止めている掲載元（T630: 許諾待ち・不可）の子は
+    """写真が無い子の枠。丸 2 つ（PH_DOTS）の下に文を置く。写真を止めている掲載元（T630: 確認が取れるまで出さない・不可）の子は
     掲載元には写真があるので「写真はありません」とは書かない。それ以外も、取れなかっただけかもしれないので「無い」とは言い切らない（Codex #22）。
     small は一覧の小さな枠（96px）用に改行を入れた短い文。button_url があれば「自治体のページで写真を見る」ボタンを添える（個体ページ）。"""
-    withheld = bool(a and a.get("_photo_withheld"))
-    msg = "写真は自治体のページで見られます" if withheld else "写真は自治体のページでご確認ください"
-    shown = ("写真は自治体の<br>ページで見られます" if withheld else "写真は掲載元で<br>ご確認ください") if small else esc(msg)
+    msg = "写真は自治体のページでご確認ください"   # 止めている子も元から無い子も同じ文（POLICY.md 方針 4）
+    shown = "写真は自治体の<br>ページでご確認<br>ください" if small else esc(msg)
     if button_url:   # ボタン（リンク）を含むので role="img" にしない
         return (f'<div class="ph">{PH_DOTS}<span>{shown}</span><a class="ph-btn" href="{esc(button_url)}" rel="noopener" '
-                f'target="_blank">自治体のページで写真を見る ↗</a></div>')
+                f'target="_blank">{esc(link_site(a))}で写真を見る ↗</a></div>')
     return f'<div class="ph" role="img" aria-label="{msg}">{PH_DOTS}<span>{shown}</span></div>'
 
 
@@ -644,6 +698,34 @@ def photo_box(a: dict[str, Any], *, big: bool = False) -> str:
     # 自治体サイトの写真を直接表示する。取れなかったときは JS でプレースホルダに差し替える
     return (f'<div class="{cls}"><img src="{esc(img)}" alt="{alt}" referrerpolicy="no-referrer" {attrs} '
             f'onerror="this.parentNode.classList.add(\'noimg\');this.remove()">{placeholder(small=not big)}</div>')
+
+
+def source_license(data: dict[str, Any], slug: Any) -> tuple[str, str, str] | None:
+    """掲載元の写真のライセンス（表示名, URI, 出典の名前）。photo が ok で、license が LICENSES にあり、出典の名前があるときだけ。"""
+    for s in data.get("sources", []):
+        if isinstance(s, dict) and s.get("slug") == slug:
+            lic = LICENSES.get(str(s.get("license") or ""))
+            name = str(s.get("attribution") or "").strip()
+            if lic and name and str(s.get("photo") or "pending") == "ok":
+                return lic[0], lic[1], name
+            return None
+    return None
+
+
+def photo_credit(data: dict[str, Any], a: dict[str, Any]) -> str:
+    """個体ページの写真の下の出典とライセンスの表示（CC BY 4.0 の表示: 出典の名前と元ページ・ライセンスの名称と URI・改変の有無）。
+    写真が出ている子で、掲載元に license があるときだけ。写真は object-fit: contain で切り抜かず全体を出しているので、
+    「加工せず、切り抜かず、枠に収まる大きさで全体を見せている」と書く。CSS を cover などに変えたらこの文も直す（試験で CSS を確かめている）。"""
+    if not safe_url(a.get("image_url")):
+        return ""
+    lic = source_license(data, a.get("source"))
+    if not lic:
+        return ""
+    label, uri, name = lic
+    src = safe_url(a.get("source_url"))
+    who = f'<a href="{esc(src)}" rel="noopener" target="_blank">{esc(name)}</a>' if src else esc(name)
+    link = f'<a href="{esc(uri)}" rel="license noopener" target="_blank">{esc(label)}</a>'
+    return f'<p class="photo-credit">{PHOTO_CREDIT_TEMPLATE.format(who=who, license=link)}</p>\n'
 
 
 def badges(a: dict[str, Any]) -> str:
@@ -698,7 +780,7 @@ def build_index(cfg: dict[str, Any], data: dict[str, Any], animals: list[dict[st
         f'<button type="button" class="tab-btn" data-top-tab="{k}" aria-pressed="{"true" if k == "all" else "false"}">{label} <span class="tab-cnt">{n}</span></button>'
         for k, label, n in (("all", "すべて", len(animals)), ("adopt", GROUPS["adopt"], n_adopt), ("missing", GROUPS["missing"], len(animals) - n_adopt)))
     body = f"""<section class="hero">
-<h1>お住まいの地域の保護動物を探す</h1>
+<h1>都道府県から動物の里親募集・迷子情報を探す</h1>
 <p>保護犬・保護猫をはじめ、地域ごとの里親募集と迷子情報を毎日更新しています。</p>
 <p class="hero-stats">{esc(fmt_date(data.get('date')))}時点：{stats}</p>
 </section>
@@ -708,7 +790,7 @@ def build_index(cfg: dict[str, Any], data: dict[str, Any], animals: list[dict[st
 </div>
 {chr(10).join(groups)}
 <script>{INDEX_JS}</script>"""
-    return page(cfg, title=cfg["site_name"], path="/", body=body,
+    return page(cfg, title="全国の動物の里親募集・迷子情報", path="/", body=body,
                 desc="全国の自治体が公開している保護犬・保護猫の情報を、都道府県ごとに 1 か所で探せます。里親募集と迷子情報を毎日更新、出典つき。")
 
 
@@ -841,7 +923,7 @@ def build_pref(cfg: dict[str, Any], data: dict[str, Any], pref: str, animals: li
 {cards}</div>
 <div class="empty-box" id="empty"{"" if not shown else " hidden"}>現在掲載されている子はありません。自治体の公式ページに掲載がある場合もあるため、<a href="/sources/#{esc(quote(pref))}">情報源の一覧</a>もあわせてご確認ください。</div>
 <script>{PREF_JS}</script>"""
-    return page(cfg, title=f"{pref}の保護犬・保護猫", path=pref_path(pref), body=body, body_attrs=f' data-pref="{esc(pref)}"',
+    return page(cfg, title=f"{pref}の動物の里親募集・迷子情報", path=pref_path(pref), body=body, body_attrs=f' data-pref="{esc(pref)}"',
                 desc=f"{pref}の自治体が{fmt_date(data.get('date'))}に公開している保護犬 {c['dog']} 頭・保護猫 {c['cat']} 頭{rest_desc}の一覧。里親募集と迷子情報。出典つき。")
 
 
@@ -876,10 +958,23 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
                      if operator and (phone or addr) else "")
     lead = "お迎えのご相談は掲載元の自治体へ" if kind == "adoption" else "お心当たりのある方は掲載元へご連絡ください"
     actions = [f'<p class="action-lead">{lead}</p>']
+    # 里親募集の子は、lead と電話のボタンの間に譲渡の条件を元ページで確かめる一文を出し、その中の「自治体のページ」を元ページへの
+    # リンクにする（下の「自治体の公式ページを見る」のボタンは出さない）。電話の無い子にも出し、元ページの URL が無い子には出さない。
+    # 迷子情報の子は今のまま（POLICY.md 方針 63。2026-12-06）
+    adoption = kind == "adoption"
+    if adoption and src:
+        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a))} ↗</a>'
+        actions.append(f'<p class="action-note">{ADOPTION_NOTE_TEMPLATE.format(link=link)}</p>')
     if tel:
         actions.append(f'<a class="btn-primary" href="{esc(tel)}">{"問い合わせ先 " if operator else ""}{esc(phone)} に電話する</a>')
-    actions.append(f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">自治体の公式ページを見る ↗</a>' if src
-                   else f'<p class="action-none">元ページの URL が取れていません。{esc(muni)}にお問い合わせください。</p>')
+    if not src:
+        actions.append(
+            f'<p class="action-none">元ページの URL が取れていません。{esc(muni)}にお問い合わせください。</p>'
+        )
+    elif not adoption:
+        actions.append(
+            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a)) if a.get("_link_site") else "自治体の公式ページ"}を見る ↗</a>'
+        )
     # 「迎える準備」枠（広告）は里親募集の子だけ。保護中・迷子・探してます の子は飼い主の元に帰るかもしれない（T506）
     aff = (cfg.get("affiliate") or []) if kind == "adoption" else []
     aff_items = []
@@ -914,7 +1009,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
     body = f"""<nav class="crumbs"><a class="back-link" href="{esc(pref_path(pref))}">‹ {esc(pref)}の一覧へ</a></nav>
 {pr_html}<article class="detail-box" data-id="{esc(a['id'])}" data-pref="{esc(pref)}" data-kind="{esc(kind)}" data-species="{esc(species_key(a))}">
 {photo_box(a, big=True)}
-<div class="detail-body">
+{photo_credit(data, a)}<div class="detail-body">
 {badges(a)}
 <h1 class="detail-title">{esc(card_title(a))}</h1>
 <h2 class="detail-sec">この子の情報</h2>
@@ -936,7 +1031,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
     lead_t = "飼い主さんが探している動物" if kind == "lost" else f"{kind_label(a)}の動物"   # 「探してますの動物」とはしない（#124 G-03）
     title_head = f"{lead_t}・{headline(a)}" if not disp_name(a) and _headline_parts(a)[1] == "none" else headline(a)
     return page(cfg, title=f"{title_head}｜{muni}", path=animal_path(a["id"]), body=body, og_type="article",
-                og_image=safe_url(a.get("image_url")), desc=shorten(desc, 160))
+                desc=shorten(desc, 160))
 
 
 def source_species(s: dict[str, Any]) -> str:
@@ -955,24 +1050,28 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
     by_pref: dict[str, list[dict[str, Any]]] = {}
     for s in sources:
         by_pref.setdefault(str(s.get("prefecture") or "不明"), []).append(s)
-    st = Counter(str(s.get("status") or "") for s in sources)
     sections = []
     for p in sorted(by_pref, key=pref_key):
         items = []
         for s in by_pref[p]:
             status = str(s.get("status") or "")
             url = safe_url(s.get("url"))
-            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">自治体のページ</a>' if url else ""
+            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(source_link_word(s))}</a>' if url else ""
             kind = KINDS.get(str(s.get("kind")), "")
             sp = source_species(s)
             if status == "ok":
                 res = f'<b>{int(s.get("count") or 0)} 頭</b>'
-                if str(s.get("photo") or "ok") == "pending":
-                    res += "（写真は許諾の返事待ちのため出していません）"
-                elif str(s.get("photo") or "ok") == "no":
+                if str(s.get("photo") or "pending") == "pending":
+                    # まだお伺いしていない自治体もあるので「返事待ち」とは書かない（2026-11-22 方針 1・2）
+                    res += "（写真は自治体の確認が取れるまで出していません）"
+                elif str(s.get("photo") or "pending") == "no":
                     # 飼い主が探している迷子（lost）のページは、自治体の返事ではなくこちらの決まりで写真を出していない
                     # （飼い主の方が届け出た写真と思われるため。町田市 -2〜-4 ほか）。自治体の意向とは書かない（T652）
                     res += "（写真は出していません）" if str(s.get("kind")) == "lost" else "（写真は自治体の意向で出していません）"
+                elif lic := source_license(data, s.get("slug")):
+                    # 写真の利用許諾（CC BY 4.0 など）がある掲載元は、行にライセンスと出典の名前を出す（T660）
+                    lic_link = f'<a href="{esc(lic[1])}" rel="license noopener" target="_blank">{esc(lic[0])}</a>'
+                    res += SOURCE_LICENSE_TEMPLATE.format(license=lic_link, name=esc(lic[2]))
             elif status == "link_only":
                 res = "このページは一覧を読み取らず、リンクだけ載せています"
             else:
@@ -985,12 +1084,9 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
                 f'<span class="src-meta">{esc(" ・ ".join(m for m in meta if m))}</span>'
                 f'<span class="src-status">{res}</span><span class="src-link">{link}</span></li>')
         sections.append(f'<h2 id="{esc(p)}">{esc(p)}</h2><ul class="src-list">{"".join(items)}</ul>')
-    summary = f"掲載あり {st['ok']} 件、本日 0 頭 {st['empty']} 件、読めなかった {st['failed'] + st['ambiguous_empty']} 件、リンクのみ {st['link_only']} 件"
-    if st["disabled"]:
-        summary += f"、停止中 {st['disabled']} 件"
-    # 読めなかった理由は自治体側の変更だけではない（接続の失敗・503 もある。Codex #12）
+    # 状態ごとの件数は出さない。子がいない・読めなかった掲載元の行は、どれも自治体のページへ案内する（方針 18・19）
     body = f"""<h1>情報源（自治体ページ）の一覧</h1>
-<p>{esc(fmt_date(data.get('date')))}に確認した自治体ページ {len(sources)} 件の状況です（{summary}）。「本日は読めませんでした」のページは、接続できなかったり、ページの作りが変わったりして読み取れなかったものです。リンク先で直接ご確認ください。</p>
+<p>{esc(fmt_date(data.get('date')))}に確認した自治体ページ {len(sources)} 件の一覧です。oneco に掲載している子がいない場合も、自治体のページには情報が載っていることがあります。最新の情報はリンク先でご確認ください。</p>
 {chr(10).join(sections) if sections else '<p class="empty">情報源がありません。</p>'}"""
     return page(cfg, title="情報源の一覧", path="/sources/", body=body,
                 desc="oneco が毎日確認している自治体の保護犬・保護猫ページの一覧と、本日の確認状況。")
@@ -1044,7 +1140,6 @@ def build_about(cfg: dict[str, Any], data: dict[str, Any]) -> str:
         analytics = """<section>
 <h2>アクセス解析</h2>
 <p>どのページがよく見られているかを知ってサイトを良くするため、Google アナリティクスを使っています。ページを開くと、Google LLC に閲覧の情報（見たページ、おおよその地域、使っている端末など）が送られます。Google アナリティクスは、端末を見分けるために Cookie を使います。名前や連絡先など、サイト側であなたを直接特定できる情報は集めておらず、Google にも送っていません。送られた情報は Google のポリシーに沿って扱われます（<a href="https://policies.google.com/technologies/partner-sites?hl=ja" rel="noopener" target="_blank">Google のサービスを使うサイトやアプリから収集した情報の Google による使用</a>）。</p>
-<p>個別の子のページでは、「自治体の公式ページを見る」などの公式ページへのボタン、電話のボタン、「迎える準備」枠の広告リンクを押したときにも、どのボタンを押したか、その子の種別（犬・猫などの種類と、里親募集・迷子などの区分）、都道府県、子の管理番号を Google アナリティクスに送ります。電話番号は送りません。</p>
 <p>パソコンのブラウザでは、<a href="https://tools.google.com/dlpage/gaoptout?hl=ja" rel="noopener" target="_blank">Google アナリティクス オプトアウト アドオン</a>で送信を止められます。ブラウザで Cookie を無効にすると、集められる情報を減らせます。</p>
 </section>
 """
@@ -1092,8 +1187,8 @@ def build_about(cfg: dict[str, Any], data: dict[str, Any]) -> str:
 <ul>
 <li>掲載するのは自治体の公開ページに載っている情報だけです。写真・項目は元ページのまま、電話番号と所在地は自治体の公式情報から転記しています。</li>
 <li>毎日、各自治体のページを確認して、その日に載っている子を載せます。個体を追跡したり、過去の情報を残したりはしません。</li>
-<li>すべての子に「自治体の公式ページを見る」ボタンを付けています。譲渡の申し込みや迷子の問い合わせは、必ず自治体に直接行ってください。{site} は仲介をしません。</li>
-<li>読み取りに失敗した自治体は<a href="/sources/">情報源の一覧</a>に「本日は読めませんでした」と表示し、元ページへのリンクを残します。</li>
+<li>どの動物のページにも、掲載元の自治体ページへのリンクやボタンを載せています。譲渡の申し込みや迷子の問い合わせは、必ず自治体に直接お願いします。{site} は仲介をしません。</li>
+<li>その日の情報を確認できない場合は、前の日の情報を載せず、<a href="/sources/">情報源の一覧</a>に「最新の情報は自治体のページでご確認ください」と表示します。</li>
 </ul>
 </section>
 <section>
@@ -1295,6 +1390,10 @@ p{margin:.4em 0}
 .btn-primary:hover{background:var(--accent-dark)}
 .btn-secondary{display:flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--accent-dark);border:1px solid var(--accent-line);text-decoration:none;font-weight:600;border-radius:10px;padding:10px 14px;min-height:44px;text-align:center}
 .action-none{margin:0;font-size:.9rem}
+.action-note{margin:0;font-size:.9rem}
+.action-note a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.action-note a:hover{color:var(--accent-dark)}
+.photo-credit{margin:0;padding:8px 16px 0;font-size:.78rem;color:var(--mute);line-height:1.5}
 .detail-fine{margin:12px 4px 0;font-size:.78rem;color:var(--mute);line-height:1.5;text-align:center}
 .cta{display:block;background:var(--accent);color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:1.05rem;padding:14px 16px;border-radius:12px;margin:14px 0}
 .cta:hover{background:var(--accent-dark)}
@@ -1364,9 +1463,10 @@ def write(out: Path, rel: str, text: str) -> None:
 
 
 def no_photo_sources(data: dict[str, Any]) -> set[str]:
-    """写真を出さない掲載元の slug（台帳 photo が ok 以外。T630: 許諾の返事待ち・不可）。"""
+    """写真を出さない掲載元の slug（台帳 photo が ok 以外。T630: 確認が取れるまで出さない・不可）。
+    photo が無い掲載元（T630 より前の収集・台帳から消えた掲載元）も出さない（2026-11-22 方針 1・2）。"""
     return {str(s.get("slug")) for s in data.get("sources", [])
-            if isinstance(s, dict) and str(s.get("photo") or "ok") != "ok"}
+            if isinstance(s, dict) and str(s.get("photo") or "pending") != "ok"}
 
 
 def strip_photos(data: dict[str, Any]) -> dict[str, Any]:
@@ -1379,19 +1479,46 @@ def strip_photos(data: dict[str, Any]) -> dict[str, Any]:
     return {**data, "animals": animals}
 
 
+LINK_ONLY_PRIVATE_KEYS = ("phone", "address", "verified_phone_url", "verified_address_url")
+
+
+def strip_link_only_contacts(data: dict[str, Any]) -> dict[str, Any]:
+    """公開する data.json から、リンクのみの掲載元（台帳 mode か収集の status が link_only）の電話・所在地を外す。
+
+    リンクのみは、自治体から文章や画像の転載を断られた（久留米市・福岡市・北海道）か、個人の掲載などで、
+    ページには名前とリンクしか出していない。data.json にだけ台帳の電話・所在地が残っていたので外す（2026-11-21 T630）。
+    外すものが無ければ data をそのまま返す（呼び出し側は元のファイルをコピーできる）。
+    """
+    srcs = data.get("sources")
+    if not isinstance(srcs, list):
+        return data
+    out: list[Any] = []
+    changed = False
+    for s in srcs:
+        if (isinstance(s, dict) and "link_only" in (s.get("mode"), s.get("status"))
+                and any(s.get(k) is not None for k in LINK_ONLY_PRIVATE_KEYS)):
+            out.append({**s, **dict.fromkeys(LINK_ONLY_PRIVATE_KEYS)})
+            changed = True
+        else:
+            out.append(s)
+    return {**data, "sources": out} if changed else data
+
+
 def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: Path | None = None) -> dict[str, int]:
     """data（animals JSON の中身）から out/ を生成。data_path があれば data.json はそのファイルのコピー。
     写真を出さない掲載元（台帳 photo が ok 以外）があるときは image_url を落とした data を書く。"""
     cfg = {**DEFAULT_CFG, **cfg}
     prepare_out(out)
-    # 掲載元には写真があるが、許諾待ち・不可で止めている子（枠に「写真は自治体のページで見られます」と出す）
+    # 掲載元には写真があるが、確認が取れるまで・不可で止めている子（枠に「写真は自治体のページでご確認ください」と出す）
     hidden = no_photo_sources(data)
+    # 子ごとに止めた子（収集で photo_withheld。熊本市の迷子: センターの子だけ写真を出す）は image_url が既に無く、同じ枠・ボタンにする
     withheld = {str(a.get("id")) for a in data.get("animals", [])
-                if isinstance(a, dict) and a.get("source") in hidden and a.get("image_url")}
+                if isinstance(a, dict) and ((a.get("source") in hidden and a.get("image_url")) or a.get("photo_withheld"))}
     stripped = strip_photos(data)
     if stripped is not data:
         data, data_path = stripped, None
     raw_animals = [a for a in data.get("animals", []) if isinstance(a, dict)]
+    link_sites = {s.get("slug"): str(s["link_site"]) for s in data.get("sources", []) if isinstance(s, dict) and s.get("link_site")}
     seen: set[str] = set()
     animals: list[dict[str, Any]] = []
     skipped = 0
@@ -1402,11 +1529,19 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
             continue
         seen.add(aid)
         # ページを組むときだけ使う印。data.json（data の dict）には入れない
-        animals.append({**a, "_photo_withheld": True} if aid in withheld else a)
+        # リンクの文の「自治体のページ」を、台帳の link_site（その県のホームページ等）にする印も同じ
+        mark = {"_photo_withheld": True} if aid in withheld else {}
+        if a.get("source") in link_sites:
+            mark["_link_site"] = link_sites[a["source"]]
+        animals.append({**a, **mark} if mark else a)
     d0 = parse_date(str(data.get("date") or "")[:10])
     _REF_DATE[:] = [d0] if d0 else []
-    # stable: 里親募集→保護中→迷子→探してます。同じ区分の中では写真のある子を先に（写真を止めている子は写真なし扱い。2026-11-13）。元の順は保つ
-    animals.sort(key=lambda a: (KIND_ORDER.get(str(a.get("kind")), 9), 0 if safe_url(a.get("image_url")) else 1))
+    # stable: 里親募集→保護中→迷子→探してます。同じ区分の中は、日付のある子を新しい順 → 日付の無い子（POLICY.md 方針 40。2026-11-24）。
+    # 同じ日付・日付の無い子どうしは掲載元の順（元の並び）を保つ。年の無い日付はデータの日付で年を決める
+    def _order(a: dict[str, Any]) -> tuple[int, int, int]:
+        d = parse_shelter_date(a.get("shelter_date"), d0)
+        return (KIND_ORDER.get(str(a.get("kind")), 9), 0 if d else 1, -d.toordinal() if d else 0)
+    animals.sort(key=_order)
 
     by_pref: dict[str, list[dict[str, Any]]] = {}
     for a in animals:
@@ -1427,26 +1562,53 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
     write(out, "style.css", CSS.strip() + "\n")
     if STATIC_DIR.is_dir():
         shutil.copytree(STATIC_DIR, out, dirs_exist_ok=True)
-    if data_path is not None:
+    public = strip_link_only_contacts(data)
+    if data_path is not None and public is data:
         shutil.copyfile(data_path, out / "data.json")
     else:
-        write(out, "data.json", json.dumps(data, ensure_ascii=False, indent=1))
+        write(out, "data.json", json.dumps(public, ensure_ascii=False, indent=1))
     write(out, MARKER, f"{datetime.now().isoformat(timespec='seconds')} {data.get('date', '')}\n")
     return {"animals": len(animals), "prefectures": len(by_pref), "sources": len(data.get("sources", [])), "skipped": skipped}
 
 
 def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]:
     """台帳（sources.yaml）の photo を slug ごとに data["sources"] へ合流させる。
-    収集時の台帳に photo が無かった日のデータでも、今の台帳の判断で写真を止められるようにする（T630）。"""
+    収集時の台帳に photo が無かった日のデータでも、今の台帳の判断で写真を止められるようにする（T630）。
+    台帳に photo を書いていない掲載元は pending（collector.registry.Source の既定と同じ。2026-11-22 方針 1・2）。"""
     import yaml  # 収集側の依存。build 単体では使わないのでここで読む
 
     reg = yaml.safe_load(registry.read_text(encoding="utf-8")) or {}
-    photo = {str(s.get("slug")): str(s.get("photo") or "ok") for s in reg.get("sources", []) if isinstance(s, dict)}
+    photo = {str(s.get("slug")): str(s.get("photo") or "pending") for s in reg.get("sources", []) if isinstance(s, dict)}
     if not photo:
         return data
-    sources = [({**s, "photo": photo[str(s.get("slug"))]} if isinstance(s, dict) and str(s.get("slug")) in photo else s)
-               for s in data.get("sources", [])]
+    # 写真の利用許諾（T660）も台帳の今の値にそろえる。台帳に無ければ None（掲載元の表示は変わらない）
+    lic = {str(s.get("slug")): {"license": s["license"], "attribution": s.get("attribution")}
+           for s in reg.get("sources", []) if isinstance(s, dict) and s.get("license")}
+    label = {str(s.get("slug")): str(s["link_label"]) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("link_label")}
+    site = {str(s.get("slug")): str(s["link_site"]) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("link_site")}
+    sources = []
+    for row in data.get("sources", []):
+        s = row
+        if isinstance(row, dict) and str(row.get("slug")) in photo:
+            slug = str(row.get("slug"))
+            # 台帳に license が無い掲載元は、収集データに残っていた license も外す（license を外した台帳の変更が次の build で効く）
+            s = {**row, "photo": photo[slug], **(lic.get(slug) or {k: None for k in ("license", "attribution") if k in row})}
+            # リンクの語（link_label）も台帳の今の値にそろえる。台帳に無ければ収集データに残っていた値も外す
+            if slug in label:
+                s["link_label"] = label[slug]
+            elif "link_label" in row:
+                s["link_label"] = None
+            # 動物のページのリンクの文に入れるサイトの名前（link_site）も同じ。台帳に無ければ収集データに残っていた値も外す
+            if slug in site:
+                s["link_site"] = site[slug]
+            elif "link_site" in row:
+                s["link_site"] = None
+        sources.append(s)
     return {**data, "sources": sources}
+
+
+def has_license(data: dict[str, Any]) -> bool:
+    return any(isinstance(s, dict) and s.get("license") for s in data.get("sources", []))
 
 
 def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
@@ -1462,8 +1624,9 @@ def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
     if not isinstance(data, dict) or not isinstance(data.get("animals"), list):
         sys.exit(f"データ形式が違う（animals 配列が無い）: {data_path}")
     if registry is not None:
+        # 台帳を渡したときは常に合流後のデータで組む（link_site と link_label も台帳から入るため）。data.json は合流後の形で書き直す
         merged = merge_registry_photo(data, registry)
-        if merged is not data and no_photo_sources(merged):
+        if merged is not data:
             return build_site(merged, cfg, out, data_path=None)
     return build_site(data, cfg, out, data_path=data_path)
 
@@ -1474,7 +1637,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="出力先（既定: site/dist）")
     ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="設定（既定: site/config.json）")
     ap.add_argument("--registry", type=Path, default=None,
-                    help="台帳 sources.yaml。渡すと photo（ok | pending | no）を合流させ、ok 以外の掲載元の写真を出さない")
+                    help="台帳 sources.yaml。渡すと photo（ok | pending | no。書いていなければ pending）を合流させ、ok 以外の掲載元の写真を出さない")
     args = ap.parse_args(argv)
     n = build(args.data, args.out, args.config, registry=args.registry)
     print(f"{args.out}: {n['animals']} 頭・{n['prefectures']} 都道府県・情報源 {n['sources']} 件"

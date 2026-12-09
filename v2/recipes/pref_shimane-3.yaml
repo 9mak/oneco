@@ -1,0 +1,24 @@
+# 島根県 松江保健所 譲渡動物情報 https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/jyouto/jyotodobutujyoho.html
+# 松江保健所（松江市・島根県共同設置）が保護した犬・引き取られた犬猫の譲渡情報。1 頭 = 表の 1 行（管理番号・写真・動物種・保健所名（実際は名前）・推定年齢・種類・性別・毛色・備考）。
+# 列は 2025-04 に「保健所名」（名前）の列が増えた（2024-05 までは 8 列。Wayback の 5 版を確認）ので、位置でなく見出しの語で引く（header_row）。
+#   備考の見出しは「備考（令和８年１１月２７日更新）」と日付が付いて変わるので、備考だけは行末のセル（:scope > :last-child）で読む。
+# 備考が「譲渡済」「令和6年4月30日譲渡済」だけの行は譲渡が終わった子なので載せない（POLICY.md 方針 21）。備考の途中に「（子犬は譲渡済）」と出る子（2024-05 の 23D153）は載せる。
+# 2024-05 までの表は見出しも値も th（写真のある行を値の行とする）。2025-04 から値の行は管理番号だけ th で、ほかは td。
+# 0 頭の日の書き方は未確認（Wayback の 5 版はどれも子のいる日）。0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+rows: "table:has(th:-soup-contains('推定年齢')) tr:has(img)"
+row_filter:
+  field_lacks: {status: ["譲渡済"]}
+image: "img@src"
+fields:
+  management_no: {selector: ":scope > :nth-child(1)"}
+  name: {label: "保健所名", header_row: true}
+  age: {label: "推定年齢", header_row: true}
+  breed: {label: "種類", header_row: true}
+  sex: {label: "性別", header_row: true}
+  color: {label: "毛色", header_row: true}
+  note: {selector: ":scope > :last-child"}
+  status: {selector: ":scope > :last-child", regex: "^(?:令和\\d+年\\d+月\\d+日)?\\s*(譲渡済)\\s*$"}   # 除外判定用（animals には出ない）
+  species: {label: "動物種", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}

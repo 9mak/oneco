@@ -1,11 +1,12 @@
 """W006 T640 掲載漏れ 2 回目 B: 市民の掲示板のうち迷子（2026-11-17・ネットワークなし）。
 
 おまえさん決定: 飼い主が探している迷子（lost）と、市民が保護している迷子（sheltered）は載せる。飼えなくなった飼い主からの譲渡（新しい飼い主さがし・出会い広場など）は載せない。
-- 写真: lost は飼い主が届けた写真なので photo: no（町田の前例）。sheltered は千葉市・旭川の前例どおりホストの規約で決める（無断転載禁止だけなら ok・事前相談が要るホストは pending）。
+- 写真: lost は飼い主が届けた写真なので photo: no（町田の前例）。sheltered は千葉市・旭川の前例どおりホストの規約で決める（無断転載禁止だけなら ok・事前相談が要るホストは pending）。2026-11-22 POLICY.md 方針 1・2 で、規約で可か可の返事があるものだけ ok、それ以外は pending に変わった（lost の no は方針 5 の別の直しで扱う）。
 - 前橋市（行方不明一覧 lost・市民保護一覧 sheltered）・鳥取県（捜しています lost・保護しています sheltered）・船橋市（個人等で保護している動物 sheltered と、同じページの迷子動物 lost）・
   宮崎市（迷子の猫・犬を探しています lost・迷子の猫・犬を保護しています sheltered）。
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -23,7 +24,10 @@ def _fx(name: str) -> str:
 
 
 def _run(slug: str, html: str) -> Collected:
-    return collect_one(SOURCES[slug], FakeFetcher({SOURCES[slug].url: html}))
+    src = SOURCES[slug]
+    if src.mode == "link_only":  # 船橋市は 11/30 の返事でリンクのみ。レシピは残してあるので、読み方の試験はレシピ側を直接動かす
+        src = replace(src, mode="recipe")
+    return collect_one(src, FakeFetcher({src.url: html}))
 
 
 def _zero(c: Collected) -> bool:
@@ -44,7 +48,7 @@ MB_LOST, MB_SHELTERED = "city_maebashi-2", "city_maebashi-3"
 def test_maebashi_registry():
     s = SOURCES[MB_LOST]
     assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("recipe", True, "lost", "mixed", "群馬県")
-    assert s.photo == "no" and s.phone == "027-220-5777" and s.recipe_path.exists()  # 飼い主が届けた写真は出さない
+    assert s.photo == "pending" and s.phone == "027-220-5777" and s.recipe_path.exists()  # 飼い主の写真だからとは止めない（方針 5）。可の返事が無いので確認が取れるまで出さない
     s = SOURCES[MB_SHELTERED]
     assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("recipe", True, "sheltered", "mixed", "群馬県")
     assert s.photo == "pending" and s.phone == "027-220-5777" and s.recipe_path.exists()  # 前橋市の規約は転載要申請（事前相談の要るホスト）
@@ -117,10 +121,10 @@ FN_FX = "w006_city_funabashi-3_20261117.html"   # 1 つのページに保護動�
 
 def test_funabashi_registry():
     s = SOURCES[FN_SHELTERED]
-    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("recipe", True, "sheltered", "mixed", "千葉県")
-    assert s.photo == "ok" and s.phone == "047-435-3916" and "潮見町" in s.address and s.recipe_path.exists()  # CC BY・無断転載禁止
+    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("link_only", True, "sheltered", "mixed", "千葉県")  # 11/30 の返事でリンクのみ（方針 11）
+    assert s.photo == "no" and s.phone == "047-435-3916" and "潮見町" in s.address and s.recipe_path.exists()  # CC BY・無断転載禁止（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
     s = SOURCES[FN_LOST]
-    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("recipe", True, "lost", "mixed", "千葉県")
+    assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("link_only", True, "lost", "mixed", "千葉県")
     assert s.photo == "no" and s.phone == "047-435-3916" and s.url == SOURCES[FN_SHELTERED].url and s.recipe_path.exists()
 
 
@@ -183,7 +187,7 @@ TT_FX = "w006_pref_tottori-2_20261117.html"   # 1 つのページに「捜して
 def test_tottori_registry():
     s = SOURCES[TT_LOST]
     assert (s.mode, s.enabled, s.kind, s.species, s.prefecture, s.contact_scope) == ("recipe", True, "lost", "mixed", "鳥取県", "operator")
-    assert s.photo == "no" and s.phone == "0857-26-7593" and s.address and s.url == "https://www.pref.tottori.lg.jp/243905.htm" and s.recipe_path.exists()
+    assert s.photo == "pending" and s.phone == "0857-26-7593" and s.address and s.url == "https://www.pref.tottori.lg.jp/243905.htm" and s.recipe_path.exists()
     s = SOURCES[TT_SHELTERED]
     assert (s.mode, s.enabled, s.kind, s.species, s.prefecture, s.contact_scope) == ("recipe", True, "sheltered", "mixed", "鳥取県", "operator")
     assert s.photo == "pending" and s.phone == "0857-26-7593" and s.url == SOURCES[TT_LOST].url and s.recipe_path.exists()  # 鳥取県の規約は転載要申請
@@ -197,6 +201,20 @@ def _tt_numbers(html: str, head: str) -> list[str]:
         t = h.get_text(" ", strip=True)
         if t.startswith("問合番号" + head):
             out.append(t.removeprefix("問合番号").strip())
+    return out
+
+
+def _tt_section_numbers(html: str, section: str) -> list[str]:
+    """h2 の見出しが section で始まる節にある届け出（h4「問合番号…」）の番号を、ページの順に拾う（レシピとは別に数える）。"""
+    soup = BeautifulSoup(html, "lxml")
+    out: list[str] = []
+    current = ""
+    for el in soup.find_all(["h2", "h4"]):
+        text = el.get_text(" ", strip=True)
+        if el.name == "h2":
+            current = text
+        elif text.startswith("問合番号") and current.startswith(section):
+            out.append(text.removeprefix("問合番号").strip())
     return out
 
 
@@ -221,9 +239,9 @@ def test_tottori_sheltered_reads_every_notice_with_a_p_number():
     c = _run(TT_SHELTERED, html)
     assert c.status == "ok", c.error
     animals = c.result.animals
-    assert [a["management_no"] for a in animals] == ["P08-005", "P08-004", "P08-003", "P08-002", "P07-002", "P07-001", "P05-01", "P05-03", "P05-06"]
-    # 令和5年度以前の「問合番号05-04」は頭に P が無く、捜している（M）か保護している（P）かを番号で決められないので読まない（1 件だけ）
-    assert "問合番号05-04" in html and all(a["management_no"] != "05-04" for a in animals)
+    # 2026-11-21（T656 直し 2 回目）: 届け出は番号の頭の文字でなく、いる節（保護しています）で選ぶ。令和5年度以前の節の「05-04」（P が付かない）も読む
+    assert [a["management_no"] for a in animals] == ["P08-005", "P08-004", "P08-003", "P08-002", "P07-002", "P07-001", "P05-01", "P05-03", "05-04", "P05-06"]
+    assert "問合番号05-04" in html and any(a["management_no"] == "05-04" for a in animals)
     assert animals[0]["location"] == "米子市米原" and animals[0]["shelter_date"] == "令和8年10月5日" and "1才くらい" in animals[0]["note"].replace("１", "1")
 
 
@@ -233,7 +251,8 @@ def test_tottori_older_versions_read_the_same_way():
         c = _run(TT_LOST, html)
         assert c.status == "ok" and [a["management_no"] for a in c.result.animals] == _tt_numbers(html, "M"), (name, c.error)
         c = _run(TT_SHELTERED, html)
-        assert c.status == "ok" and [a["management_no"] for a in c.result.animals] == _tt_numbers(html, "P"), (name, c.error)
+        # 「保護しています」の節の届け出は全部（2026-11-21 から。番号に P が付かない 05-04 も）。「捜しています」の節の届け出は読まない
+        assert c.status == "ok" and [a["management_no"] for a in c.result.animals] == _tt_section_numbers(html, "保護しています"), (name, c.error)
     # 2025-11 の版は令和7年度の最初の 5 件が「問合番号07-018」のように M が付かない。番号で区分を決められないので読まない
     assert "問合番号07-018" in _fx("w006_pref_tottori-2_child_wb20251112.html")
 
@@ -257,11 +276,11 @@ MZ_LOST_CAT, MZ_LOST_DOG, MZ_SHELT_CAT, MZ_SHELT_DOG = "city_miyazaki-4", "city_
 
 
 def test_miyazaki_registry():
-    for slug, kind, species, photo in ((MZ_LOST_CAT, "lost", "cat", "no"), (MZ_LOST_DOG, "lost", "dog", "no"),
-                                       (MZ_SHELT_CAT, "sheltered", "cat", "ok"), (MZ_SHELT_DOG, "sheltered", "dog", "ok")):
+    for slug, kind, species, photo in ((MZ_LOST_CAT, "lost", "cat", "pending"), (MZ_LOST_DOG, "lost", "dog", "pending"),
+                                       (MZ_SHELT_CAT, "sheltered", "cat", "pending"), (MZ_SHELT_DOG, "sheltered", "dog", "pending")):
         s = SOURCES[slug]
         assert (s.mode, s.enabled, s.kind, s.species, s.prefecture) == ("recipe", True, kind, species, "宮崎県"), slug
-        assert s.photo == photo and s.phone == "0985-85-6011" and s.recipe_path.exists(), slug  # 宮崎市の規約は無断転載禁止のみ。lost の写真は出さない
+        assert s.photo == photo and s.phone == "0985-85-6011" and s.recipe_path.exists(), slug  # 宮崎市の規約は無断転載禁止のみ。lost も確認が取れるまで出さない（方針 5）
     assert SOURCES[MZ_LOST_CAT].url.endswith("/protection/109681.html") and SOURCES[MZ_LOST_DOG].url.endswith("/protection/57782.html")
     assert SOURCES[MZ_SHELT_CAT].url.endswith("/protection/109685.html") and SOURCES[MZ_SHELT_DOG].url.endswith("/protection/51360.html")
 

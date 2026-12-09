@@ -5,7 +5,7 @@
 #   そこで 1 頭の始まりを「名前：」の欄（div か p）にし、次の見出し（譲渡No の strong）か写真の div/p の手前までを 1 頭分にまとめる。項目は行の文字から regex で取る（書き方が違っても同じに読める）。
 #   写真は名前の欄より前の兄弟（前の頭の名前の欄まで遡る）から取る。No.18 てつだけは名前の p が包みの先頭で兄弟が無く、写真が付かない（名前・性別・年齢・毛色・特徴は読める）。
 # 「譲渡No.7　トライアル中！」は見出し（strong）に書く。トライアル中・トライアル予定ありは載せて note に出し、「飼い主さんが決まりました」の子は載せない（見出しの文字を note の材料にして field_lacks で落とす。
-#   見出しは行の外なので、行より前にある直近の「譲渡No」の見出しから取る。次の頭に見出しが無いと前の頭の印を引き継ぐが、今日は 19 頭とも見出しがある）。
+#   見出しは行の外なので、行より前にある直近の「譲渡No」の見出しから取る。after_prev_row: 前の頭の名前の欄より後ろの見出しだけ見るので、見出しの無い頭は前の頭の印を引き継がない（2026-11-29）。今日は 19 頭とも見出しがある）。
 # 管理番号はページの書き方のまま「譲渡No.18」（掲載の通し番号で、頭が減ると変わりうる。ID は写真から作るので影響しない）。
 # 作りは日で変わる: Wayback 2025-02・2025-07 は表（名前・写真・「1 性別 2 年齢 3 毛色など 4 特徴」の列）、2026-03 から div の並び。表の日は名前の欄が無く 1 頭も読めない（猫は載っているので 0 頭とは言わず failed）。
 # 0 頭の日の版は Wayback に無い（保存の 4 版はどれも猫がいる日）。枠（h2 新しい飼い主さんを募集しています）はあるが、名前の欄・譲渡No の見出し・写真のリンクが 1 つも無い日だけ 0 頭にする。
@@ -16,7 +16,7 @@ row_filter:
   field_lacks: {note: ["飼い主さんが決まりました", "譲渡が決まりました"]}
 image: {selector: "img@src", scope: self_or_prev_siblings, stop_at: row}
 fields:
-  management_no: {from: heading, selector: "strong:-soup-contains('譲渡No')", regex: "(譲渡No\\.?\\s*\\d+)"}
+  management_no: {from: heading, selector: "strong:-soup-contains('譲渡No')", after_prev_row: true, regex: "(譲渡No\\.?\\s*\\d+)"}
   detail: {selector: "span.__none__", default: "https://www.city.saitama.lg.jp/008/004/003/005/jyoutonekonosyoukai.html"}
   name: {regex: "名前[:：]\\s*(\\S+)"}
   sex: {regex: "性別[:：]\\s*(\\S+)"}
@@ -24,8 +24,8 @@ fields:
   color: {regex: "毛色(?:など)?[:：]\\s*(.+?)(?=\\s+特徴[:：]|$)"}
   note:
     join:
-      - {from: heading, selector: "strong:-soup-contains('譲渡No')", regex: "(トライアル(?:中|予定あり))"}
-      - {from: heading, selector: "strong:-soup-contains('譲渡No')", regex: "(飼い主さんが決まりました|譲渡が決まりました)"}
+      - {from: heading, selector: "strong:-soup-contains('譲渡No')", after_prev_row: true, regex: "(トライアル(?:中|予定あり))"}
+      - {from: heading, selector: "strong:-soup-contains('譲渡No')", after_prev_row: true, regex: "(飼い主さんが決まりました|譲渡が決まりました)"}
       - {regex: "特徴[:：]\\s*(.+)"}
     sep: "。"
 empty_absent:

@@ -1,0 +1,19 @@
+# 三重県動物愛護推進センター（あすまいる） 犬の譲渡 http://www.pref.mie.lg.jp/ASMILE/70463044506_00001.htm
+# 三重県動物愛護管理センター（mie_dakc。迷い犬）の「犬の譲渡」ページは、2017-05 から譲渡事業をあすまいるが実施すると案内するだけで、実際の一覧はこの県のサイト内のページ。
+# 1 頭 = div.center-body 1 つ（左に写真 div.section-image と名前の caption、右 div.main-text-r の 1 つ目の p が「雑種、オス、黒白、推定年齢２歳、体重１８．６ｋｇ ニックネーム：…」、
+# 2 つ目の p が紹介文と状態の赤字（「※ただいま、新しい飼い主さんを募集中です。」「※ただいま譲渡に向け調整中です。」「※新しい飼い主さんが見つかりました。」）。
+# 色の欄が無い子（「雑種、オス、推定年齢１１歳、体重…」）は色を取らない。「※新しい飼い主さんが見つかりました」の子は載せない（POLICY.md 方針 21）。調整中・トライアル中は決まっていないので載せる。
+# 0 頭の日の書き方は未確認（2026-11-29 は 8 頭）。0 頭の文言は書かず、行が取れない日は読めなかった扱いにして通知させる（POLICY.md 方針 52）。
+rows: "div.center-body:has(> div.section-image)"
+row_filter:
+  field_lacks: {status: ["見つかりました", "決まりました"]}
+image: {selector: "div.section-image img@src", allow: ["^/common/content/"]}   # 写真は /common/content/<番号>.jpg。ゴミ画像の判定（/common/）を通す（image.allow）
+fields:
+  name: {selector: "p.section-image-caption", regex: "^([^（(]+?)\\s*(?:[（(].*)?$"}
+  breed: {selector: "div.main-text-r p:nth-of-type(1)", regex: "^([^、\\s]+)、"}
+  sex: {selector: "div.main-text-r p:nth-of-type(1)", regex: "^[^、]+、([^、]+)、"}
+  color: {selector: "div.main-text-r p:nth-of-type(1)", regex: "^[^、]+、[^、]+、(?!推定年齢|体重)([^、]+)、"}
+  age: {selector: "div.main-text-r p:nth-of-type(1)", regex: "推定年齢([^、\\s]+)"}
+  size: {selector: "div.main-text-r p:nth-of-type(1)", regex: "体重([^、\\s]+)"}
+  note: {selector: "div.main-text-r p:nth-of-type(2)"}
+  status: {selector: "div.main-text-r p:nth-of-type(2)", regex: "※\\s*(?:新しい|新たな)飼い?主さんが(見つかりました|決まりました)"}   # 除外判定用（animals には出ない）

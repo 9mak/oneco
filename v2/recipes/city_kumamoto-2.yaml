@@ -1,3 +1,6 @@
+# 2026-12-02 熊本市の返事（12/1）: センターが収容している動物は写真を含めて載せてよい。一般の方が保護している動物は写真を控えてほしい。
+#   記事の本文の「センターで保護しています」がある子だけ写真を出す（image_if_text。許すものを数える。文が無い・言い方が変わった・「市民の方が保護しています」の子は出さない側）。
+#   出さない子も ID は写真の URL から作るので変わらない。収集の結果に image_url は残さない（photo_withheld）。
 # 2026-10-05 監査: 表の「その他」（耳カット・特徴）を note に追加。記事の「ID:」は CMS のページ番号（問い合わせ用）で収容番号ではないので management_no には使わない。
 # 熊本市（迷子猫一覧） https://www.city.kumamoto.jp/doubutuaigo/list03615.html
 # 2026-10-04: shelter_date の regex を「保護日時：」だけでなく「保護日：」（センター保護の記事の書式）にも当たるよう変更。
@@ -12,6 +15,7 @@ steps:
   - follow_all: "div.kijiArea ul.kijilist li.loadbox div.title a@href"
     script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"
 rows: "body"
+image_if_text: ["センターで保護しています"]
 image: "table.templateForOneImages img@src"
 fields:
   breed: {label: "種類"}

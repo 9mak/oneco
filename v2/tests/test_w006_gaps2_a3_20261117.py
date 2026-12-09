@@ -53,7 +53,7 @@ def test_kagawa_registry():
         assert s.mode == "recipe" and s.enabled and s.kind == "stray" and s.prefecture == "香川県" and s.species == "mixed", slug
         assert s.phone == phone and name in s.municipality and s.recipe_path.exists(), slug
         assert s.url.endswith("/maigo_info.html"), slug
-        assert s.photo == "ok", slug  # 香川県の規約は無断転載禁止のみ（既存の pref_kagawa と同じ）
+        assert s.photo == "ok", slug  # 2026-12-02 香川県から可の返事（T630・T655。test_registry_w006_kagawa_1202.py）。それまでは pending（方針 1・2）
 
 
 def test_kagawa_seisan_html_has_the_animals_the_pdf_no_longer_shows():
@@ -122,8 +122,8 @@ MCH = "city_machida-5"
 
 def test_machida_registry():
     s = SOURCES[MCH]
-    # 2026-11-18 朝に syuyou.html が HTTP 404（市のナビからもリンクが消えた）。初日から毎晩 failed にしないため、戻るまで止める（#130 reviewer F-01）
-    assert s.mode == "recipe" and not s.enabled and s.kind == "sheltered" and s.prefecture == "東京都" and s.species == "mixed"
+    # 2026-11-18 朝に syuyou.html が HTTP 404（市のナビからもリンクが消えた）で止めていたが、2026-11-29 にページが戻ったので有効に戻した（T656）
+    assert s.mode == "recipe" and s.enabled and s.kind == "sheltered" and s.prefecture == "東京都" and s.species == "mixed"
     registry = yaml.safe_load((ROOT / "registry" / "sources.yaml").read_text(encoding="utf-8"))
     entry = next(e for e in registry["sources"] if e["slug"] == MCH)
     assert "404" in entry["note"]

@@ -1,0 +1,25 @@
+# 島根県 出雲保健所 迷子になっている動物の情報 https://www.pref.shimane.lg.jp/infra/nature/animal/izumo_hoken/zumohokennshonomaigoninaxtuteirudoubutu.html
+# 家庭で飼育していて、いなくなった動物（飼い主が探している迷子。kind: lost）。迷子動物・負傷動物情報一覧（pref_shimane-9）からリンクがある。
+# 1 頭 = 見出し行に「いなくなった日時」のある表 1 つ（いなくなった日時・いなくなった場所・動物の種類・性別・毛色・年齢・大きさ・その他、次の行が値。
+# 値の行は th で書かれる）。写真は表の直後の p。値の無い雛形の表が残ることがある（Wayback 2024-12〜2026-04。動物にしない）。
+# 0 頭の日（2026-12-06）は、節（h2「迷子になっている犬、猫の一覧」）の下に飾りの絵だけで、子の表が 1 つも無い。このページは迷子の掲示だけなので、
+# 連絡先の表（caption「確認事項」。時間・電話）を除いた表が 1 つも無い日だけ 0 頭にする。見出しの言い方が違う子の表（「行方不明になった日時」など）や
+# 雛形の表だけが残る日は 0 頭と言い切らず、読めなかった扱いで通知される（2026-12-06 #194 reviewer M3・POLICY.md 方針 52）。
+rows: "table:has(th:-soup-contains('いなくなった日時')), table:has(th:-soup-contains('迷子になった日時'))"
+image: {selector: "img@src", scope: self_or_next_siblings}
+fields:
+  shelter_date: {label: ["いなくなった日時", "迷子になった日時"], header_row: true}
+  location: {label: ["いなくなった場所", "迷子になった場所", "場所"], header_row: true}
+  species: {label: ["動物の種類", "種類"], header_row: true}
+  breed: {label: ["動物の種類", "種類"], header_row: true, regex: "^(?:(?:犬|猫)\\s*[・･]\\s*)?(?!(?:犬|猫)$)(.+)$"}
+  sex: {label: "性別", header_row: true}
+  color: {label: "毛色", header_row: true}
+  age: {label: "年齢", header_row: true}
+  size: {label: "大きさ", header_row: true}
+  note: {label: "その他", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}
+empty_absent:
+  page: "h2:-soup-contains('迷子になっている犬、猫の一覧')"
+  none: "table:not(:has(th:-soup-contains('時間')):has(td:-soup-contains('電話')))"

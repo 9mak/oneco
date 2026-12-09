@@ -1,0 +1,18 @@
+# 島根県 益田保健所 譲渡動物情報（「保護している動物の情報」ページの「譲渡対象動物」の節）
+# https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html
+# 同じページの収容動物・負傷動物の節は表 1 つ = 1 頭（caption「益公示…」。迷子・収容）。譲渡対象動物の節は caption「譲渡動物一覧（詳細は画像をクリックしてください）」の表で、
+# 1 頭 = 1 行（管理番号「譲犬2024-001」・画像・動物種 品種「犬 雑種」・年齢・性別・毛色）。2026-11-29 の譲渡対象動物は 0 頭。
+# 0 頭の日は「現在、譲渡動物情報はありません。」（Wayback の 2025-05・2025-11・2026-05 の版に出て、譲渡犬のいた 2024-09 の版には出ない）。収容動物の節の有無に左右されない。
+rows: "table:has(caption:-soup-contains('譲渡動物一覧')) tr:has(td)"
+image: "img@src"
+fields:
+  management_no: {label: "管理番号", header_row: true}
+  species: {label: "動物種 品種", header_row: true, regex: "^(犬|猫)"}
+  breed: {label: "動物種 品種", header_row: true, regex: "^(?:犬|猫)\\s*(\\S+)"}
+  age: {label: "年齢", header_row: true}
+  sex: {label: "性別", header_row: true}
+  color: {label: "毛色", header_row: true}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}
+empty_text: ["現在、譲渡動物情報はありません"]

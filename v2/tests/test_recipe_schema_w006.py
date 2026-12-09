@@ -59,6 +59,25 @@ def test_slow_regex_is_rejected_by_probe():
     assert _has(errs, "遅い") or _has(errs, "終わらない")
 
 
+@pytest.mark.parametrize("evil", [
+    r"(a|aa)+$",              # 選択肢の入れ子（簡易検出をすり抜ける指数的な遅さ）
+    r"(\d+\s?)+$",            # 数字だけで指数的
+    r"a*a*a*a*b",             # 3 乗以上の多項式的な遅さ
+])
+def test_catastrophic_regexes_are_rejected_by_probe(evil):
+    errs = _ok({"rows": "tr", "fields": {"n": {"regex": evil}}})
+    assert _has(errs, "遅い") or _has(errs, "終わらない"), evil
+
+
+def test_probe_measures_cpu_time_not_wall_clock():
+    # 壁時計だと、全件実行のように CPU が混むとき無害な正規表現（2 乗の伸びのもの）が誤って落ちる（T661）。
+    # 負荷に左右されないよう、子プロセスは CPU 時間（process_time）で測り、1 回の search に CPU 時間の上限を付ける。
+    from collector.recipe_schema import _PROBE_SCRIPT
+
+    assert "perf_counter" not in _PROBE_SCRIPT and "time.time()" not in _PROBE_SCRIPT
+    assert "process_time" in _PROBE_SCRIPT and "ITIMER_PROF" in _PROBE_SCRIPT
+
+
 def test_benign_quadratic_and_delimited_repeat_regexes_pass():
     for ok in [r"((?:令和|平成)?\s*\d+年\d+月\d+日)", r"^(?!届出番号)(?:[^・、]+[・、])+([^・、]+)$", r"(\S*月生まれ)"]:
         assert _ok({"rows": "tr", "fields": {"n": {"regex": ok}}}) == [], ok

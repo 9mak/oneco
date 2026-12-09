@@ -17,5 +17,6 @@ def test_photo_ok(slug):
 
 def test_iwate_prefecture_page_is_untouched():
     # URL に /morioka/ を含むが県央保健所のページで、盛岡市の返事の対象ではない
-    assert SOURCES["pref_iwate_kennan"].photo == "ok"
+    # 盛岡市の可は県のページに及ばない（2026-11-22 方針 1・2）。県のページは 2026-11-26 の岩手県の返事でリンクのみ・写真なしになった
+    assert SOURCES["pref_iwate_kennan"].photo == "no"
     assert SOURCES["pref_iwate_kennan"].municipality != "盛岡市保健所"

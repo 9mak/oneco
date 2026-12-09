@@ -1,0 +1,28 @@
+# 島根県 浜田保健所 収容動物情報（公示） https://www.pref.shimane.lg.jp/infra/nature/animal/hamada_hoken/koji/
+# 浜田保健所が収容した犬・猫の公示。一覧（公示情報トップ）は松江保健所の現行一覧（pref_shimane）と同じ CMS の ul.page_list で、
+# 公示のページ（syuyou.html・syuyou2.html。番号を使い回す）へのリンクが並ぶ。公示のページは caption「収容動物」の表 1 つ = 1 頭
+# （1 行目「写真」、2 行目に写真か「負傷動物のため写真の掲載はありません」、3 行目が見出し〔管理番号・保護日・保護地・公示期間・詳細ＰＤＦ〕、4 行目が値。
+# 見出し・値のセルは th のことも td のこともある。Wayback 2025-04・2025-10・2026-06・2026-07）。
+# 公示のページに犬猫の別は無い（詳細 PDF にだけある。PDF は日次で差し替わるので読まない）。一覧のリンクの文字が「【浜田保健所】収容した猫の公示情報を掲載しました。」
+#   「【浜田保健所】迷子犬の収容動物情報を更新しました。」のように犬猫を書くので、それで決める（species.from: link_text。2026-12-06 #194 reviewer m1）。
+#   リンクの文字に犬・猫が無い日は種別なし。公示期間と、写真の欄の「負傷…」の文は備考に出す。
+# 0 頭の日は一覧の ul.page_list が空（Wayback 2025-04-26・2026-06-09。「公示対象動物がいない場合はリンクは表示されません」）で、empty_selector で 0 頭と確定する。
+#   一覧にリンクがあるのに公示のページに表が無い日は、0 頭と言わず読めなかった扱い。
+steps:
+  - follow_all: "ul.page_list a@href"
+    skip_errors: true
+rows: "table:has(caption:-soup-contains('収容動物'))"
+image: "img@src"
+fields:
+  management_no: {label: "管理番号", header_row: true}
+  shelter_date: {label: "保護日", header_row: true}
+  location: {label: "保護地", header_row: true}
+  note:
+    join:
+      - {selector: "tr:nth-of-type(2)", regex: "(負傷[^」\\s]*)"}
+      - {label: "公示期間", header_row: true, prefix: "公示期間："}
+    sep: " "
+species:
+  from: link_text
+  map: {"犬": dog, "猫": cat}
+empty_selector: "ul.page_list"

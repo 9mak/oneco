@@ -47,15 +47,25 @@ SUBMIT_FORM_KEYS = {"form", "set", "require", "repeat_while", "max"}
 MAX_FORM_SET = 20
 RENDER_KEYS = {"wait_for", "wait_ms"}
 RENDER_JSON_KEYS = {"match", "path", "follow", "max", "render"}
-ROW_FILTER_KEYS = {"text_has_any", "text_lacks", "min_text_length", "field_lacks", "field_has_any", "field_required", "field_not_past"}
-IMAGE_KEYS = {"selector", "exclude", "scope", "stop_at", "strip_query", "match_field"}
+ROW_FILTER_KEYS = {
+    "text_has_any",
+    "text_lacks",
+    "min_text_length",
+    "field_lacks",
+    "field_has_any",
+    "field_required",
+    "field_not_past",
+    "text_lacks_unless",
+}
+TEXT_LACKS_UNLESS_KEYS = {"lacks", "unless"}
+IMAGE_KEYS = {"selector", "exclude", "allow", "scope", "stop_at", "strip_query", "match_field"}
 FIELD_SPEC_KEYS = {
     "selector", "attr", "label", "regex", "default", "index", "header", "header_row", "from", "join", "sep",
-    "if_header", "unless_header", "prefix",
+    "if_header", "unless_header", "prefix", "after_prev_row", "own",
 }
 SPECIES_KEYS = {"from", "selector", "map", "allow_other", "infer"}
 PDF_KEYS = {"mode", "header_row", "header_has", "columns", "fold_blank_key", "join_ja_lines"}
-EMPTY_ABSENT_KEYS = {"page", "none"}
+EMPTY_ABSENT_KEYS = {"page", "none", "live_row", "live_until"}
 
 _BAD_SCHEMES = ("javascript:", "file:", "data:", "vbscript:")
 # 量指定子の付いた 1 つの部品だけを括弧に入れ、さらに繰り返すもの: (a+)+ (\d*)* ([a-z]+){2,} (?:.+)*
@@ -66,9 +76,24 @@ _NESTED_QUANT = re.compile(
 )
 
 _PROBE_SCRIPT = r"""
-import json, re, sys, time
+import json, re, signal, sys, time
 patterns = json.load(sys.stdin)
 short, long_ = __SHORT__, __LONG__
+INF = float("inf")
+
+
+class Budget(Exception):
+    pass
+
+
+def _on_prof(signum, frame):
+    raise Budget
+
+
+# 時間は CPU 時間（time.process_time）で測る。壁時計だと、全件実行のように他のプロセスが CPU を奪うとき
+# 同じ正規表現が数倍に見えて誤って落ちる。CPU 時間なら待たされた分は数えない。
+# 1 回の search に CPU 時間の上限を付け（ITIMER_PROF）、超えたら打ち切って inf とする（指数的に遅いものが終わらないため）。
+signal.signal(signal.SIGPROF, _on_prof)
 
 
 def probes(n):
@@ -77,25 +102,32 @@ def probes(n):
             "1" * n + "!", "1 " * (n // 2) + "!", "12" * (n // 2) + "!"]
 
 
-def worst(rx, n):
+def worst(rx, n, budget):
     w = 0.0
     for s in probes(n):
-        t = time.perf_counter()
-        rx.search(s)
-        w = max(w, time.perf_counter() - t)
+        signal.setitimer(signal.ITIMER_PROF, budget)
+        t = time.process_time()
+        try:
+            rx.search(s)
+        except Budget:
+            return INF
+        finally:
+            signal.setitimer(signal.ITIMER_PROF, 0)
+        w = max(w, time.process_time() - t)
     return w
 
 
 for i, p in enumerate(patterns):
     rx = re.compile(p)
-    w1 = worst(rx, short)
-    w2 = worst(rx, long_) if w1 <= __LIMIT__ else 0.0
+    w1 = worst(rx, short, __LIMIT__ * 2)
+    w2 = worst(rx, long_, __LONG_LIMIT__ * 2) if w1 <= __LIMIT__ else 0.0
     print(i, w1, w2, flush=True)
 """
 _PROBE_SCRIPT = (
     _PROBE_SCRIPT.replace("__SHORT__", str(REGEX_PROBE_LEN))
     .replace("__LONG__", str(REGEX_LONG_LEN))
     .replace("__LIMIT__", repr(REGEX_TIME_LIMIT))
+    .replace("__LONG_LIMIT__", repr(REGEX_LONG_LIMIT))
 )
 
 
@@ -263,10 +295,11 @@ def _probe_regexes(items: list[tuple[str, str]]) -> list[str]:
     failed = False
     while todo:
         try:
+            # 各 search は子プロセス内で CPU 時間に上限がある。この壁時計の上限は最後の砦（負荷で遅れても誤判定しない長さ）
             proc = subprocess.run(
                 [sys.executable, "-I", "-c", _PROBE_SCRIPT],
                 input=json.dumps(todo),
-                capture_output=True, text=True, check=False, timeout=4 + 2 * len(todo),
+                capture_output=True, text=True, check=False, timeout=30 + 10 * len(todo),
             )
             stdout, timed_out = proc.stdout, False
         except subprocess.TimeoutExpired as e:
@@ -292,7 +325,7 @@ def _probe_regexes(items: list[tuple[str, str]]) -> list[str]:
         if pat not in _PROBE_CACHE:
             continue
         w1, w2 = _PROBE_CACHE[pat]
-        if pat in hung:
+        if pat in hung or w1 == float("inf") or w2 == float("inf"):
             out.append(f"{where}: 正規表現が時間内に終わらない（ReDoS の疑い）: {pat}")
         elif w1 > REGEX_TIME_LIMIT:
             out.append(f"{where}: 正規表現が遅い（{REGEX_PROBE_LEN:,} 文字で {w1:.2f} 秒 > {REGEX_TIME_LIMIT} 秒）: {pat}")
@@ -318,6 +351,10 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
         c.err("encoding: 40 文字以内の文字列でない")
     if raw.get("rows_regex") is not None:
         c.regex("rows_regex", raw["rows_regex"])
+    if raw.get("row_split") is not None:
+        c.regex("row_split", raw["row_split"])
+    if raw.get("split_names") is not None and not isinstance(raw["split_names"], bool):
+        c.err("split_names: true か false でない")
     for key in ("url", "base_url"):
         if raw.get(key) is not None:
             c.url(key, raw[key])
@@ -333,6 +370,10 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
 
     if "empty_text" in raw:
         c.str_list("empty_text", raw["empty_text"])
+    if "image_if_text" in raw:
+        items = c.str_list("image_if_text", raw["image_if_text"])
+        if not items or any(not s.strip() for s in items):
+            c.err("image_if_text: 1 個以上の空でない文が要る（空の文はどの行にも含まれ、全部の子に写真を出してしまう）")
     if "empty_text_all" in raw:
         eta = raw["empty_text_all"]
         if not isinstance(eta, list):
@@ -366,6 +407,8 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
         ea = c.keys("empty_absent", raw["empty_absent"], EMPTY_ABSENT_KEYS)
         for k in EMPTY_ABSENT_KEYS & ea.keys():
             c.selector(f"empty_absent.{k}", ea[k])
+        if ("live_row" in ea) != ("live_until" in ea):
+            c.err("empty_absent: live_row と live_until は両方いっしょに書く")
 
     if "steps" in raw:
         steps = raw["steps"]
@@ -435,6 +478,16 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
                         c.err(f"row_filter.{k}: {len(fl)} 項目 > {MAX_LIST_ITEMS}")
                     for name, words in fl.items():
                         c.str_list(f"row_filter.{k}.{name}", words)
+        if "text_lacks_unless" in rf:
+            lu = c.keys(
+                "row_filter.text_lacks_unless", rf["text_lacks_unless"], TEXT_LACKS_UNLESS_KEYS
+            )
+            for k in sorted(TEXT_LACKS_UNLESS_KEYS):
+                where = f"row_filter.text_lacks_unless.{k}"
+                words = c.str_list(where, lu[k]) if k in lu else []
+                # 空の語はどの行にも含まれる（lacks なら全部の行を捨て、unless なら何も捨てない）
+                if not words or "" in words:
+                    c.err(f"{where}: 空でない語が 1 個以上要る（空の語は書けない）")
 
     if "image" in raw:
         img = raw["image"]
@@ -446,6 +499,8 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
                 c.selector("image.selector", d["selector"], with_attr=True)
             if "exclude" in d:
                 c.str_list("image.exclude", d["exclude"])
+            if "allow" in d:
+                c.str_list("image.allow", d["allow"])
             for k in ("scope", "stop_at"):
                 if d.get(k) is not None:
                     c.selector(f"image.{k}", d[k])

@@ -88,10 +88,10 @@ def test_chiba_5_groups_after_each_h4_until_the_next_h2_or_h4():
     a35, a28, a27 = res.animals
     assert _pick(a35, "shelter_date", "location", "breed", "color", "sex", "size", "note") == {
         "shelter_date": "令和8年9月24日", "location": "若葉区北谷津町", "breed": "ペルシャ?", "color": "白地にシルバー",
-        "sex": "不明", "size": "中", "note": "長毛、尾長"}
+        "sex": "不明", "size": "中", "note": None}  # 自由記述（特徴）は読まない（11/30）
     assert a35["image_url"].endswith("/dobutsuhogo/images/6035.jpg")
     assert a28["image_url"] is None and a27["image_url"] is None          # 写真の無い子に別の子の写真を付けない
-    assert a28["note"] == "短毛、尾長、病院で「茶トラ、5歳以上、10歳以上の可能性もあり。」と言われた。"   # 空白を含む特徴を途中で切らない
+    assert a28["note"] is None   # 特徴（自由記述）は読まない（11/30。前は空白を含む特徴を途中で切らないことを確かめていた）
     assert _pick(a27, "shelter_date", "location", "sex", "size") == {"shelter_date": "令和8年9月5日", "location": "稲毛区", "sex": "メス", "size": "小"}
 
 

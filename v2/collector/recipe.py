@@ -62,7 +62,7 @@ class Recipe:
     empty_text_entries: list[str] = field(default_factory=list)   # 入口の文書（steps で辿る前の ?animal-type=… 等の一覧）の「全部」が、この文のどれかを出したときだけ 0 頭（入口を複数にした一覧の 1 本が空の文を出すのは子がいる日も同じなので、empty_text にできない。W006 監査 B 班）。extract.empty_hits で照合
     empty_text_all: list[str] = field(default_factory=list)   # 列挙した 0 頭の文が全部出たときだけ 0 頭（複数の節があるページ。W006 T631）。extract.build で照合
     empty_selector: list[str] = field(default_factory=list)   # 0 頭の日に空になる一覧の器（文言が出ないサイト用）。extract.build で照合
-    empty_absent: dict[str, str] = field(default_factory=dict)   # {page, none}: 0 頭の日に器ごと消えるサイト用。extract.build で照合
+    empty_absent: dict[str, str] = field(default_factory=dict)   # {page, none, live_row?, live_until?}: 0 頭の日に器ごと消えるサイト用。extract.build で照合
     empty_container: str | None = None   # rows が単一段のとき、全行除外の 0 頭を確定する根拠にする一覧の器（W006 T605）。extract.build で照合
     encoding: str | None = None
     max_pages: int = 20
@@ -74,14 +74,17 @@ class Recipe:
     urls: list[str] = field(default_factory=list)   # 入口を複数にする（url の代わりに全部開き、steps は全部の入口に適用）。長崎犬猫ネット: 一覧の ?animal-type=dog|cat|others
     transpose: str | None = None    # 転置表（1 列 = 1 頭）の table セレクタ。指定時は rows の代わりに列を行にする
     row_until: str | None = None    # 指定時は rows の要素を 1 頭の始まりとし、後ろの兄弟要素を次の始まりかこの要素の手前までまとめて 1 行にする
+    row_split: str | None = None    # row_until でまとめた行を、この正規表現の位置で 1 頭ずつに分ける（空の一致でもよい）。最初の断片（写真・導入文）は全頭に付く。箇条書き「・まめ　メス　黒」の 1 行 1 頭（空知 滝川）。分けた行の ID は名前から作る
     id_by_management_no: list[str] = field(default_factory=list)   # 同じ写真を共有する子のうち、この管理番号（前方一致）の行は写真でなく管理番号から ID を作る。先に載った子が消えても残った子の ID が写真由来（消えた子の ID）に移らないよう、先頭の子以外を固定する
+    split_names: bool = False       # 名前が「、」で 2 つ以上並び、ほかの項目が全員共通か名前ごとに書いてある 1 件を 1 匹ずつに分ける（POLICY.md 方針 24。岩手県の保健所「(左)三郎、(右)二郎」「オス×2」）。collector/members.py
     unique_management_no: bool = False   # 同じ管理番号の行が 2 つ以上あるとき、先の行だけ採る（上が最新で下に古い掲載が残るページ。鹿児島市 保護犬）。写真の有無で ID が別になるので「同じ ID」の判定では重なりを捨てられない
+    image_if_text: list[str] = field(default_factory=list)   # 行の文にこの文のどれかがある子だけ写真を出す（許すものを数える。文が無い・言い方が変わった子は出さない側）。出さない子も ID は写真の URL から作り、収集の結果には image_url を残さず photo_withheld を付ける（熊本市の迷子: 「センターで保護しています」の子だけ）
     source_url: str | None = None   # PDF の子の元ページリンク。既定は入口ページ（日次で差し替わる PDF は翌日 404 になる）。"doc" で PDF そのもの
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> Recipe:
         known = {k: v for k, v in raw.items() if k in cls.__dataclass_fields__}
-        for key in ("empty_text", "empty_text_each", "empty_text_entries", "empty_selector"):
+        for key in ("empty_text", "empty_text_each", "empty_text_entries", "empty_selector", "image_if_text"):
             if isinstance(known.get(key), str):
                 known[key] = [known[key]]
         return cls(**known)
@@ -103,6 +106,9 @@ class Doc:
     rendered: bool = False
     captured: list[Any] = field(default_factory=list)   # 描画中に捕まえた JSON 応答（render_json 用）
     parent_url: str | None = None   # follow / follow_all で辿ってきた元の文書の URL（species.from: parent_url 用。入口は None）
+    # follow / follow_all で a 要素から辿ったとき、そのリンクの文字（species.from: link_text 用。浜田保健所の公示の一覧
+    # 「収容した猫の公示情報を掲載しました」。2026-12-06）。入口の文書・a でない要素（iframe 等）から辿った文書は None
+    link_text: str | None = None
 
     @property
     def is_pdf(self) -> bool:
@@ -204,6 +210,8 @@ class Row:
     cells: dict[str, str] | None = None     # PDF 表の行（見出し名 → 値、"0","1".. も入れる）
     chunk: str | None = None                # PDF テキストの 1 頭分
     anchor: Tag | None = None               # row_until でまとめた行の、元の文書上の始まりの要素（el は複製なので位置を持たない）
+    split: bool = False                     # row_split で 1 頭ずつに分けた行（ID は写真でなく名前から作る）
+    prev_origin: Tag | None = None          # 1 つ前の行の始まりの要素（from: heading の after_prev_row 用。前の頭の見出しを引き継がないため）
 
     @property
     def origin(self) -> Tag | None:
@@ -276,6 +284,13 @@ def visible_text(el: Tag) -> str:
 
 
 # --- セレクタ -----------------------------------------------------------------
+def _link_text(el: Tag | None) -> str | None:
+    """辿ったリンクの文字（species.from: link_text 用）。a 要素のときだけ。iframe の title や img の alt は使わない。"""
+    if el is None or el.name != "a":
+        return None
+    return visible_text(el) or None
+
+
 def parse_sel(spec: str) -> tuple[str, str]:
     """'a.x@href' → ('a.x', 'href')。@ が無ければ href。"""
     if "@" in spec:
@@ -435,6 +450,7 @@ class Executor:
                 self.trace.append(f"follow → {url}")
                 child = self._get(url, render=step.get("rendered", False))
                 child.parent_url = d.url
+                child.link_text = _link_text(el)
                 out.append(child)
         elif "follow_text" in step:
             words = step["follow_text"] if isinstance(step["follow_text"], list) else [step["follow_text"]]
@@ -457,10 +473,10 @@ class Executor:
             failed: list[tuple[str, FetchError]] = []
             for d in docs:
                 seen: set[str] = set()
-                hrefs = [_attr(el, attr) for el in (d.soup.select(sel) if d.soup else [])]
+                links: list[tuple[str | None, Tag | None]] = [(_attr(el, attr), el) for el in (d.soup.select(sel) if d.soup else [])]
                 if step.get("script_url"):
-                    hrefs += _script_urls(d, str(step["script_url"]), self.recipe.base_url or d.url)
-                for href in hrefs:
+                    links += [(u, None) for u in _script_urls(d, str(step["script_url"]), self.recipe.base_url or d.url)]
+                for href, link_el in links:
                     if not href:
                         continue
                     url = _abs(self.recipe.base_url or d.url, href)
@@ -471,6 +487,7 @@ class Executor:
                     doc = self._child(step, url, failed, lambda u=url: self._get(u, render=step.get("rendered", False)))
                     if doc is not None:
                         doc.parent_url = d.url
+                        doc.link_text = _link_text(link_el)
                         out.append(doc)
                 self.trace.append(f"follow_all → {len(seen)} 件 ({d.url})")
                 if self.recipe.urls and d.parent_url is None and not seen:
@@ -644,9 +661,23 @@ def extract_rows(recipe: Recipe, doc: Doc) -> list[Row]:
         rows = _transposed_rows(recipe, doc)
     elif recipe.row_until:
         rows = _grouped_rows(recipe, doc)
+        if recipe.row_split:
+            rows = _split_rows(recipe, rows)
     else:
         rows = [Row(doc=doc, el=el) for el in doc.soup.select(recipe.rows)]
+    _link_prev_rows(rows)
     return _filter_rows(recipe, rows)
+
+
+def _link_prev_rows(rows: list[Row]) -> None:
+    """各行に 1 つ前の行の始まりを持たせる。row_filter で行を捨てる前に付ける（捨てた頭の見出しを次の頭が引き継がないため）。"""
+    prev: Tag | None = None
+    for row in rows:
+        origin = row.origin
+        if origin is None:
+            continue
+        row.prev_origin = prev if prev is not origin else None
+        prev = origin
 
 
 def _transposed_rows(recipe: Recipe, doc: Doc) -> list[Row]:
@@ -733,6 +764,33 @@ def _grouped_rows(recipe: Recipe, doc: Doc) -> list[Row]:
     return rows
 
 
+def _split_rows(recipe: Recipe, rows: list[Row]) -> list[Row]:
+    """row_split: まとめた行の HTML を正規表現の位置で切り、最初の断片（写真・導入文）を足して 1 頭 1 行にする。
+
+    切れ目が無い行（箇条書きの無い日・別の節）はそのまま。断片は閉じていない要素を含むので、
+    HTML として読み直して（lxml が閉じる）行にする。
+    """
+    pat = re.compile(recipe.row_split or "")
+    out: list[Row] = []
+    for row in rows:
+        if row.el is None:
+            out.append(row)
+            continue
+        parts = pat.split(str(row.el))
+        if len(parts) < 2:
+            out.append(row)
+            continue
+        head, items = parts[0], parts[1:]
+        for item in items:
+            if not item.strip():
+                continue
+            frag = BeautifulSoup(head + item, "lxml").select_one("div.grouped")
+            if frag is None:
+                continue
+            out.append(Row(doc=row.doc, el=frag, anchor=row.anchor, split=True))
+    return out
+
+
 def _before_cut(sib: Tag, start_ids: set[int], row_until: str) -> Tag | None:
     """sib の複製のうち、最初の「次の始まり（または row_until に当たる要素）」より前だけを返す。文字も写真も無ければ None。"""
     import copy
@@ -767,6 +825,15 @@ def _filter_rows(recipe: Recipe, rows: list[Row]) -> list[Row]:
         if f.get("text_has_all") and not all(w in t for w in f["text_has_all"]):
             continue
         if f.get("text_lacks") and any(w in t for w in f["text_lacks"]):
+            continue
+        # text_lacks_unless: lacks のどれかを含み、unless のどれも含まない行は捨てる（沖縄県の迷い込み保護: 「見かけた」は外し、
+        # 「見かけたので保護しました」は残す。2026-12-06 POLICY.md 方針 58）。text_lacks と同じく行ごと消える（除外に数えない）
+        lu = f.get("text_lacks_unless")
+        if (
+            lu
+            and any(w in t for w in lu.get("lacks") or [])
+            and not any(w in t for w in lu.get("unless") or [])
+        ):
             continue
         if len(t) < int(f.get("min_text_length", 0)):
             continue
@@ -947,6 +1014,17 @@ def _header_row_value(el: Tag, label: str) -> str | None:
         cells = trs[pos + 1].find_all(["th", "td"], recursive=False)
         if idx < len(cells):
             return _text(cells[idx])
+    if el.name == "tr":
+        # 行そのものが値の行（rows: "table tr:has(td)"）のとき: 同じ表の見出し行（th）で label と一致する列を、この行から読む
+        # （船橋市 -3・-4。表に「動物種」列が増えて列の位置が 1 つずれた）。見出しが無い・一致しない表は None
+        table = el.find_parent("table")
+        kids = el.find_all(["th", "td"], recursive=False)
+        for head in (t for t in table.find_all("tr") if t.find_parent("table") is table) if table is not None else ():
+            if head is el:
+                break
+            idx = next((i for i, c in enumerate(head.find_all(["th", "td"], recursive=False)) if c.name == "th" and visible_text(c).strip(_LABEL_PUNCT) == label), None)
+            if idx is not None:
+                return _text(kids[idx]) if idx < len(kids) else None
     return None
 
 
@@ -961,8 +1039,16 @@ def _table_has_header(el: Tag | None, word: str) -> bool:
     return False
 
 
-def nearest_heading(el: Tag, selector: str) -> str | None:
-    """行より前にある、selector に合う直近の要素（見出し）のテキスト。"""
+def nearest_heading(el: Tag, selector: str, *, after: Tag | None = None, own: bool = False) -> str | None:
+    """行より前にある、selector に合う直近の要素（見出し）のテキスト。
+
+    after: 前の行の始まりの要素。これより後ろ（かつ中ではない）にある見出しだけを探す。前の頭の見出しを、見出しの無い頭が引き継がないため。
+    own: 行の始まりの要素そのもの（または中）が selector に合うなら、前の要素より先にそれを見出しとする（見出し・写真・名前が 1 つの p の作り）。
+    """
+    if own:
+        mine = el if el.css.match(selector) else el.select_one(selector)
+        if mine is not None:
+            return visible_text(mine)
     root = el
     while root.parent is not None and root.parent.name != "[document]":
         root = root.parent
@@ -972,9 +1058,13 @@ def nearest_heading(el: Tag, selector: str) -> str | None:
     pos = order.get(id(el))
     if pos is None:
         return None
+    floor = order.get(id(after), -1) if after is not None else -1
+    inside_prev = {id(d) for d in after.descendants} if after is not None else set()
     best = None
     for c in root.select(selector):
         if c is el or any(d is el for d in c.descendants):
+            continue
+        if after is not None and (order.get(id(c), -1) <= floor or id(c) in inside_prev):
             continue
         if order.get(id(c), -1) < pos:
             best = c
@@ -999,12 +1089,19 @@ def field_value(spec: Any, row: Row) -> str | None:
             v = field_value(sub, row)
             if v and v not in parts:
                 parts.append(v)
-        return str(spec.get("sep", " ")).join(parts) or None
+        # 前の値がすでに sep で終わっていれば重ねない（熊本市の備考「…必要です。」に「。」でつなぎ「。。」になっていた。2026-12-02 T643）
+        sep = str(spec.get("sep", " "))
+        out = ""
+        for p in parts:
+            out += p if not out or out.endswith(sep) else sep + p
+        return out or None
     val: str | None = None
     base_text = row.field_text()
     from_heading = spec.get("from") == "heading"   # 行より前の直近の見出しから取る（越谷の管理番号 h3、広島の整理番号 h2）
     if from_heading and row.origin is not None:
-        val = nearest_heading(row.origin, spec.get("selector", "h2, h3, h4"))
+        val = nearest_heading(
+            row.origin, spec.get("selector", "h2, h3, h4"),
+            after=row.prev_origin if spec.get("after_prev_row") else None, own=bool(spec.get("own")))
     elif row.cells is not None:
         if "header" in spec:
             key = str(spec["header"]).replace(" ", "")
@@ -1046,6 +1143,8 @@ def image_url(recipe: Recipe, row: Row, fields: dict[str, str | None] | None = N
     if attr == "href" and sel.startswith("img"):
         attr = "src"
     exclude = [re.compile(x, re.I) for x in spec.get("exclude", [])]
+    # allow: ゴミ画像の判定（_JUNK_IMAGE）に当たっても通す URL の形。三重県の県のサイトは動物の写真を /common/content/ に置く（exclude には勝てない）
+    allow = [re.compile(x, re.I) for x in spec.get("allow", [])]
     # match_field: 写真が本体と別の表にあるページ（仙台市 譲渡猫: 「管理番号/写真1/写真2」の表）。
     # 行で取った項目（管理番号）の値を src か alt に含む画像を文書全体から探す。前後が英数字の位置は
     # 別の番号の一部とみなして当てない（C2509 を c25093-3.jpg に当てない）。値が無い行には写真を付けない。
@@ -1063,7 +1162,7 @@ def image_url(recipe: Recipe, row: Row, fields: dict[str, str | None] | None = N
             src = _attr(el, attr) or _attr(el, "data-src") or _attr(el, "data-original")
             if not src or src.startswith("data:"):
                 continue
-            if _JUNK_IMAGE.search(src) or any(p.search(src) for p in exclude):
+            if (_JUNK_IMAGE.search(src) and not any(p.search(src) for p in allow)) or any(p.search(src) for p in exclude):
                 continue
             if want is not None and not (want.search(src) or want.search(unicodedata.normalize("NFKC", str(el.get("alt") or "")))):
                 continue

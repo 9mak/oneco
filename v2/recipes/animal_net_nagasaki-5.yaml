@@ -1,0 +1,36 @@
+# ながさき犬猫ネット 募集中一覧（保健所収容） /syuuyou のうち、公示中の子（飼い主の名乗り出を待っている子）
+# 2026-12-06 POLICY.md 方針 57: 募集中一覧（保健所収容）に、備考が「飼主さまからのご連絡をお待ちしております。」
+#   「飼い主様からのご連絡をお待ちしております。」の子が混ざっている（12/6 は 27 頭中 4 頭: No.20278・20246・20220・20069）。
+#   この子たちは里親募集でなく保護中なので、同じページを animal_net_nagasaki-1（adoption）と 2 つに分けて読む
+#   （docs/RECIPE.md「1 つのページに区分が混ざるとき」。元の slug は子の多い -1 に残す）。
+#   個体ページの見出しの印はどの子も「【収容】」で同じなので、見分けるのは備考の文だけ。
+#   入口・辿り方・項目の読み方は -1 と同じ（-1 のレシピの注を参照）。-1 を直すときはこちらもそろえる。
+urls:
+  - https://animal-net.pref.nagasaki.jp/syuuyou/?animal-type=dog
+  - https://animal-net.pref.nagasaki.jp/syuuyou/?animal-type=cat
+  - https://animal-net.pref.nagasaki.jp/syuuyou/?animal-type=others
+species:
+  from: parent_url
+  map: {"animal-type=dog": dog, "animal-type=cat": cat, "animal-type=others": other}
+steps:
+  - follow_all: "div.list-area a[href*='/animal/no-']@href"
+rows: "body"
+row_filter:
+  text_lacks: ["譲渡先決定", "譲渡になりました"]   # 備考「☆譲渡先決定しました」（2026-10-02 監査）・「☆R6.5.26譲渡になりました」（2026-10-06 T521、Wayback で 13 件）の子は載せない
+  # 備考に飼い主の名乗り出を待つ文がある子だけ残す。表記の揺れ（飼主・飼い主 × さま・様）を全部並べる。-1 の field_lacks と同じ並びにする
+  field_has_any: {note: ["飼主さまからのご連絡", "飼い主様からのご連絡", "飼主様からのご連絡", "飼い主さまからのご連絡"]}
+image: "ul.detail-img img@src"
+fields:
+  management_no: {regex: "No\\.(\\d+)"}
+  breed: {regex: "品種\\s*(\\S+)"}
+  sex: {regex: "性別\\s*(\\S+)"}
+  age: {regex: "年齢\\s*(\\S+)"}
+  color: {regex: "毛色\\s*(\\S+)"}
+  size: {regex: "体格\\s*(\\S+)"}
+  shelter_date: {regex: "収容日\\s*(\\d{4}-\\d{2}-\\d{2})"}
+  location: {regex: "収容場所\\s*(?!問い合わせ先|備考)(\\S+)"}   # 収容場所の欄が空の子は、次の見出し「問い合わせ先」を場所に取っていた（No.20198。2026-11-21 T656 直し 2 回目）
+  note: {regex: "備考\\s*(?!詳細については|動物を譲りたい方)(.+?)(?=\\s*(?:詳細については|動物を譲りたい方))"}   # 備考の本文を次の見出しの手前まで（備考が空の子は「動物を譲りたい方」を拾わない）
+empty_text_entries: ["投稿がありません"]   # 3 本の一覧の全部が空のときだけ 0 頭（犬の一覧だけ空の日は子がいる）
+# 子が全部 field_has_any で外れた日（公示中の子がいない日）を 0 頭と確定する根拠。個体ページにいつもある見出しの枠（No. と【収容】。12/6 に 27 頭全部で確認）。
+# rows: body は単一段なので、これが無いと全行除外の日は 0 頭とも読めなかったとも言い切れない扱いになる（extract._all_excluded_evidence）
+empty_container: "ul.detail-header"

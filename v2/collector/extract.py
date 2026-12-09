@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 from bs4 import Tag
 
+from .members import parse_names, split_members
 from .recipe import (
     Doc,
     Recipe,
@@ -108,6 +109,8 @@ def resolve_species(source: Source, recipe: Recipe, row: Row, fields: dict[str, 
         text = row.doc.url          # dog.pdf / cat.pdf のように文書の URL で決まるとき
     elif src == "parent_url":
         text = row.doc.parent_url   # 辿ってきた元の一覧の URL（?animal-type=cat）で決まるとき。サイト自身の絞り込みが種別の根拠（長崎犬猫ネット）
+    elif src == "link_text":
+        text = row.doc.link_text    # 辿ってきたリンクの文字（「収容した猫の公示情報を掲載しました」）で決まるとき（浜田保健所 pref_shimane-16。2026-12-06）
     else:
         text = row.text()
     if text:
@@ -194,6 +197,26 @@ def _absent_list(doc: Doc, spec: dict[str, str]) -> bool:
     if doc.soup is None:
         return False
     return bool(doc.soup.select(spec["page"])) and not doc.soup.select(spec["none"])
+
+
+def _live_rows(pool: list[Doc], spec: dict[str, str]) -> int:
+    """empty_absent.live_row / live_until: 一覧の表に、掲載期限が今日以降（または読めない）の行がいくつあるか。
+    個別記事が一覧に出る前でも、一覧の表に期限が先の行があれば保護中の子がいるので、0 頭と確定させない（岡山市 W006 T653）。
+    live_row は表の行、live_until は行の中の期限のセル。読めない期限は保護中とみなす（fail-closed）。"""
+    row_sel, until_sel = spec.get("live_row"), spec.get("live_until")
+    if not row_sel or not until_sel:
+        return 0
+    today = _today()
+    n = 0
+    for d in pool:
+        if d.soup is None:
+            continue
+        for row in d.soup.select(row_sel):
+            cell = row.select_one(until_sel)
+            until = _parse_jp_date(cell.get_text() if cell is not None else None)
+            if until is None or until >= today:
+                n += 1
+    return n
 
 
 def expected_labels(recipe: Recipe) -> set[str]:
@@ -324,7 +347,7 @@ def empty_hits(recipe: Recipe, pool: list[Doc], docs: list[Doc] | None = None) -
         blank_in = [(d, found) for d, found in found_in if found and all(_is_blank(el) for el in found)]
         if blank_in:
             hits.append(EmptyHit("empty_selector", sel, [d.url for d, _ in blank_in], sum(len(f) for _, f in blank_in)))
-    if recipe.empty_absent:
+    if recipe.empty_absent and not _live_rows(pool, recipe.empty_absent):
         ok_docs = [d for d in pool if _absent_list(d, recipe.empty_absent)]
         if ok_docs:
             n = sum(len(d.soup.select(recipe.empty_absent["page"])) for d in ok_docs)  # type: ignore[union-attr]
@@ -435,6 +458,9 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
                     expired += 1
                     continue
             img_abs, img_raw = image_url(recipe, row, f)   # f: image.match_field（行の管理番号を含む写真を文書全体から探す）用
+            # 写真を出す子を行の文で絞る（image_if_text）。出さない子も、ID・動物とみなす条件・種別の判定は写真を見つけたものとして進め
+            # （ID は写真の URL から作る。出さなくなっても変わらない）、収集の結果に載せる image_url だけを落とす
+            withheld = bool(img_abs and recipe.image_if_text and not any(w in row.text() for w in recipe.image_if_text))
             dv = f.pop("detail", None)   # 個体ページの URL（相対可）。写真の無い子でも個体ページがあれば動物とみなす
             has_key = looks_like_mgmt(f.get("management_no")) or looks_like_date(f.get("shelter_date")) or bool(dv)
             if not img_abs and not has_key:
@@ -459,45 +485,65 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
             mgmt = f.get("management_no")
             if img_raw and mgmt and any(mgmt.startswith(p) for p in recipe.id_by_management_no):
                 aid = make_id(source, None, f, detail=source_url if dv else None)   # 写真を共有する子の ID を並び順に依らず固定する
+            if row.split and f.get("name"):
+                aid = make_id(source, None, f, detail=source_url if dv else None)   # 1 枚の写真を共有する子（箇条書きの 1 行 1 頭）は名前から。並び順・先頭の子が消えても ID が動かない
             if recipe.unique_management_no and mgmt and mgmt in seen_mgmt_nos:
                 # 上が最新で、下に同じ番号の古い掲載が残るページ（鹿児島市 No.260039 の退院前の掲載）。写真の有無で ID が別になり下の行が別の子に見えていた
                 res.dropped.append(Dropped("同じ管理番号の行が既にある", row.text()[:80]))
                 continue
-            if aid in seen_ids and img_raw and f.get("management_no") and seen_mgmt.get(aid) not in (None, f["management_no"]):
-                # 写真が先に ID になるので、同じ写真を使う別の子（管理番号が違う）が「同じ ID」で捨てられていた
-                # （埼玉 南支所 南2026-C77・C78、岩手 奥州 R8-9-3。2026-11-07）。載っている子の ID は変えず、
-                # 衝突した行だけ管理番号から作る。管理番号が同じ（同じ子が 2 行）・管理番号が無い行は従来どおり捨てる
-                aid = make_id(source, None, f, detail=source_url if dv else None)
-            if aid in seen_ids:
-                res.dropped.append(Dropped("同じ ID の行が既にある", row.text()[:80]))
-                continue
-            seen_ids.add(aid)
-            seen_mgmt[aid] = f.get("management_no")
-            if mgmt:
-                seen_mgmt_nos.add(mgmt)
-            if dv:
-                res.detail_ids.add(aid)
-            animal = {
-                "id": aid,
-                "source": source.slug,
-                "municipality": source.municipality,
-                "prefecture": source.prefecture,
-                "phone": source.phone,
-                "address": source.address,
-                "contact_scope": source.contact_scope,
-                "kind": source.kind,
-                "species": species,
-                "image_url": img_abs,
-                "source_url": source_url,
-            }
-            for k in FIELD_NAMES:
-                animal[k], n = mask_contacts(f.get(k))   # ID は上で決め済み（置き換えで ID が変わらない）
-                res.contacts_masked += n
-            # レシピの phone 項目: 子ごとに収容先の電話が載る掲載元（熊本県動愛の各保健所）は、読めた子だけその電話を出す。
-            # 読めなければ台帳の値のまま（T628: 電話は掲載元ページにあるものだけ。子の行の電話も掲載元ページの値）
-            if f.get("phone"):
-                animal["phone"] = f["phone"]
-            res.animals.append(animal)
+            members = split_members(f, row.text()) if recipe.split_names else None
+            if members is not None:
+                # 1 件に名前つきで並ぶ子（「(左)三郎、(右)二郎」「オス×2」）を 1 匹ずつに（POLICY.md 方針 24）。写真は全員に同じ 1 枚、
+                # ID は子ごとの管理番号か、印と敬称を外した名前から（並び順・ほかの子が消えても動かない）。決まった子は載せない（方針 21）
+                kept = {m.fields.get("name") for m in members}
+                for shown in (parse_names(f.get("name")) or ([], [], False))[0]:
+                    if shown not in kept:
+                        res.dropped.append(Dropped(f"まとめた子のうち決まった子（{shown}）", row.text()[:80]))
+                if not members:
+                    excluded += 1
+                    continue
+                emits = [(m.fields, make_id(source, None, {"management_no": m.id_key} if m.by_management_no
+                                           else {"name": m.id_key, "shelter_date": m.fields.get("shelter_date")})) for m in members]
+            else:
+                if aid in seen_ids and img_raw and f.get("management_no") and seen_mgmt.get(aid) not in (None, f["management_no"]):
+                    # 写真が先に ID になるので、同じ写真を使う別の子（管理番号が違う）が「同じ ID」で捨てられていた
+                    # （埼玉 南支所 南2026-C77・C78、岩手 奥州 R8-9-3。2026-11-07）。載っている子の ID は変えず、
+                    # 衝突した行だけ管理番号から作る。管理番号が同じ（同じ子が 2 行）・管理番号が無い行は従来どおり捨てる
+                    aid = make_id(source, None, f, detail=source_url if dv else None)
+                emits = [(f, aid)]
+            for fields, eid in emits:
+                if eid in seen_ids:
+                    res.dropped.append(Dropped("同じ ID の行が既にある", row.text()[:80]))
+                    continue
+                seen_ids.add(eid)
+                seen_mgmt[eid] = fields.get("management_no")
+                if mgmt:
+                    seen_mgmt_nos.add(mgmt)
+                if dv:
+                    res.detail_ids.add(eid)
+                animal = {
+                    "id": eid,
+                    "source": source.slug,
+                    "municipality": source.municipality,
+                    "prefecture": source.prefecture,
+                    "phone": source.phone,
+                    "address": source.address,
+                    "contact_scope": source.contact_scope,
+                    "kind": source.kind,
+                    "species": species,
+                    "image_url": None if withheld else img_abs,
+                    "source_url": source_url,
+                }
+                if withheld:
+                    animal["photo_withheld"] = True   # 掲載元には写真があるが、この子は出さない（サイトの枠は「写真は自治体のページでご確認ください」）
+                for k in FIELD_NAMES:
+                    animal[k], n = mask_contacts(fields.get(k))   # ID は上で決め済み（置き換えで ID が変わらない）
+                    res.contacts_masked += n
+                # レシピの phone 項目: 子ごとに収容先の電話が載る掲載元（熊本県動愛の各保健所）は、読めた子だけその電話を出す。
+                # 読めなければ台帳の値のまま（T628: 電話は掲載元ページにあるものだけ。子の行の電話も掲載元ページの値）
+                if fields.get("phone"):
+                    animal["phone"] = fields["phone"]
+                res.animals.append(animal)
     pool = list(docs) + [d for d in (visited or []) if d not in docs]
     if not res.animals:
         hits = empty_hits(recipe, pool, docs)

@@ -5,8 +5,10 @@ oneco は全国の自治体保護動物情報を一元化するプロジェク�
 
 ## 貢献の前に
 
-- プロダクトの方向性は [`.kiro/steering/roadmap.md`](.kiro/steering/roadmap.md) を参照してください
-- 仕様駆動開発（Kiro）を採用しており、機能仕様は [`.kiro/specs/`](.kiro/specs/) に整備されています
+変更を始める前に、[v2/README.md](v2/README.md)で設計の原則や全体の仕組みを確認してください。`v2/docs/`にも、次のドキュメントがあります。
+
+- [v2/docs/RECIPE.md](v2/docs/RECIPE.md) — ページの読み方（レシピ）の書き方
+- [v2/docs/OPERATIONS.md](v2/docs/OPERATIONS.md) — 運用
 
 ## 開発フロー
 
@@ -34,16 +36,18 @@ git checkout -b fix/short-description
 
 ### 4. ローカルで検証
 
-```bash
-# Backend
-python3 -m pytest tests/ -q
-python3 -m ruff check src/ tests/
+テストにはPython 3.11、`v2/requirements.txt`の依存パッケージ、`pytest`を使います。
 
-# Frontend
-cd frontend
-npm test
-npx tsc --noEmit
-npm run build
+テストは`v2/`で実行します。
+
+```bash
+python -m pytest -q
+```
+
+lintはリポジトリの直下で実行します。
+
+```bash
+ruff check --config ruff.toml v2
 ```
 
 ### 5. コミット
@@ -60,15 +64,13 @@ npm run build
 
 ## サイト追加
 
-デフォルトの抽出方式は **rule-based** です。新しい自治体サイトに対応するには、
-[`src/data_collector/config/sites.yaml`](src/data_collector/config/sites.yaml) へのエントリ追加に加えて、
-`src/data_collector/adapters/rule_based/sites/` に **サイト個別 adapter の実装が必要**です
-（LLM 抽出はフォールバックとして温存されていますが、既定では使いません）。
+新しい自治体のページを足すときは、コードではなく設定とテストを追加します。詳しい手順は[v2/docs/RECIPE.md](v2/docs/RECIPE.md)をご覧ください。
 
-手順の詳細（基底クラスの選び方・registry 登録・end-to-end テストの書き方・`next.config.ts` の
-`remotePatterns` 追加）は [docs/wiki/03-adapters.md](docs/wiki/03-adapters.md) を参照してください。
+1. 台帳（`v2/registry/sources.yaml`）に自治体・ページ・区分・電話・所在地の行を足します。
+2. ページの読み方をレシピ（`v2/recipes/<slug>.yaml`）に書きます。
+3. 実ページを保存したfixtureでテストを書きます。
 
-追加後、`scripts/monitoring/check_robots.py` で robots.txt 遵守を確認してください。
+なお、`robots.txt`は収集の仕組みが守ります。
 
 ## 行動規範
 

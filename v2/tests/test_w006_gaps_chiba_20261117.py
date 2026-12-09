@@ -8,6 +8,7 @@
   「お見合いが決まりました！」の子は載せて note に出す（トライアル中と同じ扱い）。
 """
 
+import dataclasses
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -19,7 +20,12 @@ from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
-SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
+# 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
+_LINK_ONLY_NOW = {"city_chiba-1", "city_chiba-7", "city_chiba-8"}
+SOURCES = {
+    s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
+    for s in load_sources(ROOT / "registry" / "sources.yaml")
+}
 
 CHIBA_PREF = ("pref_chiba-6", "pref_chiba-7", "pref_chiba-8", "pref_chiba-9")
 CHIBA_CITY = ("city_chiba-7", "city_chiba-8")
@@ -62,7 +68,9 @@ def test_registry_entries():
         s = SOURCES[slug]
         assert s.mode == "recipe" and s.enabled and s.kind == "adoption" and s.prefecture == "千葉県", slug
         assert s.species == species and s.phone == phone, slug
-        assert s.photo == "ok", slug  # 既存の同じホスト（pref.chiba.lg.jp・city.chiba.jp）の掲載元と同じ（規約は無断転載禁止のみ）
+        # 千葉県のページは規約が無断転載禁止のみで pending（2026-11-22 方針 1・2）。千葉市のページは 2026-11-26 の千葉市の返事
+        # （市の規約に沿って）で、リンクのみ・写真なし（方針 11 の安全側）
+        assert s.photo == ("no" if slug.startswith("city_chiba-") else "pending"), slug
         assert s.contact_scope == "facility", slug
         assert s.recipe_path.exists(), slug
 
@@ -130,8 +138,8 @@ def test_city_dog_reads_six_and_keeps_omiai():
     assert sorted(by) == ["26050706", "26080302", "26090202", "26090901", "26093001", "26101501"]
     cool = by["26101501"]
     assert cool["name"] == "クール" and cool["breed"] == "雑種" and cool["color"] == "茶黒" and cool["sex"] == "オス"
-    assert cool["age"] == "1~3歳(推定)" and "元気いっぱい" in cool["note"]
-    assert by["26093001"]["note"].startswith("お見合いが決まりました")
+    assert cool["age"] == "1~3歳(推定)" and cool.get("note") is None   # コメントは読まない（11/30）
+    assert by["26093001"].get("note") is None   # お見合いの見出しの文も読まない（11/30）
     assert all(a["species"] == "dog" and a["image_url"] for a in c.result.animals)
     assert _hits("city_chiba-7", _today("city_chiba-7")) == []
 
@@ -142,7 +150,7 @@ def test_city_cat_reads_twelve_in_two_sections():
     assert len(c.result.animals) == 12  # 子猫 4 頭（ナラ・シンバ・ムー・テト）+ 成猫 8 頭
     by = _by_no(c)
     assert by["26082501"]["name"] == "ナラ" and by["26082501"]["sex"] == "メス"
-    assert "圧迫排尿" in by["26090201"]["note"] and "センターには春から" not in by["26090201"]["note"]
+    assert by["26090201"].get("note") is None   # コメントは読まない（11/30）
     assert all(a["species"] == "cat" for a in c.result.animals)
     assert _hits("city_chiba-8", _today("city_chiba-8")) == []
 

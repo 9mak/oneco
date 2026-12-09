@@ -1,0 +1,23 @@
+# 島根県 益田保健所 保護している動物の情報（のうち「収容動物・負傷動物」の節）
+# https://www.pref.shimane.lg.jp/infra/nature/animal/masuda_hoken/doubutuaigo/hogosyudoubutu.html
+# 同じページの「譲渡対象動物」の節は pref_shimane-7（adoption）が読む。区分が違うので slug を分けた（docs/RECIPE.md「1 つのページに区分が混ざるとき」）。
+# 収容の節は 1 頭 = caption「益公示2025-007」（Wayback 2025-11-05）・「管理番号：益公示2026-001（詳細は収容日をクリックしてください）」（2026-05-18）の表 1 つ
+# （見出し行: 収容日・画像・保護場所・動物種 品種・大きさ・性別、次の行が値）。譲渡の表（caption「譲渡動物一覧…」）と「各保健所問い合わせ先」の表は読まない。
+# 収容日のリンク先（個体ページ doubutsu_shousai.html は使い回し、または PDF）は辿らない。「負傷動物のため画像は掲載しません」は備考に出す。
+# 0 頭の日は節に「現在、収容動物情報はありません。」（Wayback 2024-05・07・09・10・2025-01・02・05・11-10・11-12・11-14 と 2026-12-06。
+#   子のいた 2025-11-05・2026-05-18 の版には出ない）。譲渡の節の「現在、譲渡動物情報はありません。」とは別の文で、譲渡の子の有無に左右されない。
+rows: "table:has(caption:-soup-contains('益公示'))"
+image: "img@src"
+fields:
+  management_no: {selector: "caption", regex: "(益公示\\s*\\d{4}\\s*[-‐－ー]\\s*\\d+)"}
+  shelter_date: {label: "収容日", header_row: true}
+  location: {label: "保護場所", header_row: true}
+  species: {label: "動物種 品種", header_row: true, regex: "^(犬|猫)"}
+  breed: {label: "動物種 品種", header_row: true, regex: "^(?:犬|猫)\\s*(\\S+)"}
+  size: {label: "大きさ", header_row: true}
+  sex: {label: "性別", header_row: true}
+  note: {label: "画像", header_row: true, regex: "(負傷動物のため.*)"}
+species:
+  from: field
+  map: {"犬": dog, "猫": cat}
+empty_text: ["現在、収容動物情報はありません"]

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>fixture</title></head>
+<body>
+<body id="allchar" onload="loadCookie();">
+<div id="wrapper">
+<div id="head-line">
+<div id="top">
+<div id="skip">
+<p class="skiplink" id="skiplink"><a href="#honbun">本文へ移動</a></p>
+</div>
+</div>
+<div class="clearfix" id="hmenu">
+<div id="hmenu-left">
+<ul>
+<li><a href="/phone_top.html">お問合せ</a></li>
+<li><a href="#" onclick="selectLanguage('pc')">Language</a></li>
+</ul>
+</div>
+<div id="hmenu-right">
+<ul>
+<li>
+            背景色 
+            <input onclick="setActiveStyleSheet('style'); return false;" type="button" value="白"/>
+<input onclick="setActiveStyleSheet('black'); return false;" type="button" value="黒"/>
+<input onclick="setActiveStyleSheet('beige'); return false;" type="button" value="ベージュ"/>
+</li>
+<li>
+            文字サイズ 
+            <input onclick="normal()" type="button" value="標準"/>
+<input onclick="large150()" type="button" value="拡大(150%)"/>
+<input onclick="large200()" type="button" value="拡大(200%)"/>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="header-wrapper">
+<div class="clearfix" id="header">
+<h1 id="logo-title"><a href="/"><img alt="島根県トップページ" height="60" src="/images/shimane-logo.png" width="258"/></a></h1>
+<div id="banner">
+<a href="/admin/seisaku/keikaku/koukoku/ad1.html">
+<img alt="企業広告について" height="60" src="/index.data/banner_title.jpg"/>
+</a>
+<a class="banner" id="header_banner_anchor" target="_blank">
+<img alt="" height="60" id="header_banner_image" src="/index.data/banner.jpg" style="margin-top: 0px;" width="234"/>
+</a>
+</div>
+<div id="search-box">
+<div id="top_search_keyword">
+<form action="/search.html" id="cse-search-box" name="cse-search-box">
+<input name="cx" type="hidden" value=""/>
+<input name="cof" type="hidden" value=""/>
+<input name="ie" type="hidden" value="UTF-8"/>
+<label class="ss" for="tmp_query">サイト内検索</label>
+<input id="tmp_query" name="q" type="text" value=""/>
+<input id="submit" name="sa" type="submit" value="検索"/>
+</form>
+</div>
+<div id="search-criteria">
+<ul>
+<li><a href="/section.html">組織から探す</a></li>
+<li><a href="/sitemap.html">サイトマップ</a></li>
+<li><a href="https://www3.pref.shimane.jp/houdou/">報道発表資料（外部サイト）</a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="menu-border-bottom">
+<div id="menu-wrapper">
+<div id="menu">
+<ul class="heightLineParent clear fix">
+<li><a href="/top.html"><span class="box-icon"><img alt="" src="/images/menu-01.png"/></span>トップ</a></li>
+<li><a href="/bousai_info/"><span class="box-icon"><img alt="" src="/images/menu-02.png"/></span>防災・安全</a>
+<ul>
+<li><a href="/bousai_info/bousai/">防災・防犯</a></li>
+<li><a href="/bousai_info/syoku/">消費・食生活</a></li>
+<li><a href="/bousai_info/yakuji/">薬事・衛生・感染症</a></li>
+<li><a href="/bousai_info/medical/">医療</a></li>
+<li><a href="/bousai_info/environment/">環境</a></li>
+<li><a href="/bousai_info/access/">交通</a></li>
+<li class="last-child"><a href="/bousai_info/norin/">農林業</a></li>
+</ul>
+</li>
+<li><a href="/tourism/"><span class="box-icon"><img alt="" src="/images/menu-03.png"/></span>観光</a>
+<ul>
+<li><a href="/tourism/tourist/">観光振興</a></li>
+<li><a href="/tourism/nature/">自然・景観</a></li>
+<li class="last-child"><a href="/tourism/access/">交通</a></li>
+</ul>
+</li>
+<li><a href="/education/"><span class="box-icon"><img alt="" src="/images/menu-04.png"/></span>子育て・教育</a>
+<ul>
+<li><a href="/education/child/">子ども・家庭</a></li>
+<li><a href="/education/syoushika/">少子化・子育て </a></li>
+<li class="last-child"><a href="/education/kyoiku/">教育・学習</a></li>
+</ul>
+</li>
+<li><a href="/medical/"><span class="box-icon"><img alt="" src="/images/menu-05.png"/></span>医療・福祉</a>
+<ul>
+<li><a href="/medical/kenko/">健康・医療</a></li>
+<li><a href="/medical/fukushi/">福祉</a></li>
+<li class="last-child"><a href="/medical/yakuji/">薬事・衛生・感染症</a></li>
+</ul>
+</li>
+<li><a href="/life/"><span class="box-icon"><img alt="" src="/images/menu-06.png"/></span>くらし</a>
+<ul>
+<li><a href="/life/syoku/">消費・食生活</a></li>
+<li><a href="/life/kenko/">健康</a></li>
+<li><a href="/life/zei/">税金</a></li>
+<li><a href="/life/zei_shosi/">証紙</a></li>
+<li><a href="/life/bunka/">文化・スポーツ</a></li>
+<li><a href="/life/international/">国際交流・パスポート</a></li>
+<li><a href="/life/information/">情報化</a></li>
+<li><a href="/life/jinken/">人権・男女共同参画</a></li>
+<li><a href="/life/region/">地域振興・交通</a></li>
+<li class="last-child"><a href="/life/douro_kisei/">道路情報</a></li>
+</ul>
+</li>
+<li><a href="/industry/"><span class="box-icon"><img alt="" src="/images/menu-07.png"/></span>しごと・産業</a>
+<ul>
+<li><a href="/industry/syoko/">商工業</a></li>
+<li><a href="/industry/norin/">農林業</a></li>
+<li><a href="/industry/suisan/">水産業</a></li>
+<li><a href="/industry/employ/">雇用・労働</a></li>
+<li class="last-child"><a href="/industry/enterprise/">企業立地・支援</a></li>
+</ul>
+</li>
+<li id="menu_kendo"><a href="/infra/"><span class="box-icon"><img alt="" src="/images/menu-08.png"/></span>環境・県土づくり</a>
+<ul>
+<li><a href="/infra/nature/">自然・景観・動物</a></li>
+<li><a href="/infra/kankyo/">環境・リサイクル</a></li>
+<li><a href="/infra/energy/">エネルギー</a></li>
+<li><a href="/infra/road/">道路</a></li>
+<li><a href="/infra/river/">河川・治水・治山</a></li>
+<li><a href="/infra/port/">港湾・空港</a></li>
+<li><a href="/infra/toshi/">都市計画・土地</a></li>
+<li><a href="/infra/jyoge/">上下水道</a></li>
+<li><a href="/infra/build/">建築・住宅</a></li>
+<li><a href="/infra/land/">用地</a></li>
+<li><a href="/infra/kouji/">技術管理</a></li>
+<li><a href="/infra/infos/">開通・規制情報</a></li>
+<li><a href="/infra/kensetsu/">建設産業</a></li>
+<li class="last-child"><a href="/infra/saigai/">災害復旧</a></li>
+</ul>
+</li>
+<li><a href="/admin/"><span class="box-icon"><img alt="" src="/images/menu-09.png"/></span>県政・統計</a>
+<ul>
+<li><a href="/admin/seisaku/">政策・財政</a></li>
+<li><a href="/admin/pref/">県情報・統計</a></li>
+<li><a href="/admin/region/">地域振興・交通</a></li>
+<li><a href="/admin/nonprofit/">NPO</a></li>
+<li><a href="/admin/sichoson/">市町村情報</a></li>
+<li><a href="/admin/bid/">入札・契約</a></li>
+<li><a href="/admin/license/">資格・試験・登録</a></li>
+<li><a href="/admin/commission/">各種委員会</a></li>
+<li class="last-child"><a href="/admin/syokuin/">職員募集</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="clearfix" id="content-wrapper">
+<div class="clearfix" id="content">
+<div id="content-single">
+<div class="clearfix" id="crumbs">
+<div class="topic_section" style="float:right;">
+<a href="/unnan_hoken/">【雲南保健所】</a>
+</div>
+<ul>
+<li><a href="/top.html">トップ</a></li>
+<li> &gt; </li>
+<li><a href="/infra/">環境・県土づくり</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/">自然・景観・動物</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/animal/">動物</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/animal/unnan_hoken/">保護情報（雲南・奥出雲・飯南）</a></li>
+<li> &gt; </li>
+<li><a href="/infra/nature/animal/unnan_hoken/hogo/">保護収容動物情報</a></li>
+<li> &gt; </li>
+<li>譲渡動物情報</li>
+</ul>
+</div>
+<div id="honbun">
+<div id="page-content">
+<div class="susanoo-editable-field">
+<h1>譲渡動物情報</h1>
+<div>
+<p>・雲南保健所に保護収容されている譲渡動物の情報です。</p>
+<p>・下の欄に動物情報がない場合は、現在保護収容している譲渡動物がおりません。</p>
+<p> </p>
+<table cellpadding="1" cellspacing="1" style="width:1000px" summary="譲渡動物一覧">
+<caption>譲渡動物一覧</caption>
+<tbody>
+<tr>
+<th scope="col">管理番号</th>
+<th scope="col">種類</th>
+<th scope="col">画像</th>
+<th scope="col">性別</th>
+<th scope="col">推定年齢</th>
+<th scope="col">体格</th>
+<th scope="col">
+<p>備考</p>
+</th>
+</tr>
+<tr>
+<td>雲犬24-005</td>
+<td>雑種</td>
+<td>
+<img alt="jyoutoinnu" src="/infra/nature/animal/unnan_hoken/hogo/jyouto-info.data/image-20250106132742-1.png" style="height:233px; width:300px"/>
+</td>
+<td>オス</td>
+<td>8歳位</td>
+<td>中</td>
+<td>
+<p>人懐っこく元気</p>
+<p>フィラリア陰性、内部寄生虫陰性、狂犬病ワクチン接種済</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p> </p>
+<p>雲南保健所衛生指導課</p>
+<p>業務時間：平日8：30から17：15まで</p>
+<p>（土日祝祭日を除く）</p>
+<p>電話番号：0854ｰ42ｰ9667</p>
+<p> </p>
+<p> </p>
+</div>
+<h1>譲渡を希望する方へ</h1>
+<div>
+<p>　譲渡にあたっての条件を掲載しています。ご一読のうえで、お申し込みをご検討ください。</p>
+</div>
+<h2>申し込み条件（譲り受けるための条件）</h2>
+<div>
+<p>次の全ての事項を満たす必要があります。</p>
+<p> </p>
+<p>１．申込者が65歳以上の場合は、満65歳未満の親族等から「譲渡動物の飼養に関する同意書」を提出すること。</p>
+<p>２．動物を飼うことに、家族全員の同意が得られていること。</p>
+<p>３．動物の飼育に適した住居環境であること。賃貸住宅、集合住宅等では動物の飼養が認められていること。</p>
+<p>４．保健所が行う、譲渡後の調査等に協力すること。</p>
+<p>５．欠格事項（ページ後半を参照）に該当しないこと。</p>
+<p>６．誓約書の内容（ページ後半を参照）を理解し、守ることができること。</p>
+<p>７．犬、猫の飼育に関する正しい知識を持っていること。</p>
+<p>８．譲渡した犬・猫の飼育にあたっては、以下を必ず行うこと。</p>
+<p>　・繁殖制限措置（避妊・去勢手術、又はこれに代わる措置）を行うこと。</p>
+<p>　・所有者明示（鑑札、名札等の装着）を行うこと。</p>
+<p>　・犬を譲渡後３０日以内にお住まいの市町村に登録し、狂犬病予防注射を行うこと。</p>
+<p>　・犬に鑑札と狂犬病予防注射済票を装着すること。</p>
+<p>　・猫は、必ず屋内で飼育すること。</p>
+</div>
+<h2>欠格事項および誓約書の内容</h2>
+<div>
+<p>申込者が次の条件に当てはまることが明らかな場合、譲渡をお断りさせていただいております。</p>
+<p> </p>
+<p>１．１８歳未満の方</p>
+<p>２．多頭飼育により、近隣周辺に迷惑を及ぼしている方</p>
+<p>３．適正に動物を飼育していると認めることができない方</p>
+<p>４．第三者に販売又は譲渡する目的の方</p>
+<p>５．過去１年以内に引取を求めたことがある方</p>
+<p>６．過去３年以内に次の法律に違反し、罰せられたことがある方</p>
+<p>　・動物の愛護及び管理に関する法律</p>
+<p>　・狂犬病予防法</p>
+<p>　・島根県動物の愛護及び管理に関する条例</p>
+<p> </p>
+<p>また、以下の内容を理解し、守ることができる方にのみ譲渡させていただいております。</p>
+<p> </p>
+<p>誓約書：私はこの動物がその一生を終えるまで、周辺の住民に迷惑をかけることなく、関係法令を遵守するとともに、</p>
+<p>　責任をもってこの動物を飼うことを誓います。</p>
+<p>　この動物を飼うことについては、家族全員の同意を得ています。</p>
+<p>　万一、元の飼い主から返還を求められた場合には、それに従います。</p>
+<p>　なお、欠格事項に該当する者ではありません。</p>
+</div>
+<h2>その他</h2>
+<div>
+<p>・譲渡にあたり、保健所への手数料等はいただいておりません。</p>
+<p>・猫を譲り受ける方は、譲渡猫への繁殖制限手術で助成制度を利用できます。</p>
+<p>　（助成額＊オス：5，000円、メス:10，000円。登録動物病院での助成クーポンの提示により、手術費用額から差し引き。）</p>
+<p>・その他の疑問、手続きの詳細については、下記の窓口までお問い合わせください。</p>
+<p>　雲南保健所衛生指導課</p>
+<p>　電話番号：0854-42-9645</p>
+</div>
+</div>
+</div>
+</div>
+<br style="clear:both;"/>
+<div class="box-left">
+<div class="content-border-bottom">
+<h3 class="content-title"><span>お問い合わせ先</span></h3>
+</div>
+<div class="section">
+<p class="lead">雲南保健所</p>
+<pre>〒699-1396　島根県雲南市木次町里方531-1
+電話　0854-42-9623（代表）
+ＦＡＸ　0854-42-9654
+unnan-hc@pref.shimane.lg.jp</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="clearfix" id="footer-wrapper">
+<div id="footer-top">
+<div class="pagetop">
+<a href="#skip">ページの先頭へ戻る</a>
+</div>
+</div>
+<div class="clearfix" id="footer">
+<div class="box-left">
+<div class="fmenu">
+<ul class="clearfix">
+<li><a href="/privacy.html">個人情報の取り扱い</a></li>
+<li><a href="/cl.html">著作権・リンク等</a></li>
+<li><a href="/ac.html">アクセシビリティ</a></li>
+<li><a href="/smp.html">ソーシャルメディア利用指針</a></li>
+</ul>
+</div>
+</div>
+<div class="box-right clearfix">
+<div class="qr">
+<img alt="携帯サイトQRコード" height="74" src="/index.data/index.png" width="74"/>
+</div>
+<div class="txt">
+<p>QRコード<br/>
+      携帯電話で島根県公式ホームページにアクセスできます。</p>
+</div>
+</div>
+</div>
+<div id="footer-copyright">
+<p>Copyright (C) 2020 Shimane Prefectural Government. All Rights Reserved.</p>
+</div>
+</div>
+</body>
+</body></html>
