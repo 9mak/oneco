@@ -75,7 +75,7 @@ class Budget:
 def _masked(obj: Any) -> Any:
     """記録（dict・list の入れ子）の文字列を、個人の連絡先の検査に通して伏せ字にする。"""
     if isinstance(obj, str):
-        return rcheck.mask_pii(obj)
+        return rcheck.mask_public(obj)
     if isinstance(obj, dict):
         return {k: _masked(v) for k, v in obj.items()}
     if isinstance(obj, list):
@@ -189,7 +189,7 @@ def ai_review(pr_url: str, wt: Path, writer: str) -> str | None:
         key = ra.read_api_key() if runner == "claude" else None
         env = ra.agent_env(runner, os.environ, key, python_dir=str(Path(sys.executable).parent))
         p = sandbox.run_group(ra.review_command(runner, prompt), cwd=wt, env=env, timeout=REVIEW_TIMEOUT_S)   # 時間切れは子孫も止める
-        text = rcheck.mask_pii(ra.extract_summary(p.stdout or "").strip())   # PR に載る（公開）ので個人の連絡先を伏せる
+        text = rcheck.mask_public(ra.extract_summary(p.stdout or "").strip())   # PR に載る（公開）ので個人の連絡先を伏せる
         if p.returncode != 0 or not text:
             return None
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8", dir=os.environ.get("TMPDIR")) as f:
@@ -274,7 +274,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
                 rec["outcome"] = "dry_run_ok"
             else:
                 url = publish_pr(slug=slug, name=sel.get("name", slug), wt=wt, sel=sel, runner=runner, seconds=float(a["seconds"]),
-                                 details=chk.details, manual_ver=mver, summary=rcheck.mask_pii(a.get("summary") or ""),
+                                 details=chk.details, manual_ver=mver, summary=rcheck.mask_public(a.get("summary") or ""),
                                  fallback_from=fallback)
                 rec.update(outcome="pr_created", pr_url=url, warning=zero_warning(sel, chk.details))
                 rec["review"] = ai_review(url, wt, runner)

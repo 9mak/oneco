@@ -7,7 +7,7 @@
     0 頭のときは、保存したページだけに頼らず、入口を collector の取得の仕組みで 1 回取り直し、保存したページと中身が一致して、
     取り直したページでも根拠つきの 0 頭になることを確かめる
   4 過去の fixture（その slug のもの）で、直す前のレシピが読めていたものは頭数と ID が変わらない
-  5 差分に個人の連絡先（携帯・メール）が無い
+  5 差分に個人の連絡先（携帯・メール）と秘密（トークン・秘密鍵など）が無い（修復の commit では pre-commit の走査が動かないので）
   6 追加した試験は直す前のレシピでは落ちる（Red）→ 直したレシピで通る（Green）→ v2 全体の pytest → ruff
 1〜5 は安く、6 は遅い。1〜5 で落ちたら 6 は動かさない。
 6 はエージェントの書いた試験コードを実行するので、先に AST で読んで危ない書き方を落とし（repair_sandbox.screen_test_code）、
@@ -20,8 +20,10 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import math
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -71,6 +73,80 @@ _MOBILE = re.compile(r"(?<![0-9])0[5789]0[-‐‑–—−\s.]?[0-9]{4}[-‐‑�
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]{2,}\s*(?:@|\(a\)|\[at\]|\(at\))\s*([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)", re.I)
 _OK_EMAIL_DOMAINS = ("example.com", "example.net", "example.org", "example.jp", "mihon.jp")   # これか、そのサブドメイン
 _OK_EMAIL_SUFFIXES = (".example", ".lg.jp", ".go.jp")
+
+
+# 秘密らしい文字列。私たちの秘密の形（GitHub・Anthropic/OpenAI・Google・AWS・Slack・Discord の webhook・秘密鍵）は、
+# どのファイルでも落とす（今ある fixture・レシピ・試験には 1 件も当たらない）
+_SECRET_PATTERNS = (
+    ("GitHub のトークン", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}")),
+    ("AWS のアクセスキー", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("秘密鍵", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----")),
+    ("API キー（sk-）", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}")),
+    ("Google のトークン", re.compile(r"\bya29\.[0-9A-Za-z_-]{20,}|\b1//0[0-9A-Za-z_-]{30,}")),
+    ("Slack のトークン", re.compile(r"\bxox[abposr]-[0-9A-Za-z-]{10,}")),
+    ("Discord の webhook", re.compile(r"discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]{20,}")),
+)
+# 長い 16 進・base64 は、fixture の HTML には URL や ID として普通に出るので、試験とレシピでだけ見る（乱雑さでふるう）
+_LONG_HEX = re.compile(r"(?<![0-9A-Za-z])[0-9a-fA-F]{40,}(?![0-9A-Za-z])")
+_LONG_B64 = re.compile(r"(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{32,}={0,2}(?![A-Za-z0-9+/=_-])")
+
+
+def _entropy(s: str) -> float:
+    n = len(s)
+    return -sum(c / n * math.log2(c / n) for c in (s.count(ch) for ch in set(s))) if n else 0.0
+
+
+def _random_like(s: str) -> bool:
+    return bool(re.search(r"[a-z]", s) and re.search(r"[A-Z]", s) and re.search(r"[0-9]", s)) and _entropy(s) >= 4.3
+
+
+def betterleaks_path() -> str | None:
+    """既存の pre-commit（betterleaks）と同じ走査を使う。launchd の PATH に無くても Homebrew の置き場を見る。"""
+    return shutil.which("betterleaks") or next(
+        (p for p in ("/opt/homebrew/bin/betterleaks", "/usr/local/bin/betterleaks") if os.path.exists(p)), None)
+
+
+def betterleaks_hits(text: str) -> list[str]:
+    """betterleaks の stdin の走査（値は伏せて出す）。無ければ空。動かなければ、そのこと自体を当たりとして返す（通さない）。
+    作業ディレクトリは一時ディレクトリにして、worktree に置かれた .betterleaks.toml・.gitleaksignore を読ませない。"""
+    exe = betterleaks_path()
+    if not exe:
+        return []
+    with tempfile.TemporaryDirectory(prefix="oneco-leaks-") as d:
+        report = Path(d) / "report.json"
+        try:
+            p = subprocess.run([exe, "stdin", "--no-banner", "--redact", "-f", "json", "-r", str(report), "--exit-code", "3",
+                                "-l", "error"], input=text, capture_output=True, text=True, timeout=180, check=False, cwd=d)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return [f"betterleaks が動かない（{type(e).__name__}）"]
+        if p.returncode == 0:
+            return []
+        if p.returncode != 3:
+            return [f"betterleaks が動かない（終了コード {p.returncode}）"]
+        try:
+            found = json.loads(report.read_text(encoding="utf-8") or "null") or []
+        except (OSError, ValueError):
+            return ["betterleaks の結果が読めない"]
+        return sorted({f"betterleaks: {x.get('RuleID')}" for x in found if isinstance(x, dict)}) or ["betterleaks: 不明な当たり"]
+
+
+def secret_hits(text: str, *, generic: bool = False, leaks: bool = True) -> list[str]:
+    """秘密らしい文字列の種類（値は返さない）。generic は長い 16 進・base64 も見る（試験とレシピ用）。leaks は betterleaks も通す。"""
+    hits = [name for name, pat in _SECRET_PATTERNS if pat.search(text)]
+    if generic:
+        if any(_entropy(m.group(0)) >= 3.0 for m in _LONG_HEX.finditer(text)):
+            hits.append("長い 16 進")
+        if any(_random_like(m.group(0)) for m in _LONG_B64.finditer(text)):
+            hits.append("長い乱数風の文字列")
+    if leaks:
+        hits += betterleaks_hits(text)
+    return sorted(set(hits))
+
+
+def mask_secrets(text: str) -> str:
+    for _name, pat in _SECRET_PATTERNS:
+        text = pat.sub("[伏せた]", text)
+    return text
 
 
 def ok_email_domain(domain: str) -> bool:
@@ -208,9 +284,11 @@ def _origin_recipe(wt: Path, slug: str) -> str | None:
         return None
 
 
-def _added_text(wt: Path, files: list[str]) -> str:
-    """差分で足された行（追跡中のファイルの + 行と、未追跡のファイルの全文）。"""
-    diff = _git(wt, "diff", "-U0", "origin/main")
+def _added_text(wt: Path, files: list[str], only: list[str] | None = None) -> str:
+    """差分で足された行（追跡中のファイルの + 行と、未追跡のファイルの全文）。only を渡すとそのファイルの差分だけ。"""
+    if only is not None and not only:
+        return ""
+    diff = _git(wt, "diff", "-U0", "origin/main", *(["--", *only] if only is not None else []))
     lines = [ln[1:] for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
     untracked = set(_git(wt, "ls-files", "--others", "--exclude-standard").splitlines())
     for f in files:
@@ -238,6 +316,11 @@ def pii_hits(text: str) -> list[str]:
         if not ok_email_domain(m.group(1)):
             hits.append("私人のメールの形")
     return sorted(set(hits))
+
+
+def mask_public(text: str) -> str:
+    """公開される文（PR 本文・PR のコメント）と記録に出す前に、個人の連絡先と秘密らしい文字列を伏せる。"""
+    return mask_secrets(mask_pii(text))
 
 
 def mask_pii(text: str) -> str:
@@ -353,10 +436,15 @@ def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = T
     if new_recipe is not None and old_text:
         _check_regression(wt, slug, source, new_recipe, old_text, set(files), problems, d)
 
-    # 5 個人の連絡先
-    hits = pii_hits(_added_text(wt, files))
+    # 5 個人の連絡先と秘密（PR は公開されるので、draft の時点で外に出る）
+    added = _added_text(wt, files)
+    hits = pii_hits(added)
     if hits:
         problems.append("差分に個人の連絡先らしい文字列がある（" + "・".join(hits) + "。伏せ字 0X0-0000-0000・masked@example.jp にする）")
+    code = [f for f in files if not f.startswith("v2/tests/fixtures/")]
+    secrets = sorted(set(secret_hits(added) + secret_hits(_added_text(wt, code, only=code), generic=True, leaks=False)))
+    if secrets:
+        problems.append("差分に秘密らしい文字列がある・走査できない（" + "・".join(secrets) + "）。PR は公開されるので通さない")
 
     # 5b 追加した試験を、動かす前に読む（危ない import・動的な実行・worktree の外を指す open や Path を落とす）
     for t in new_tests:

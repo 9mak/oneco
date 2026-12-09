@@ -666,3 +666,69 @@ def test_mask_pii_replaces_private_contacts_and_keeps_the_rest():
 def test_mask_pii_leaves_text_without_contacts_unchanged():
     text = "（収容日）を読むように直した：tr 1 行が 1 頭。"
     assert rc.mask_pii(text) == text
+
+
+# --- 2 回目のレビュー M-2: 修復の commit では pre-commit の秘密の走査が動かないので、検査で秘密の形を走査する --------------------
+# 値はどれも作り物（形だけ合わせたもの）
+FAKE_SECRETS = {
+    "github": "ghp_" + "Ab3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dF3hJ5",
+    "github_pat": "github_pat_" + "11ABCDEFG0" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0u1V2w3X4y5Z6",
+    "aws": "AKIA" + "IOSFODNN7EXAMPLQ",
+    "private_key": "-----BEGIN OPENSSH " + "PRIVATE KEY-----",
+    "anthropic": "sk-ant-" + "api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+    "google": "ya29." + "a0AfB_byCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+    "slack": "xoxb-" + "1234567890-0987654321-AbCdEfGhIjKlMnOp",
+    "discord": "https://discord.com/api/webhooks/" + "123456789012345678/AbCdEfGhIjKlMnOpQrStUvWxYz_0123456789-abc",
+}
+
+
+@pytest.mark.parametrize("kind", sorted(FAKE_SECRETS))
+@pytest.mark.parametrize("where", ["fixture", "test"])
+def test_secret_in_the_diff_is_rejected(wt, kind, where):
+    token = FAKE_SECRETS[kind]
+    if where == "fixture":
+        _agent(wt, BOTH_RECIPE, today=TODAY.replace("<h2>", f"<!-- {token} --><h2>"))
+    else:
+        _agent(wt, BOTH_RECIPE, test=TEST_PY + f'\n# {token}\n')
+    res = _check(wt)
+    assert not res.ok and any("秘密" in p for p in res.problems), res.problems
+
+
+def test_long_random_token_in_the_test_is_rejected_but_page_ids_in_fixtures_are_not(wt):
+    value = "Qm9vX2a7Kp3ZtR8wLx2N" + "cV5bH1sJ9dF4gY6uT0eW"     # 40 文字の乱数風（作り物。走査に当たらないよう分けて書く）
+    _agent(wt, BOTH_RECIPE, test=TEST_PY + f'\nVALUE = "{value}"\n')
+    res = _check(wt)
+    assert not res.ok and any("秘密" in p for p in res.problems), res.problems
+
+
+def test_ordinary_page_content_is_not_a_secret(wt):
+    page = TODAY.replace("<h2>", '<a href="/kiji0034136/index.html?id=a6Y86MTsgHrIblXgyuuMoGuOq3Zp7Wb1Xv9Lm2Ns">x</a>'
+                                 '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk">'
+                                 '<input type="hidden" name="__VIEWSTATE" value="/wEPDwUKMTY3NzE5MjIwOWRkZm9vYmFyYmF6cXV4">'
+                                 "<h2>")
+    _agent(wt, BOTH_RECIPE, today=page)
+    res = _check(wt)
+    assert res.ok, res.problems
+
+
+def test_betterleaks_is_used_when_installed(wt, tmp_path, monkeypatch):
+    # 既存の pre-commit と同じ判定（betterleaks）も通す。ここでは betterleaks を偽物に差し替えて、呼ばれ方と結果の読み方を見る
+    fake = tmp_path / "betterleaks"
+    fake.write_text('#!/bin/bash\nwhile [ $# -gt 0 ]; do if [ "$1" = "-r" ]; then out="$2"; fi; shift; done\n'
+                    'cat > /dev/null\necho \'[{"RuleID": "generic-api-key", "Secret": "REDACTED"}]\' > "$out"\nexit 3\n',
+                    encoding="utf-8")
+    fake.chmod(0o755)
+    monkeypatch.setattr(rc, "betterleaks_path", lambda: str(fake))
+    assert rc.secret_hits("anything") == ["betterleaks: generic-api-key"]
+
+
+@pytest.mark.skipif(not Path("/opt/homebrew/bin/betterleaks").exists(), reason="betterleaks が無い")
+def test_real_betterleaks_finds_a_fake_token():
+    assert any(h.startswith("betterleaks") for h in rc.betterleaks_hits(f'token = "{FAKE_SECRETS["github"]}"\n'))
+    assert rc.betterleaks_hits("<p>保護犬情報</p>\n") == []
+
+
+def test_mask_public_hides_tokens_and_contacts():
+    text = f"直した。{FAKE_SECRETS['github']} と 090-1234-5678 を見た"
+    out = rc.mask_public(text)
+    assert FAKE_SECRETS["github"] not in out and "1234-5678" not in out and "直した" in out

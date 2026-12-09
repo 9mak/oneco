@@ -533,6 +533,20 @@ def test_agent_summary_and_output_are_masked_before_the_pr_and_the_record(env, m
         assert leak not in saved, leak
 
 
+def test_tokens_in_the_agent_summary_do_not_reach_the_pr_or_the_record(env, monkeypatch):
+    # 2 回目のレビュー M-2: 秘密の形も伏せる（値は作り物。走査に当たらないよう分けて書く）
+    token = "ghp_" + "Ab3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dF3hJ5"
+    orig = env._agent
+
+    def leaky(runner, prompt, wt, e, remaining_s, run=None, **kw):
+        return {**orig(runner, prompt, wt, e, remaining_s), "summary": f"直した。{token}", "stdout": token}
+
+    monkeypatch.setattr(ra, "run_agent", leaky)
+    env.process("a")
+    assert token not in env.published[0]["summary"]
+    assert token not in (env.tmp / "data" / "repair-attempts" / DATE / "a.json").read_text(encoding="utf-8")
+
+
 def test_ai_review_comment_is_masked(monkeypatch, tmp_path):
     from collector import repair_sandbox as sb
 
