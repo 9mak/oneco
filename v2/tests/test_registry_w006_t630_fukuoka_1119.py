@@ -86,8 +86,10 @@ def test_closed_wannyan_entries_are_gone(slug):
 
 
 def test_other_fukuoka_sources_are_untouched():
-    z = [s for s in SOURCES.values() if s.slug.startswith("zaidan_fukuoka_douai-")]
-    assert len(z) == 8 and all(s.mode != "link_only" for s in z)
+    # 11/19 の直しで触らなかった -1〜-8 は読むまま。-9 以降は 2026-12-09 に足した（-9・-10 は個人間譲渡でリンクのみ。
+    # test_registry_w006_t665_t666_1209.py）
+    z = [SOURCES[f"zaidan_fukuoka_douai-{n}"] for n in range(1, 9)]
+    assert all(s.mode != "link_only" for s in z)
     assert SOURCES["city_kurume-1"].mode == "link_only"
 
 
