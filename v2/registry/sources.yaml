@@ -5972,6 +5972,40 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
+- slug: aomori_animal-2
+  name: 青森県動物愛護センター（譲渡犬）
+  municipality: 青森県動物愛護センター
+  prefecture: 青森県
+  phone: 017-726-6100
+  address: 青森市大字宮田字玉水119-1
+  url: http://www.aomori-animal.jp/adopt_dog.html
+  verified_at: '2026-12-09'
+  verified_phone_url: "http://www.aomori-animal.jp/adopt_dog.html"
+  verified_address_url: "http://www.aomori-animal.jp/adopt_dog.html"
+  kind: adoption
+  species: dog
+  mode: link_only
+  enabled: true
+  link_site: 青森県動物愛護センター
+  photo: pending
+  note: "2026-12-09 T665 で足した。青森県動物愛護センターの「譲渡」（adopt.html）から入る「譲渡犬」のページ（飼い主さん募集中の犬）。台帳には同じサイトの収容情報（aomori_animal）しか無かった。1 頭の箱（div.box_insta_2cols）にあるのは Instagram の埋め込みと、愛称・種類・毛色・性別・体格(体重)・備考の表だけで、写真の URL・管理番号・収容日・個体ページのどれも無く、読み取りの「動物とみなす条件」（v2/docs/RECIPE.md）を 1 頭も満たさない。この掲載元だけの読み方の例外は足さず（POLICY.md 方針 68）、リンクのみにする。写真は県の返事待ちのまま pending（方針 1）。電話・所在地は同じページのフッター。2026-12-09 は5 頭（うち新しい飼い主が決まった子 2 頭）。"
+- slug: aomori_animal-3
+  name: 青森県動物愛護センター（譲渡ネコ）
+  municipality: 青森県動物愛護センター
+  prefecture: 青森県
+  phone: 017-726-6100
+  address: 青森市大字宮田字玉水119-1
+  url: http://www.aomori-animal.jp/adopt_cat.html
+  verified_at: '2026-12-09'
+  verified_phone_url: "http://www.aomori-animal.jp/adopt_cat.html"
+  verified_address_url: "http://www.aomori-animal.jp/adopt_cat.html"
+  kind: adoption
+  species: cat
+  mode: link_only
+  enabled: true
+  link_site: 青森県動物愛護センター
+  photo: pending
+  note: "2026-12-09 T665 で足した。青森県動物愛護センターの「譲渡」（adopt.html）から入る「譲渡ネコ」のページ（飼い主さん募集中の猫）。台帳には同じサイトの収容情報（aomori_animal）しか無かった。1 頭の箱（div.box_insta_2cols）にあるのは Instagram の埋め込みと、愛称・種類・毛色・性別・体格(体重)・備考の表だけで、写真の URL・管理番号・収容日・個体ページのどれも無く、読み取りの「動物とみなす条件」（v2/docs/RECIPE.md）を 1 頭も満たさない。この掲載元だけの読み方の例外は足さず（POLICY.md 方針 68）、リンクのみにする。写真は県の返事待ちのまま pending（方針 1）。電話・所在地は同じページのフッター。2026-12-09 は13 頭（うち決まった子 8 頭・譲渡の延期 1 頭）。"
 - slug: hama_aikyou
   name: 浜松市はぴまるの丘（保護犬）
   municipality: 浜松市はぴまるの丘
