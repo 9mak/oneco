@@ -12,6 +12,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -32,20 +34,36 @@ from .state import load_state, save_state
 
 MANUAL = ROOT / "docs" / "REPAIR_AGENT.md"
 MIN_AGENT_S = 120        # 1 晩の残りがこれより少なければ新しく始めない
+WALL_DEFAULT_MIN = 90    # 1 晩の全体（選別・エージェント・検査・PR）の壁時計の上限（ONECO_REPAIR_WALL_MIN で変える）
+CHECK_RESERVE_S = 900    # 検査（v2 全体の pytest で 13 分ほど）に残す時間。上限の残りがエージェントの最低時間とこれに足りなければ始めない
 REVIEW_DIFF_CHARS = 40_000
 REVIEW_TIMEOUT_S = 420
 REVIEW_BODY_CHARS = 6000
 
 
-class Budget:
-    """1 晩のエージェントの合計時間（検査の時間は数えない）。"""
+def night_wall_s() -> int:
+    try:
+        return max(int(os.environ.get("ONECO_REPAIR_WALL_MIN", WALL_DEFAULT_MIN)), 0) * 60
+    except ValueError:
+        return WALL_DEFAULT_MIN * 60
 
-    def __init__(self, total: int) -> None:
+
+class Budget:
+    """1 晩の予算。total はエージェントの合計時間（spend で足す）。wall_s は 1 晩の全体の壁時計の上限で、検査・PR の作成など
+    エージェント以外の時間も減る（作った時点から数える）。wall_s が無ければ壁時計の上限は無い。"""
+
+    def __init__(self, total: int, wall_s: int | None = None, clock: Callable[[], float] | None = None) -> None:
         self.total = total
         self.spent = 0.0
+        self.wall_s = wall_s
+        self._clock = clock or time.monotonic
+        self.deadline = self._clock() + wall_s if wall_s is not None else None
 
     def remaining(self) -> int:
         return int(self.total - self.spent)
+
+    def wall_remaining(self) -> int:
+        return sys.maxsize if self.deadline is None else int(self.deadline - self._clock())
 
     def spend(self, seconds: float) -> None:
         self.spent += seconds
@@ -178,6 +196,10 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
             if budget.remaining() < MIN_AGENT_S:
                 failures.append("1 晩の予算（60 分）を使い切った") if not started else failures.append(f"{runner}: 予算切れで試さなかった")
                 break
+            if budget.wall_remaining() < MIN_AGENT_S + CHECK_RESERVE_S:
+                failures.append(f"1 晩の時間の上限（{(budget.wall_s or 0) // 60} 分）に近く、検査の時間が残らない") if not started \
+                    else failures.append(f"{runner}: 1 晩の時間の上限で試さなかった")
+                break
             api_key = None
             if runner == "claude":
                 api_key = ra.read_api_key()
@@ -189,7 +211,8 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
             wt = ra.prepare_worktree(slug, clone)
             base = ra.base_commit(clone)
             env = ra.agent_env(runner, os.environ, api_key, python_dir=str(Path(sys.executable).parent))
-            a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, budget.remaining())
+            limit = min(budget.remaining(), budget.wall_remaining() - CHECK_RESERVE_S)   # 検査の時間を残す
+            a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, limit)
             budget.spend(float(a.get("seconds") or 0))
             attempt = {k: a.get(k) for k in ("runner", "seconds", "returncode", "timed_out", "error", "summary", "env_keys", "cmd", "stdout", "stderr")}
             if a.get("error"):
@@ -199,7 +222,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
                 ra.reset_clone_git(clone)
                 ra.verify_worktree_link(clone, wt)
                 ra.pin_origin_main(clone, base)
-                chk = rcheck.check(slug, wt, ymd=ymd)
+                chk = rcheck.check(slug, wt, ymd=ymd, deadline=budget.deadline)
                 problems = list(chk.problems)
                 if not chk.ok and (a.get("timed_out") or a.get("returncode")):
                     # 検査の指摘（「ファイルが無い」）だけでは、認証切れ・時間切れだったことが後から読めない
@@ -250,8 +273,10 @@ def night_message(date: str, results: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def night(date: str, data_dir: Path | None = None) -> int:
-    """その日の report から対象を選び、1 件ずつ直す。修復の失敗は収集・公開を止めないので、常に 0。"""
+def night(date: str, data_dir: Path | None = None, *, clock: Callable[[], float] | None = None) -> int:
+    """その日の report から対象を選び、1 件ずつ直す。修復の失敗は収集・公開を止めないので、常に 0。
+    全体に壁時計の上限（night_wall_s。検査の時間も入る）があり、上限に近づいたら残りの slug は始めない（skipped）。"""
+    budget = Budget(ra.NIGHT_BUDGET_S, wall_s=night_wall_s(), clock=clock)
     data_dir = data_dir or DATA_DIR
     report_path = data_dir / f"report-{date}.json"
     if not report_path.exists():
@@ -270,7 +295,6 @@ def night(date: str, data_dir: Path | None = None) -> int:
     save_state(state)    # repair_hosts（ホスト障害の疑い）を持ち越す
     path = write_plan(plan, data_dir, date)
     print(f"repair-night: 対象 {len(plan['selected'])} 件・外した {len(plan['excluded'])} 件（{path}）" + (f"。未マージのブランチの確認に失敗: {err}" if err else ""))
-    budget = Budget(ra.NIGHT_BUDGET_S)
     results = []
     for sel in plan["selected"]:
         r = process_slug(sel, date, data_dir, budget)

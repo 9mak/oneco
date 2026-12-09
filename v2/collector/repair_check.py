@@ -23,6 +23,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -248,9 +249,11 @@ def _pages(wt: Path, slug: str, ymd: str, url: str, entry: Path) -> dict[str, st
     return pages
 
 
-def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = True, *, ymd: str | None = None) -> CheckResult:
+def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = True, *, ymd: str | None = None,
+          deadline: float | None = None) -> CheckResult:
     """exec_fn を渡さなければ、6 は sandbox-exec の中で動かす（試験では差し替える）。
     ymd（YYYYMMDD）を渡すと、触ってよい試験・fixture をその日のものに限る。
+    deadline（time.monotonic の値）を渡すと、6 の試験・ruff の時間をそこまでに収める（1 晩の壁時計の上限）。
     通れば details["checked_blobs"] に検査したファイルの中身の ID を残す（PR はこの中身だけにする）。"""
     problems: list[str] = []
     d: dict[str, Any] = {"ymd": ymd}
@@ -330,14 +333,18 @@ def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = T
         return CheckResult(False, problems, d)
 
     # 6 Red → Green → 全体 → ruff（sandbox-exec の中で）
+    if deadline is not None and deadline - time.monotonic() < 1:
+        problems.append("1 晩の時間の上限に達したので、追加した試験を動かさない")
+        return CheckResult(False, problems, d)
     checked = blob_ids(wt, files)
     if exec_fn is not None:
-        _run_tests(wt, slug, recipe_rel, old_text, new_tests, exec_fn, run_full, problems, d)
+        _run_tests(wt, slug, recipe_rel, old_text, new_tests, _capped(exec_fn, deadline), run_full, problems, d)
     elif not sandbox.available():
         problems.append("sandbox-exec が無いので、追加した試験を閉じ込めて動かせない（この環境では検査を通さない）")
     else:
         with tempfile.TemporaryDirectory(prefix="oneco-repair-check-") as tmpd:
-            _run_tests(wt, slug, recipe_rel, old_text, new_tests, sandbox.make_exec(wt, Path(tmpd)), run_full, problems, d)
+            _run_tests(wt, slug, recipe_rel, old_text, new_tests, _capped(sandbox.make_exec(wt, Path(tmpd)), deadline), run_full,
+                       problems, d)
 
     # 7 数え直す（試験の実行中に、試験コードや残ったプロセスがファイルを変えていないか）
     after = changed_files(wt)
@@ -348,6 +355,20 @@ def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = T
     if not problems:
         d["checked_blobs"] = checked
     return CheckResult(not problems, problems, d)
+
+
+def _capped(exec_fn: ExecFn, deadline: float | None) -> ExecFn:
+    """試験・ruff の時間を deadline までに収める。過ぎていたら動かさず時間切れ（124）にする。"""
+    if deadline is None:
+        return exec_fn
+
+    def run(cmd: list[str], cwd: Path, env: dict[str, str] | None, timeout: int) -> tuple[int, str]:
+        left = int(deadline - time.monotonic())
+        if left < 1:
+            return 124, "1 晩の時間の上限に達した"
+        return exec_fn(cmd, cwd, env, min(timeout, left))
+
+    return run
 
 
 def _run_tests(wt: Path, slug: str, recipe_rel: str, old_text: str | None, new_tests: list[str],

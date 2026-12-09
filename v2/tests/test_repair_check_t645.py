@@ -466,3 +466,34 @@ def test_check_git_calls_are_hardened(wt, monkeypatch):
         assert "core.hooksPath=/dev/null" in c and "core.fsmonitor=false" in c and "--no-replace-objects" in c, c
         if "diff" in c:
             assert "--no-ext-diff" in c and "--no-textconv" in c, c
+
+
+# --- reviewer M1: 検査の試験の時間も 1 晩の上限に入れる -------------------------------------------------------------------
+class TimeoutExec(Exec):
+    def __init__(self, wt: Path) -> None:
+        super().__init__(wt)
+        self.timeouts: list[int] = []
+
+    def __call__(self, cmd, cwd, env, timeout):
+        self.timeouts.append(timeout)
+        return super().__call__(cmd, cwd, env, timeout)
+
+
+def test_test_timeouts_are_capped_by_the_night_deadline(wt):
+    import time
+
+    _agent(wt, BOTH_RECIPE)
+    ex = TimeoutExec(wt)
+    res = rc.check(SLUG, wt, exec_fn=ex, deadline=time.monotonic() + 100)
+    assert res.ok, res.problems
+    assert ex.timeouts and all(t <= 100 for t in ex.timeouts)
+
+
+def test_no_tests_run_after_the_night_deadline(wt):
+    import time
+
+    _agent(wt, BOTH_RECIPE)
+    ex = TimeoutExec(wt)
+    res = rc.check(SLUG, wt, exec_fn=ex, deadline=time.monotonic() - 1)
+    assert not res.ok and any("時間の上限" in p for p in res.problems)
+    assert ex.calls == []

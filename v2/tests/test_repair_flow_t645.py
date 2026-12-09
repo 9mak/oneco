@@ -130,6 +130,62 @@ def test_publish_and_review_git_calls_are_hardened(repo, monkeypatch):
     assert gits and all("core.hooksPath=/dev/null" in c and "core.fsmonitor=false" in c for c in gits), gits
 
 
+# --- reviewer M1: 1 晩の全体に壁時計の上限（既定 90 分・ONECO_REPAIR_WALL_MIN）。検査の時間も入る。上限に来たら残りは skipped ----
+class Clock:
+    def __init__(self) -> None:
+        self.t = 1000.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def test_night_wall_clock_limit_comes_from_the_environment(monkeypatch):
+    monkeypatch.delenv("ONECO_REPAIR_WALL_MIN", raising=False)
+    assert flow.night_wall_s() == 90 * 60
+    monkeypatch.setenv("ONECO_REPAIR_WALL_MIN", "30")
+    assert flow.night_wall_s() == 30 * 60
+    monkeypatch.setenv("ONECO_REPAIR_WALL_MIN", "x")
+    assert flow.night_wall_s() == 90 * 60
+
+
+def test_budget_counts_wall_clock_time():
+    clock = Clock()
+    b = flow.Budget(3600, wall_s=5400, clock=clock)
+    clock.t += 1200          # エージェント以外（検査・PR 作成）に使った時間も減る
+    b.spend(100)
+    assert b.remaining() == 3500 and b.wall_remaining() == 4200 and b.deadline == 1000.0 + 5400
+
+
+def test_slugs_after_the_wall_clock_limit_are_skipped(env, monkeypatch, tmp_path):
+    data = _night_env(env, monkeypatch, tmp_path, ["a", "b", "c"])
+    clock = Clock()
+    orig_agent, orig_check = env._agent, env._check
+
+    def slow_agent(runner, prompt, wt, e, remaining_s, run=None):
+        clock.t += 25 * 60
+        return orig_agent(runner, prompt, wt, e, remaining_s)
+
+    def slow_check(slug, wt, **kw):
+        clock.t += 15 * 60       # 検査（全体の pytest）の時間も上限に入る
+        return orig_check(slug, wt, **kw)
+
+    monkeypatch.setattr(ra, "run_agent", slow_agent)
+    monkeypatch.setattr(rcheck, "check", slow_check)
+    flow.night(DATE, data_dir=data, clock=clock)
+    agents = [c for c in env.calls if c[0] == "agent"]
+    assert [c[2] for c in agents] == ["a", "b"]           # 80 分使ったところで、c は始めない（残り 10 分）
+    assert len(env.sent) == 1 and "c（" in env.sent[0] and "90 分" in env.sent[0]
+    assert not (data / "repair-attempts" / DATE / "c.json").exists()
+    # 2 件目のエージェントの時間は、上限の残りから検査の分を引いた範囲に収める
+    assert agents[1][3] <= (90 - 40) * 60 - flow.CHECK_RESERVE_S
+
+
+def test_check_is_given_the_night_deadline(env):
+    clock = Clock()
+    flow.process_slug(_sel("a"), DATE, env.tmp / "data", flow.Budget(3600, wall_s=5400, clock=clock))
+    assert env.check_kw.get("deadline") == 1000.0 + 5400
+
+
 def test_check_is_limited_to_todays_files(env):
     env.process("a")
     assert env.check_kw.get("ymd") == "20261121"     # 前の日の修復の fixture は変えさせない（B2）
@@ -448,8 +504,22 @@ def test_collect_sh_agent_mode_skips_old_repair_and_propose(tmp_path):
     assert "-m collector run --no-ai-repair" in out
     assert "-m collector repair-night" in out
     assert "-m collector propose" not in out
-    # 順序: notify の後、build の前
-    assert out.index("collector notify") < out.index("repair-night") < out.index("build.py")
+    # 順序（reviewer M1）: 修復は時間がかかるので、build・deploy・死活監視の ping の後ろ（公開と ping を遅らせない）
+    assert out.index("collector notify") < out.index("build.py") < out.index("repair-night")
+
+
+def test_collect_sh_runs_repair_after_deploy_and_healthcheck(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "args.log"
+    for name in ("wrangler", "curl"):
+        (bin_dir / name).write_text(f'#!/bin/bash\necho "{name} $@" >> {log}\nexit 0\n', encoding="utf-8")
+        (bin_dir / name).chmod(0o755)
+    (tmp_path / "v2" / "site" / "dist").mkdir(parents=True)
+    out = _run_collect(tmp_path, ONECO_REPAIR_AGENT="1", ONECO_PAGES_PROJECT="oneco-test", WRANGLER=str(bin_dir / "wrangler"),
+                       HEALTHCHECK_URL="https://hc.invalid/x", PATH=f"{bin_dir}:{os.environ.get('PATH', '')}")
+    deploy, ping, repair = out.index("wrangler deploy"), out.index("curl "), out.index("repair-night")
+    assert out.index("build.py") < deploy < ping < repair
 
 
 def test_collect_sh_old_mode_without_agent_flag(tmp_path):
