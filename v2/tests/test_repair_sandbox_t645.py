@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from collector import repair_sandbox as sb
 
-needs_sandbox = pytest.mark.skipif(not sb.available(), reason="sandbox-exec が無い（macOS 以外）")
+needs_sandbox = pytest.mark.skipif(not sb.available(), reason="sandbox-exec が使えない（macOS 以外か、すでに sandbox の中）")
 
 # 手順書どおりの、よくある試験（これは通す）
 USUAL = '''
@@ -296,3 +296,18 @@ print(json.dumps(out))
     assert code == 0, out
     got = json.loads(out.strip().splitlines()[-1])
     assert got == {"read_wt": "ok", "write_wt": "ok", "read_prod": "PermissionError", "write_prod": "PermissionError"}
+
+
+@needs_sandbox
+def test_sandbox_is_reported_unavailable_inside_the_sandbox(tmp_path):
+    # 検査は v2 全体の pytest を sandbox の中で動かす。その中では sandbox-exec を入れ子で掛けられない（拒否される）ので、
+    # 中で動く試験からは「使えない」と見えること（本物の sandbox を使う試験は飛ばされ、検査は落ちない）
+    wt, tmp = tmp_path / "wt", tmp_path / "sbtmp"
+    wt.mkdir()
+    tmp.mkdir()
+    v2 = Path(sb.__file__).resolve().parent.parent
+    ex = sb.make_exec(wt, tmp)
+    code, out = ex([sys.executable, "-c", "from collector import repair_sandbox as sb; print(sb.available())"], wt,
+                   {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(v2)}, 60)
+    assert code == 0, out
+    assert out.strip().splitlines()[-1] == "False"

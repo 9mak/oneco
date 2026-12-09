@@ -13,6 +13,7 @@ sandbox-exec が無い環境（Linux の VPS など）では動かさない（�
 from __future__ import annotations
 
 import ast
+import functools
 import os
 import re
 import signal
@@ -40,8 +41,20 @@ class SandboxUnavailableError(RuntimeError):
     """sandbox-exec が使えない（macOS 以外など）。"""
 
 
+@functools.cache
+def _can_apply() -> bool:
+    """sandbox-exec で本当に閉じ込められるか（すでに sandbox の中だと、入れ子は sandbox_apply で拒否される）。"""
+    try:
+        p = subprocess.run([str(SANDBOX_EXEC), "-p", "(version 1)(allow default)", "/usr/bin/true"], capture_output=True,
+                           timeout=15, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return p.returncode == 0
+
+
 def available() -> bool:
-    return sys.platform == "darwin" and SANDBOX_EXEC.exists()
+    """macOS で sandbox-exec があり、実際に閉じ込められるか。検査の sandbox の中で動く試験からは False に見える。"""
+    return sys.platform == "darwin" and SANDBOX_EXEC.exists() and _can_apply()
 
 
 # --- 時間切れで子孫も止める ------------------------------------------------------
