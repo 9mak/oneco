@@ -24,7 +24,8 @@
 #   ONECO_REPAIR_MAX        1 晩に直す slug の上限（既定 5）
 #   ONECO_REPAIR_WALL_MIN   repair-night 全体の時間の上限（分。既定 90。エージェント・検査・PR 作成を含む。上限に近づいたら残りの slug は始めない）
 #   ONECO_REPAIR_AGY_SANDBOX  agy を閉じ込める sandbox（outer＝agy 本体を sandbox-exec に入れる・既定、agy＝agy 自身の --sandbox）
-#   ONECO_REPAIR_AGY_HOME_FILES  agy の専用 HOME に写す ~/.gemini の下の認証のファイル（: で区切る。既定は何も写さない）
+#   ONECO_REPAIR_AGY_HOME_FILES  agy の専用 HOME に写す認証のファイル（: で区切る。既定は何も写さない。写せるのは .gemini/oauth_creds.json だけ）
+#   ONECO_REPAIR_AGY_LOOPBACK_PORT  agy の sandbox で手元（loopback）への通信を 1 つだけ許すポート（既定は無し）
 #   ONECO_REPAIR_CLONE      propose / repair-night が PR を作る作業用 clone（既定: $ONECO_V2_DIR/../.repair-clone）
 #   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / ONECO_PAGES_PROJECT   deploy（ONECO_PAGES_PROJECT = Worker 名。無ければ deploy を飛ばす。Mac は wrangler login の OAuth でトークン不要）
 #   HEALTHCHECK_URL         healthchecks.io などの ping URL（無ければ飛ばす）
