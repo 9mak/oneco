@@ -504,6 +504,39 @@ def test_ai_review_runs_in_its_own_process_group(monkeypatch, tmp_path):
     assert cmd[0] == "agy" and "--sandbox" in cmd and kw["timeout"] == flow.REVIEW_TIMEOUT_S
 
 
+def test_agent_summary_and_output_are_masked_before_the_pr_and_the_record(env, monkeypatch):
+    orig = env._agent
+
+    def chatty(runner, prompt, wt, e, remaining_s, run=None):
+        return {**orig(runner, prompt, wt, e, remaining_s), "summary": "直した。連絡先 090-1234-5678・someone@gmail.com",
+                "stdout": '{"result": "保護主 080-1111-2222"}', "stderr": "contact other@yahoo.co.jp"}
+
+    monkeypatch.setattr(ra, "run_agent", chatty)
+    env.process("a")
+    summary = env.published[0]["summary"]
+    assert "直した" in summary and "1234-5678" not in summary and "someone@gmail.com" not in summary
+    saved = (env.tmp / "data" / "repair-attempts" / DATE / "a.json").read_text(encoding="utf-8")
+    for leak in ("1234-5678", "someone@gmail.com", "1111-2222", "other@yahoo.co.jp"):
+        assert leak not in saved, leak
+
+
+def test_ai_review_comment_is_masked(monkeypatch, tmp_path):
+    from collector import repair_sandbox as sb
+
+    monkeypatch.setattr(sb, "run_group", lambda cmd, **kw: subprocess.CompletedProcess(
+        cmd, 0, '{"result": "fixture に 090-1234-5678 が残っている"}', ""))
+    posted: list[str] = []
+
+    def fake_run(cmd, cwd=None):
+        if cmd[:3] == ["gh", "pr", "comment"]:
+            posted.append(Path(cmd[cmd.index("--body-file") + 1]).read_text(encoding="utf-8"))
+        return "diff --git a/x b/x\n"
+
+    monkeypatch.setattr(flow, "_run", fake_run)
+    text = flow.ai_review("https://github.test/pull/9", tmp_path, "claude")
+    assert posted and "1234-5678" not in posted[0] and "1234-5678" not in (text or "")
+
+
 def test_review_commands_are_read_only():
     a = ra.review_command("agy", "P")
     assert a[a.index("--mode") + 1] == "plan" and "auto" not in a

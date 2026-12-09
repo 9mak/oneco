@@ -649,3 +649,19 @@ def test_green_counts_only_the_added_tests(wt):
 ])
 def test_email_domains_are_judged_by_their_end(addr, hit):
     assert bool(rc.pii_hits(f"<p>連絡先 {addr}</p>")) == hit
+
+
+# --- minor: PR 本文に載せるエージェントの要約・保存する出力にも個人の連絡先の検査を通す（伏せ字にする） -----------------------
+def test_mask_pii_replaces_private_contacts_and_keeps_the_rest():
+    text = "直した。TEL 090-1234-5678・mail someone@gmail.com・窓口 095-895-2364・masked@example.jp・hogo@city.x.lg.jp"
+    out = rc.mask_pii(text)
+    assert "1234-5678" not in out and "someone@gmail.com" not in out
+    assert "090-0000-0000" in out and "095-895-2364" in out and "hogo@city.x.lg.jp" in out and "直した" in out
+    assert rc.pii_hits(out) == []
+    full = rc.mask_pii("携帯 ０９０－１２３４－５６７８")
+    assert "1234" not in full and "１２３４" not in full
+
+
+def test_mask_pii_leaves_text_without_contacts_unchanged():
+    text = "（収容日）を読むように直した：tr 1 行が 1 頭。"
+    assert rc.mask_pii(text) == text

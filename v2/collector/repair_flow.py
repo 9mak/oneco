@@ -72,6 +72,17 @@ class Budget:
         self.spent += seconds
 
 
+def _masked(obj: Any) -> Any:
+    """記録（dict・list の入れ子）の文字列を、個人の連絡先の検査に通して伏せ字にする。"""
+    if isinstance(obj, str):
+        return rcheck.mask_pii(obj)
+    if isinstance(obj, dict):
+        return {k: _masked(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_masked(v) for v in obj]
+    return obj
+
+
 def manual_text() -> str:
     return MANUAL.read_text(encoding="utf-8")
 
@@ -178,7 +189,7 @@ def ai_review(pr_url: str, wt: Path, writer: str) -> str | None:
         key = ra.read_api_key() if runner == "claude" else None
         env = ra.agent_env(runner, os.environ, key, python_dir=str(Path(sys.executable).parent))
         p = sandbox.run_group(ra.review_command(runner, prompt), cwd=wt, env=env, timeout=REVIEW_TIMEOUT_S)   # 時間切れは子孫も止める
-        text = ra.extract_summary(p.stdout or "").strip()
+        text = rcheck.mask_pii(ra.extract_summary(p.stdout or "").strip())   # PR に載る（公開）ので個人の連絡先を伏せる
         if p.returncode != 0 or not text:
             return None
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8", dir=os.environ.get("TMPDIR")) as f:
@@ -263,7 +274,8 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
                 rec["outcome"] = "dry_run_ok"
             else:
                 url = publish_pr(slug=slug, name=sel.get("name", slug), wt=wt, sel=sel, runner=runner, seconds=float(a["seconds"]),
-                                 details=chk.details, manual_ver=mver, summary=a.get("summary") or "", fallback_from=fallback)
+                                 details=chk.details, manual_ver=mver, summary=rcheck.mask_pii(a.get("summary") or ""),
+                                 fallback_from=fallback)
                 rec.update(outcome="pr_created", pr_url=url, warning=zero_warning(sel, chk.details))
                 rec["review"] = ai_review(url, wt, runner)
     except Exception as e:   # 思わぬ例外（エージェントの書いたファイルの形など）でも 1 晩を止めず、この slug を failed にする
@@ -274,6 +286,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
         except (StepError, OSError) as e:
             print(f"  {slug}: 作業用クローンの設定を既定に戻せなかった: {e}")
         ra.remove_worktree(slug, clone)
+    rec = _masked(rec)       # エージェントの出力（stdout・stderr・要約）や指摘に個人の連絡先が入っていても、記録と通知には残さない
     if rec["outcome"] != "skipped":
         ra.write_attempt_record(data_dir, date, slug, rec, name=f"{slug}.dry-run" if dry_run else slug)
     return {k: rec.get(k) for k in ("slug", "outcome", "reason", "runner", "pr_url", "details", "warning")} | {"seconds": sum(

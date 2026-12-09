@@ -222,18 +222,33 @@ def _added_text(wt: Path, files: list[str]) -> str:
     return "\n".join(lines)
 
 
+def _placeholder_phone(s: str) -> bool:
+    digits = re.sub(r"[^0-9]", "", s)
+    return digits[3:] == "00000000" or digits == "0000000000"
+
+
 def pii_hits(text: str) -> list[str]:
     plain = unicodedata.normalize("NFKC", html.unescape(text))
     plain = re.sub(r"<[^>]+>", " ", plain)
     hits = []
     for m in _MOBILE.finditer(plain):
-        digits = re.sub(r"[^0-9]", "", m.group(0))
-        if not (digits[3:] == "00000000" or digits == "0000000000"):
+        if not _placeholder_phone(m.group(0)):
             hits.append("携帯・IP 電話の形")
     for m in _EMAIL.finditer(plain):
         if not ok_email_domain(m.group(1)):
             hits.append("私人のメールの形")
     return sorted(set(hits))
+
+
+def mask_pii(text: str) -> str:
+    """携帯・IP 電話と私人のメール（pii_hits と同じ判定）を伏せ字（090-0000-0000・masked@example.jp）にする。
+    PR 本文に載せるエージェントの要約・AI レビュー・保存する出力に使う。当たらなければ元のまま返す
+    （当たったときは、全角の数字なども拾うため NFKC にかけた文字で返す）。"""
+    if not pii_hits(text):
+        return text
+    t = unicodedata.normalize("NFKC", html.unescape(text))
+    t = _MOBILE.sub(lambda m: m.group(0) if _placeholder_phone(m.group(0)) else "090-0000-0000", t)
+    return _EMAIL.sub(lambda m: m.group(0) if ok_email_domain(m.group(1)) else "masked@example.jp", t)
 
 
 def _passed(out: str) -> int:
