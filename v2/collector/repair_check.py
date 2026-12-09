@@ -402,15 +402,25 @@ def _run_tests(wt: Path, slug: str, recipe_rel: str, old_text: str | None, new_t
             code, _out = exec_fn([*py, *new_tests], wt, env, TARGETED_TIMEOUT_S)
         finally:
             recipe_path.write_bytes(saved)
+        # Red は「試験の失敗」（pytest の終了コード 1）だけ。収集の失敗（2）・使い方の誤り（4）・試験が無い（5）・時間切れは数えない
         if code == 0:
-            problems.append("追加した試験は直す前のレシピでも通る（今の崩れを再現していない）")
+            problems.append("追加した試験は直す前のレシピでも通る（今の崩れを再現していない。終了コード 0）")
+        elif code != 1:
+            problems.append(f"追加した試験は直す前のレシピで、試験の失敗（終了コード 1）でなく終了コード {code} で終わる（収集の失敗・中断など）")
+    # Green: 直したレシピで、追加した試験だけを動かし、1 件以上通ること（既存の試験と混ぜると 0 件でも通って見える）
+    code, out = exec_fn([*py, *new_tests], wt, env, TARGETED_TIMEOUT_S)
+    d["tests_added"] = _passed(out)
+    passing = code == 0 and d["tests_added"] >= 1
+    if not passing:
+        problems.append(f"追加した試験が直したレシピで通らないか、通った試験が 1 件も無い: {out.strip()[-200:]}")
     mention = sorted(p.relative_to(wt).as_posix() for p in (wt / "v2/tests").glob("test_*.py")
                      if not p.name.startswith(f"test_repair_{slug}_") and slug in p.read_text(encoding="utf-8", errors="replace"))
-    code, out = exec_fn([*py, *new_tests, *mention], wt, env, TARGETED_TIMEOUT_S)
-    d["tests_added"] = _passed(out)
-    if code != 0:
-        problems.append(f"追加した試験・この slug の既存の試験が通らない: {out.strip()[-200:]}")
-    elif run_full:
+    if passing and mention:
+        code, out = exec_fn([*py, *new_tests, *mention], wt, env, TARGETED_TIMEOUT_S)
+        passing = code == 0
+        if not passing:
+            problems.append(f"追加した試験・この slug の既存の試験が通らない: {out.strip()[-200:]}")
+    if passing and run_full:
         code, out = exec_fn([*py, "v2", *(a for f in FULL_RUN_IGNORE for a in ("--ignore", f))], wt, env, FULL_TIMEOUT_S)
         d["tests_total"] = _passed(out)
         if code != 0:

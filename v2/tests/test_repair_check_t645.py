@@ -593,3 +593,48 @@ def test_refetch_is_not_used_when_the_fix_reads_animals(wt):
     asked: list[str] = []
     res = _check(wt, refetch=lambda url: asked.append(url) or "")
     assert res.ok and asked == []
+
+
+# --- minor: Red は「試験の失敗」（終了コード 1）だけ。Green では追加した試験が 1 件以上通ること -------------------------------
+class RedGreenExec(Exec):
+    def __init__(self, wt: Path, red: tuple[int, str] = (1, "1 failed in 0.1s"), green: tuple[int, str] = (0, "2 passed in 0.1s")):
+        super().__init__(wt)
+        self.red, self.green = red, green
+        self.phases: list[tuple[str, list[str]]] = []
+
+    def __call__(self, cmd, cwd, env, timeout):
+        if "ruff" not in cmd and "v2" not in cmd:
+            self.calls.append(list(cmd))
+            old = rc_is_old(self.wt)
+            self.phases.append(("old" if old else "new", list(cmd)))
+            return self.red if old else self.green
+        return super().__call__(cmd, cwd, env, timeout)
+
+
+@pytest.mark.parametrize("red", [(2, "1 error during collection"), (5, "no tests ran"), (4, "usage error"), (124, "時間切れ")])
+def test_red_must_be_a_test_failure(wt, red):
+    _agent(wt, BOTH_RECIPE)
+    res = rc.check(SLUG, wt, exec_fn=RedGreenExec(wt, red=red), refetch=_saved_page(wt))
+    assert not res.ok and any("直す前" in p and "終了コード" in p for p in res.problems), res.problems
+
+
+def test_green_needs_at_least_one_added_test(wt):
+    _agent(wt, BOTH_RECIPE)
+    res = rc.check(SLUG, wt, exec_fn=RedGreenExec(wt, green=(0, "no tests ran in 0.01s")), refetch=_saved_page(wt))
+    assert not res.ok and any("1 件も" in p for p in res.problems), res.problems
+
+
+def test_green_counts_only_the_added_tests(wt):
+    (wt / "v2/tests/test_old_x.py").write_text(f'SLUG = "{SLUG}"\n', encoding="utf-8")
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-q", "-m", "t")
+    _git(wt, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _agent(wt, BOTH_RECIPE)
+    ex = RedGreenExec(wt)
+    res = rc.check(SLUG, wt, exec_fn=ex, refetch=_saved_page(wt))
+    assert res.ok, res.problems
+    green = [c for phase, c in ex.phases if phase == "new"]
+    # 直したレシピで、追加した試験だけを動かす実行がある（既存の試験と混ぜると、追加した試験が 0 件でも通って見える）
+    assert any(any(x.endswith(f"test_repair_{SLUG}_{YMD}.py") for x in c) and not any(x.endswith("test_old_x.py") for x in c)
+               for c in green)
+    assert res.details["tests_added"] == 2
