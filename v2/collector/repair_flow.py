@@ -91,13 +91,31 @@ def pr_body(sel: dict[str, Any], runner: str, seconds: float, details: dict[str,
 
 def publish_pr(*, slug: str, name: str, wt: Path, sel: dict[str, Any], runner: str, seconds: float, details: dict[str, Any],
                manual_ver: str, summary: str, fallback_from: str | None) -> str:
-    """worktree の変更を repair/<slug> に commit → push → draft PR。URL を返す。"""
+    """検査した中身だけを repair/<slug> の 1 commit にして push → draft PR。URL を返す。
+    commit の前に、作業ツリーが検査したときのまま（同じファイル・同じ中身・触ってよいパス・通常のファイル）かを確かめる。
+    エージェントが commit していても origin/main に戻してから（作業ツリーはそのまま）、検査したファイルだけを git add -- で足す。
+    push の前に origin/main..HEAD をもう一度検査する。"""
     branch = f"repair/{slug}"
     w = str(wt)
     if _run(["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "url", "-q", ".[].url"], cwd=wt).strip():
         raise StepError(f"{slug}: open な PR が既にある")
-    _run(["git", "-C", w, "add", "-A"])
-    _run(["git", "-C", w, "commit", "-m", f"v2 repair: {slug} のレシピ修正（{runner}・夜間の自動修復）"])
+    checked = details.get("checked_blobs")
+    if not isinstance(checked, dict) or not checked:
+        raise StepError(f"{slug}: 検査の記録（checked_blobs）が無いので PR にしない")
+    ymd = details.get("ymd")
+    files = rcheck.changed_files(wt)
+    odd = rcheck.outside_allowed(slug, files, ymd) + rcheck.file_problems(wt, files)
+    if odd or sorted(files) != sorted(checked) or rcheck.blob_ids(wt, files) != checked:
+        diff = odd or sorted(set(files) ^ set(checked)) or [f for f, s in rcheck.blob_ids(wt, files).items() if checked.get(f) != s]
+        raise StepError(f"{slug}: 検査のあとにファイルが変わった（PR にしない）: " + "・".join(diff[:5]))
+    if _run(["git", "-C", w, "symbolic-ref", "-q", "HEAD"]).strip() != f"refs/heads/{branch}":
+        raise StepError(f"{slug}: worktree が {branch} にいない")
+    _run(["git", "-C", w, "reset", "-q", "origin/main"])
+    _run(["git", "-C", w, "add", "--", *sorted(checked)])
+    _run(["git", "-C", w, "commit", "-q", "-m", f"v2 repair: {slug} のレシピ修正（{runner}・夜間の自動修復）"])
+    bad = rcheck.commit_problems(wt, slug, checked, ymd)
+    if bad:
+        raise StepError(f"{slug}: push の前の検査で止めた: " + " / ".join(bad[:5]))
     _run(_git("-C", w, "push", "--force-with-lease", "-u", "origin", branch))
     out = _run(["gh", "pr", "create", "--draft", "--head", branch, "--title", f"v2 repair: {name}（{slug}）のレシピ修正（{runner}）",
                 "--body", pr_body(sel, runner, seconds, details, manual_ver, summary, fallback_from)], cwd=wt)
@@ -175,7 +193,7 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
             if a.get("error"):
                 attempt.update(check_ok=False, problems=[f"{runner} を起動できない: {a['error']}"])
             else:
-                chk = rcheck.check(slug, wt)
+                chk = rcheck.check(slug, wt, ymd=ymd)
                 problems = list(chk.problems)
                 if not chk.ok and (a.get("timed_out") or a.get("returncode")):
                     # 検査の指摘（「ファイルが無い」）だけでは、認証切れ・時間切れだったことが後から読めない

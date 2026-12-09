@@ -15,6 +15,7 @@ sandbox-exec が無い環境では 6 を動かさず、検査を通さない。
 
 from __future__ import annotations
 
+import hashlib
 import html
 import os
 import re
@@ -48,6 +49,9 @@ from .repair_sandbox import ExecFn
 TARGETED_TIMEOUT_S = 900
 FULL_TIMEOUT_S = 1800
 RUFF_TIMEOUT_S = 300
+# 全体の試験から外すもの。手元に HTTP サーバー（127.0.0.1）を立てる試験で、sandbox は loopback も含めて通信を拒否するので動かない
+# （loopback を許すと、試験コードから手元の agy・Claude Code などの待ち受けに届く）。PR の CI では動く
+FULL_RUN_IGNORE = ("v2/tests/test_deadman_workflow.py",)
 # 0 頭の根拠として認める種類（extract.empty_hits の kind）。all_excluded は「全行を除外しただけ」で、雛形・案内文の行を落としているだけのことがある
 REAL_EMPTY_EVIDENCE = frozenset({"empty_selector", "empty_absent", "empty_text", "empty_text_all", "empty_text_entries"})
 _SAFE_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -108,13 +112,73 @@ def file_problems(wt: Path, files: list[str]) -> list[str]:
     return out
 
 
-def allowed_patterns(slug: str) -> list[re.Pattern[str]]:
+def allowed_patterns(slug: str, ymd: str | None = None) -> list[re.Pattern[str]]:
+    """触ってよいパス。ymd（YYYYMMDD）を渡すとその日の試験・fixture だけ（前の日の修復の fixture は変えさせない）。"""
     s = re.escape(slug)
+    day = re.escape(ymd) if ymd else r"\d{8}"
     return [re.compile(p) for p in (
         rf"v2/recipes/{s}\.yaml",
-        rf"v2/tests/test_repair_{s}_\d{{8}}\.py",
-        rf"v2/tests/fixtures/repair_{s}_\d{{8}}[A-Za-z0-9_.-]*\.(?:html|json)",
+        rf"v2/tests/test_repair_{s}_{day}\.py",
+        rf"v2/tests/fixtures/repair_{s}_{day}[A-Za-z0-9_.-]*\.(?:html|json)",
     )]
+
+
+def outside_allowed(slug: str, files: list[str], ymd: str | None = None) -> list[str]:
+    pats = allowed_patterns(slug, ymd)
+    return [f for f in files if not any(p.fullmatch(f) for p in pats)]
+
+
+# エージェントが pytest・ruff を動かすと残る、git が無視するファイル（これ以外の無視されるファイルは置かせない）
+_IGNORED_OK = re.compile(r"(?:.*/)?__pycache__/[^/]+\.pyc|(?:.*/)?\.pytest_cache/.*|(?:.*/)?\.ruff_cache/.*|(?:.*/)?\.DS_Store")
+
+
+def ignored_files(wt: Path) -> list[str]:
+    """git が無視するファイルのうち、キャッシュ以外のもの。差分にも未追跡にも出ないので、ここで見ないと
+    v2/data/conftest.py のような、試験の実行で読まれるファイルを隠して置ける。"""
+    out = _git(wt, "ls-files", "--others", "--ignored", "--exclude-standard").splitlines()
+    return [f for f in out if f and not _IGNORED_OK.fullmatch(f)]
+
+
+def blob_id(data: bytes) -> str:
+    """git の blob の ID（git hash-object と同じ）。"""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def blob_ids(wt: Path, files: list[str]) -> dict[str, str | None]:
+    """ファイルごとの中身の ID。消したファイルは None。"""
+    out: dict[str, str | None] = {}
+    for f in files:
+        p = wt / f
+        out[f] = blob_id(p.read_bytes()) if p.is_file() and not p.is_symlink() else None
+    return out
+
+
+def commit_problems(wt: Path, slug: str, checked: dict[str, str | None], ymd: str | None = None) -> list[str]:
+    """push の前に、origin/main..HEAD が「origin/main の上の 1 commit で、検査したファイルだけを、検査した中身のまま、
+    通常のファイル（100644）として」持っていることを確かめる。"""
+    out: list[str] = []
+    if _git(wt, "rev-list", "--count", "origin/main..HEAD").strip() != "1":
+        out.append("origin/main の上の 1 commit になっていない")
+    names = sorted(f for f in _git(wt, "diff", "--name-only", "-z", "origin/main..HEAD").split("\0") if f)
+    if names != sorted(checked):
+        out.append("commit の中身が検査したファイルと違う: " + "・".join(sorted(set(names) ^ set(checked))[:8]))
+    bad = outside_allowed(slug, names, ymd)
+    if bad:
+        out.append("commit に触ってよいパス以外がある: " + "・".join(bad[:8]))
+    raw = _git(wt, "diff", "--raw", "-z", "--no-renames", "origin/main..HEAD").split("\0")
+    for meta, path in zip(raw[0::2], raw[1::2]):
+        fields = meta.split()
+        if len(fields) >= 2 and fields[1] not in ("100644", "000000"):
+            out.append(f"commit のモードが 100644 でない: {path}（{fields[1]}）")
+    tree: dict[str, str] = {}
+    for entry in _git(wt, "ls-tree", "-r", "-z", "HEAD", "--", *sorted(checked)).split("\0"):
+        meta, _, path = entry.partition("\t")
+        if path and len(meta.split()) >= 3:
+            tree[path] = meta.split()[2]
+    for f, sha in checked.items():
+        if tree.get(f) != sha:
+            out.append(f"commit の {f} が検査した中身と違う")
+    return out
 
 
 def _origin_recipe(wt: Path, slug: str) -> str | None:
@@ -161,9 +225,10 @@ def _ids(res: Result) -> list[str]:
     return sorted(str(a.get("id")) for a in res.animals)
 
 
-def _today_fixture(wt: Path, slug: str) -> tuple[Path | None, str | None]:
-    """エージェントが保存した今日の入口ページ repair_<slug>_<YYYYMMDD>.html（日付が最新のもの）。"""
-    pat = re.compile(rf"repair_{re.escape(slug)}_(\d{{8}})\.html")
+def _today_fixture(wt: Path, slug: str, ymd: str | None = None) -> tuple[Path | None, str | None]:
+    """エージェントが保存した今日の入口ページ repair_<slug>_<YYYYMMDD>.html（ymd が無ければ日付が最新のもの）。"""
+    day = re.escape(ymd) if ymd else r"\d{8}"
+    pat = re.compile(rf"repair_{re.escape(slug)}_({day})\.html")
     found = sorted(((m.group(1), p) for p in (wt / "v2/tests/fixtures").glob("*.html") if (m := pat.fullmatch(p.name))), key=lambda t: t[0])
     return (found[-1][1], found[-1][0]) if found else (None, None)
 
@@ -180,25 +245,29 @@ def _pages(wt: Path, slug: str, ymd: str, url: str, entry: Path) -> dict[str, st
     return pages
 
 
-def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = True) -> CheckResult:
-    """exec_fn を渡さなければ、6 は sandbox-exec の中で動かす（試験では差し替える）。"""
+def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = True, *, ymd: str | None = None) -> CheckResult:
+    """exec_fn を渡さなければ、6 は sandbox-exec の中で動かす（試験では差し替える）。
+    ymd（YYYYMMDD）を渡すと、触ってよい試験・fixture をその日のものに限る。
+    通れば details["checked_blobs"] に検査したファイルの中身の ID を残す（PR はこの中身だけにする）。"""
     problems: list[str] = []
-    d: dict[str, Any] = {}
-    if not _SAFE_SLUG.fullmatch(slug):
-        return CheckResult(False, [f"slug がファイル名に使えない: {slug!r}"], d)
+    d: dict[str, Any] = {"ymd": ymd}
+    if not _SAFE_SLUG.fullmatch(slug) or (ymd is not None and not re.fullmatch(r"\d{8}", ymd)):
+        return CheckResult(False, [f"slug か日付がファイル名に使えない: {slug!r} {ymd!r}"], d)
 
     # 1 触ってよいパス
     files = changed_files(wt)
     d["changed_files"] = files
-    pats = allowed_patterns(slug)
-    outside = [f for f in files if not any(p.fullmatch(f) for p in pats)]
+    outside = outside_allowed(slug, files, ymd)
     if outside:
         problems.append("触ってよいパス以外を変えている: " + "・".join(outside[:8]))
     odd = file_problems(wt, files)
     if odd:
         problems.append("変更したファイルが通常のファイル（git のモード 100644）でない: " + "・".join(odd[:8]))
+    hidden = ignored_files(wt)
+    if hidden:
+        problems.append("git が無視するファイルを置いている（差分に出ないが試験の実行で読まれうる）: " + "・".join(hidden[:8]))
     recipe_rel = f"v2/recipes/{slug}.yaml"
-    new_tests = [f for f in files if re.fullmatch(rf"v2/tests/test_repair_{re.escape(slug)}_\d{{8}}\.py", f)]
+    new_tests = [f for f in files if allowed_patterns(slug, ymd)[1].fullmatch(f)]
     if recipe_rel not in files:
         problems.append("レシピが変わっていない")
     if not new_tests:
@@ -228,11 +297,11 @@ def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = T
         problems.append("レシピが YAML のマッピングでない")
 
     # 3 今日のページ
-    entry, ymd = _today_fixture(wt, slug)
-    if entry is None or ymd is None:
-        problems.append(f"今日のページの保存 v2/tests/fixtures/repair_{slug}_<日付>.html が無い")
+    entry, day = _today_fixture(wt, slug, ymd)
+    if entry is None or day is None:
+        problems.append(f"今日のページの保存 v2/tests/fixtures/repair_{slug}_{ymd or '<日付>'}.html が無い")
     elif new_recipe is not None:
-        _check_today(wt, slug, source, entry, ymd, new_recipe, old_text, problems, d)
+        _check_today(wt, slug, source, entry, day, new_recipe, old_text, problems, d)
 
     # 4 過去の fixture
     if new_recipe is not None and old_text:
@@ -258,29 +327,39 @@ def check(slug: str, wt: Path, exec_fn: ExecFn | None = None, run_full: bool = T
         return CheckResult(False, problems, d)
 
     # 6 Red → Green → 全体 → ruff（sandbox-exec の中で）
+    checked = blob_ids(wt, files)
     if exec_fn is not None:
-        _run_tests(wt, slug, recipe_rel, old_text, new_text, new_tests, exec_fn, run_full, problems, d)
+        _run_tests(wt, slug, recipe_rel, old_text, new_tests, exec_fn, run_full, problems, d)
     elif not sandbox.available():
         problems.append("sandbox-exec が無いので、追加した試験を閉じ込めて動かせない（この環境では検査を通さない）")
     else:
         with tempfile.TemporaryDirectory(prefix="oneco-repair-check-") as tmpd:
-            _run_tests(wt, slug, recipe_rel, old_text, new_text, new_tests, sandbox.make_exec(wt, Path(tmpd)), run_full,
-                       problems, d)
+            _run_tests(wt, slug, recipe_rel, old_text, new_tests, sandbox.make_exec(wt, Path(tmpd)), run_full, problems, d)
+
+    # 7 数え直す（試験の実行中に、試験コードや残ったプロセスがファイルを変えていないか）
+    after = changed_files(wt)
+    moved = sorted(set(after) ^ set(files)) + sorted(f for f, sha in blob_ids(wt, after).items() if checked.get(f, "-") != sha)
+    late = moved + [f"{f}（無視されるファイル）" for f in ignored_files(wt)]
+    if late:
+        problems.append("検査の間にファイルが変わった（検査した中身と違う）: " + "・".join(sorted(set(late))[:8]))
+    if not problems:
+        d["checked_blobs"] = checked
     return CheckResult(not problems, problems, d)
 
 
-def _run_tests(wt: Path, slug: str, recipe_rel: str, old_text: str | None, new_text: str, new_tests: list[str],
+def _run_tests(wt: Path, slug: str, recipe_rel: str, old_text: str | None, new_tests: list[str],
                exec_fn: ExecFn, run_full: bool, problems: list[str], d: dict[str, Any]) -> None:
     """6: 追加した試験が直す前のレシピで落ちる（Red）→ 直したレシピで通る → この slug の既存の試験 → v2 全体 → ruff。"""
     env = {**agent_env("agy", os.environ, python_dir=str(Path(sys.executable).parent)), "PYTHONPATH": str(wt / "v2")}
     py = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     if old_text is not None:
         recipe_path = wt / recipe_rel
+        saved = recipe_path.read_bytes()      # バイト列のまま戻す（改行コードも変えない）
         recipe_path.write_text(old_text, encoding="utf-8")
         try:
             code, _out = exec_fn([*py, *new_tests], wt, env, TARGETED_TIMEOUT_S)
         finally:
-            recipe_path.write_text(new_text, encoding="utf-8")
+            recipe_path.write_bytes(saved)
         if code == 0:
             problems.append("追加した試験は直す前のレシピでも通る（今の崩れを再現していない）")
     mention = sorted(p.relative_to(wt).as_posix() for p in (wt / "v2/tests").glob("test_*.py")
@@ -290,7 +369,7 @@ def _run_tests(wt: Path, slug: str, recipe_rel: str, old_text: str | None, new_t
     if code != 0:
         problems.append(f"追加した試験・この slug の既存の試験が通らない: {out.strip()[-200:]}")
     elif run_full:
-        code, out = exec_fn([*py, "v2"], wt, env, FULL_TIMEOUT_S)
+        code, out = exec_fn([*py, "v2", *(a for f in FULL_RUN_IGNORE for a in ("--ignore", f))], wt, env, FULL_TIMEOUT_S)
         d["tests_total"] = _passed(out)
         if code != 0:
             problems.append(f"v2 全体の pytest が通らない: {out.strip()[-200:]}")

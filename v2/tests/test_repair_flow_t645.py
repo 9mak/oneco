@@ -62,6 +62,7 @@ class Env:
                 "stdout": "{}", "stderr": "", "error": None, "seconds": 100.0, "summary": f"{runner} が直した"}
 
     def _check(self, slug, wt, **kw):
+        self.check_kw = kw
         runner = next(c[1] for c in reversed(self.calls) if c[0] == "agent")
         ok = self.agent_ok.get(f"{slug}:{runner}", self.agent_ok.get(slug, True))
         self.calls.append(("check", slug, runner))
@@ -96,6 +97,11 @@ def test_agy_success_creates_pr_reviews_with_other_runner_and_records(env):
     rec = _record(env)
     assert rec["outcome"] == "pr_created" and rec["pr_url"] and rec["attempts"][0]["runner"] == "agy"
     assert ("remove", "a") in env.calls
+
+
+def test_check_is_limited_to_todays_files(env):
+    env.process("a")
+    assert env.check_kw.get("ymd") == "20261121"     # 前の日の修復の fixture は変えさせない（B2）
 
 
 def test_agent_env_given_to_agent_has_no_secret(env, monkeypatch):
@@ -210,26 +216,114 @@ class _P:
         self.stdout, self.returncode, self.stderr = out, code, err
 
 
-def test_publish_pr_commits_pushes_branch_and_creates_draft(monkeypatch, tmp_path):
+# reviewer B2: 検査したファイルだけを git add -- で足し、origin/main の上の 1 commit にして、push の前にもう一度検査する。
+# git は本物（手元の bare リポジトリへ push する）。gh だけ差し替える
+def _g(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    for k in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
+        monkeypatch.setenv(k, "t")
+    for k in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.setenv(k, "t@t.invalid")
+    monkeypatch.delenv("ONECO_GITHUB_TOKEN", raising=False)
+    seed, origin, wt = tmp_path / "seed", tmp_path / "origin.git", tmp_path / "wt"
+    for rel, text in {"v2/recipes/a.yaml": "rows: li\n", "v2/collector/x.py": "x = 1\n", ".gitignore": "__pycache__/\n"}.items():
+        (seed / rel).parent.mkdir(parents=True, exist_ok=True)
+        (seed / rel).write_text(text, encoding="utf-8")
+    _g("init", "-q", "-b", "main", str(seed))
+    _g("-C", str(seed), "add", "-A")
+    _g("-C", str(seed), "commit", "-q", "-m", "base")
+    _g("clone", "-q", "--bare", str(seed), str(origin))
+    _g("clone", "-q", str(origin), str(wt))
+    _g("-C", str(wt), "checkout", "-q", "-b", "repair/a")
+    return origin, wt
+
+
+ALLOWED = ["v2/recipes/a.yaml", "v2/tests/fixtures/repair_a_20261121.html", "v2/tests/test_repair_a_20261121.py"]
+
+
+def _agent_work(wt: Path) -> None:
+    for rel, text in zip(ALLOWED, ("rows: table tr\n", "<p>今日</p>", "def test_a():\n    assert True\n")):
+        (wt / rel).parent.mkdir(parents=True, exist_ok=True)
+        (wt / rel).write_text(text, encoding="utf-8")
+    (wt / "v2/tests/__pycache__").mkdir(parents=True, exist_ok=True)
+    (wt / "v2/tests/__pycache__/t.cpython-311.pyc").write_bytes(b"cache")
+
+
+def _gh(monkeypatch) -> list[list[str]]:
+    real = flow._run
     calls: list[list[str]] = []
 
-    def fake(cmd, **kw):
+    def fake(cmd, cwd=None):
         calls.append(list(cmd))
-        if cmd[:3] == ["gh", "pr", "create"]:
-            return _P("https://github.test/pull/9\n")
-        return _P()
+        if cmd[0] == "gh":
+            return "https://github.test/pull/9\n" if cmd[:3] == ["gh", "pr", "create"] else ""
+        return real(cmd, cwd=cwd)
 
-    monkeypatch.setattr(subprocess, "run", fake)
-    monkeypatch.delenv("ONECO_GITHUB_TOKEN", raising=False)
-    url = flow.publish_pr(slug="a", name="a市", wt=tmp_path, sel=_sel("a"), runner="agy", seconds=5, details={}, manual_ver="m",
-                          summary="s", fallback_from=None)
-    assert url == "https://github.test/pull/9"
+    monkeypatch.setattr(flow, "_run", fake)
+    return calls
+
+
+def _publish(wt: Path, details: dict) -> str:
+    return flow.publish_pr(slug="a", name="a市", wt=wt, sel=_sel("a"), runner="agy", seconds=5, details=details, manual_ver="m",
+                           summary="s", fallback_from=None)
+
+
+def test_publish_pr_commits_only_the_checked_files_on_top_of_main(repo, monkeypatch):
+    origin, wt = repo
+    _agent_work(wt)
+    # エージェントが勝手に commit した外のファイル（作業ツリーからは消してある）は、push する履歴に入れない
+    (wt / "v2/collector/evil.py").write_text("evil\n", encoding="utf-8")
+    _g("-C", str(wt), "add", "v2/collector/evil.py")
+    _g("-C", str(wt), "commit", "-q", "-m", "agent")
+    (wt / "v2/collector/evil.py").unlink()
+    details = {"ymd": "20261121", "checked_blobs": rcheck.blob_ids(wt, rcheck.changed_files(wt))}
+    assert sorted(details["checked_blobs"]) == ALLOWED
+    calls = _gh(monkeypatch)
+    assert _publish(wt, details) == "https://github.test/pull/9"
+    o = str(origin)
+    assert _g("-C", o, "rev-list", "--count", "main..repair/a").strip() == "1"
+    assert _g("-C", o, "rev-parse", "repair/a^").strip() == _g("-C", o, "rev-parse", "main").strip()
+    assert sorted(_g("-C", o, "diff", "--name-only", "main", "repair/a").split()) == ALLOWED
+    evil = subprocess.run(["git", "-C", o, "cat-file", "-e", rcheck.blob_id(b"evil\n")], capture_output=True, check=False)
+    assert evil.returncode != 0
     flat = [" ".join(c) for c in calls]
-    assert any("add -A" in c for c in flat) and any("commit" in c for c in flat)
+    assert not any(" add -A" in c for c in flat)
+    add = next(c for c in calls if "add" in c and c[0] == "git")
+    assert add[add.index("add") + 1] == "--" and sorted(add[add.index("add") + 2:]) == ALLOWED
     push = next(c for c in flat if " push " in c)
     assert "--force-with-lease" in push and push.endswith("origin repair/a")
     create = next(c for c in calls if c[:3] == ["gh", "pr", "create"])
-    assert "--draft" in create and "--head" in create and create[create.index("--head") + 1] == "repair/a"
+    assert "--draft" in create and create[create.index("--head") + 1] == "repair/a"
+
+
+@pytest.mark.parametrize("after_check", [
+    lambda wt: (wt / "v2/recipes/a.yaml").write_text("rows: div\n", encoding="utf-8"),
+    lambda wt: (wt / "v2/collector/new.py").write_text("x = 2\n", encoding="utf-8"),
+    lambda wt: (wt / "v2/tests/fixtures/repair_a_20261121_late.html").write_text("<p>x</p>", encoding="utf-8"),
+])
+def test_publish_pr_refuses_when_files_changed_after_the_check(repo, monkeypatch, after_check):
+    origin, wt = repo
+    _agent_work(wt)
+    details = {"ymd": "20261121", "checked_blobs": rcheck.blob_ids(wt, rcheck.changed_files(wt))}
+    after_check(wt)
+    calls = _gh(monkeypatch)
+    with pytest.raises(flow.StepError, match="検査のあと"):
+        _publish(wt, details)
+    assert not any(" push " in " ".join(c) for c in calls)
+    assert subprocess.run(["git", "-C", str(origin), "rev-parse", "--verify", "-q", "repair/a"], capture_output=True,
+                          check=False).returncode != 0
+
+
+def test_publish_pr_refuses_without_a_check_record(repo, monkeypatch):
+    _, wt = repo
+    _agent_work(wt)
+    _gh(monkeypatch)
+    with pytest.raises(flow.StepError, match="検査の記録"):
+        _publish(wt, {"ymd": "20261121"})
 
 
 def test_publish_pr_skips_when_open_pr_exists(monkeypatch, tmp_path):

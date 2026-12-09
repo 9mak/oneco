@@ -86,7 +86,7 @@ class Exec:
             return self.ruff_rc, "All checks passed!" if self.ruff_rc == 0 else "E999 boom"
         if rc_is_old(self.wt):
             return (0, "1 passed in 0.1s") if self.red_passes else (1, "1 failed in 0.1s")
-        if any(c.endswith(".py") for c in cmd):
+        if "v2" not in cmd:     # 全体の試験は "v2" を渡す。それ以外は追加した試験（とこの slug の既存の試験）
             return self.new_rc, "3 passed in 0.1s" if self.new_rc == 0 else "1 failed, 2 passed"
         return self.full_rc, "4052 passed, 80 warnings in 500s" if self.full_rc == 0 else "3 failed, 4049 passed"
 
@@ -361,3 +361,88 @@ def test_plain_files_pass_the_mode_check(wt):
     _agent(wt, BOTH_RECIPE, extra={f"v2/tests/fixtures/repair_{SLUG}_{YMD}_c1.html": "<p>x</p>"})
     res = _check(wt)
     assert res.ok, res.problems
+
+
+# --- reviewer B2: 検査の最後に変更ファイルを数え直す。検査したファイルの中身（git の blob）を記録し、PR はそれだけにする --------
+def _blob(data: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def test_check_records_the_blobs_it_checked(wt):
+    _agent(wt, BOTH_RECIPE)
+    res = _check(wt)
+    assert res.ok, res.problems
+    blobs = res.details["checked_blobs"]
+    assert sorted(blobs) == sorted(res.details["changed_files"])
+    for f, sha in blobs.items():
+        assert sha == _blob((wt / f).read_bytes())
+        out = subprocess.run(["git", "-C", str(wt), "hash-object", f], capture_output=True, text=True, check=True).stdout.strip()
+        assert sha == out
+
+
+class TamperExec(Exec):
+    """全体の試験の間に、作業ツリーを書き換える（試験コードや残ったエージェントのプロセスがやる想定）。"""
+
+    def __init__(self, wt: Path, tamper) -> None:
+        super().__init__(wt)
+        self.tamper = tamper
+
+    def __call__(self, cmd, cwd, env, timeout):
+        if cmd[-1] == "v2" or "v2" in cmd[cmd.index("-p") + 2:]:
+            self.tamper(self.wt)
+        return super().__call__(cmd, cwd, env, timeout)
+
+
+@pytest.mark.parametrize("tamper", [
+    lambda w: (w / f"v2/recipes/{SLUG}.yaml").write_text(BOTH_RECIPE + "# 検査の間に書き換えた\n", encoding="utf-8"),
+    lambda w: (w / "v2/collector/evil.py").write_text("x = 1\n", encoding="utf-8"),
+    lambda w: (w / f"v2/tests/fixtures/repair_{SLUG}_{YMD}_late.html").write_text("<p>x</p>", encoding="utf-8"),
+])
+def test_files_changed_during_the_tests_are_detected(wt, tamper):
+    _agent(wt, BOTH_RECIPE)
+    res = rc.check(SLUG, wt, exec_fn=TamperExec(wt, tamper))
+    assert not res.ok and any("検査の間に" in p for p in res.problems), res.problems
+    assert "checked_blobs" not in res.details
+
+
+def _commit_gitignore(wt: Path) -> None:
+    (wt / ".gitignore").write_text("__pycache__/\n.pytest_cache/\ndata/\n", encoding="utf-8")
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-q", "-m", "gitignore")
+    _git(wt, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+
+@pytest.mark.parametrize("planted", ["v2/data/conftest.py", "v2/tests/__pycache__/conftest.py", "v2/data/test_x.py"])
+def test_ignored_files_planted_by_the_agent_are_rejected(wt, planted):
+    _commit_gitignore(wt)
+    _agent(wt, BOTH_RECIPE, extra={planted: "def pytest_collection_modifyitems(items):\n    items.clear()\n"})
+    res = _check(wt)
+    assert not res.ok and any("無視" in p for p in res.problems), res.problems
+
+
+def test_caches_left_by_the_agent_are_not_a_problem(wt):
+    _commit_gitignore(wt)
+    _agent(wt, BOTH_RECIPE, extra={"v2/tests/__pycache__/test_x.cpython-311.pyc": "x", ".pytest_cache/v/cache/lastfailed": "{}"})
+    res = _check(wt)
+    assert res.ok, res.problems
+
+
+def test_allowed_paths_are_limited_to_todays_date_when_given(wt):
+    # 前の日の修復の fixture（main に入っているもの）は、今日の修復では変えさせない（過去の fixture での退行の検査を弱められる）
+    (wt / f"v2/tests/fixtures/repair_{SLUG}_20261101.html").write_text(PAST_OLD, encoding="utf-8")
+    _git(wt, "add", "-A")
+    _git(wt, "commit", "-q", "-m", "old repair")
+    _git(wt, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _agent(wt, BOTH_RECIPE, extra={f"v2/tests/fixtures/repair_{SLUG}_20261101.html": "<p>消した</p>"})
+    res = rc.check(SLUG, wt, exec_fn=Exec(wt), ymd=YMD)
+    assert not res.ok and any("触ってよいパス" in p and "20261101" in p for p in res.problems), res.problems
+
+
+def test_full_run_leaves_out_the_test_that_needs_a_local_http_server(wt):
+    _agent(wt, BOTH_RECIPE)
+    ex = Exec(wt)
+    rc.check(SLUG, wt, exec_fn=ex)
+    full = next(c for c in ex.calls if "v2" in c and "ruff" not in c)
+    assert "--ignore" in full and full[full.index("--ignore") + 1] == "v2/tests/test_deadman_workflow.py"
