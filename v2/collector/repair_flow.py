@@ -243,7 +243,8 @@ def process_slug(sel: dict[str, Any], date: str, data_dir: Path, budget: Budget,
             with tempfile.TemporaryDirectory(prefix="oneco-repair-agent-") as tmpd:
                 home = ra.prepare_agy_home(Path(tmpd))
                 env = ra.agent_env(runner, os.environ, python_dir=str(Path(sys.executable).parent), home=home)
-                a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, limit)
+                a = ra.run_agent(runner, ra.build_prompt(manual, source, sel.get("error"), ymd), wt, env, limit, home=home,
+                                 git_dir=clone / ".git")
             budget.spend(float(a.get("seconds") or 0))
             attempt = {k: a.get(k) for k in ("runner", "seconds", "returncode", "timed_out", "error", "summary", "env_keys", "cmd", "stdout", "stderr")}
             if a.get("error"):

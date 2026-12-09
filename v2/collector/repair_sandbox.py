@@ -110,7 +110,12 @@ def read_allowlist(*extra: Path) -> list[Path]:
     return list(extra) + [p for p in system + python if not _is_ancestor_or_same(p, home)]
 
 
-def _rules(*, read: list[Path], write: list[Path], network: bool) -> list[str]:
+# Go の名前解決が読む（エージェント用。通信を許すときだけ）
+RESOLV_CONF = Path("/private/var/run/resolv.conf")
+
+
+def _rules(*, read: list[Path], write: list[Path], network: bool, read_literals: list[Path] | None = None) -> list[str]:
+    literals = "".join(f" (literal {_q(p)})" for p in read_literals or [])
     return [
         "(version 1)",
         "(allow default)",
@@ -121,7 +126,7 @@ def _rules(*, read: list[Path], write: list[Path], network: bool) -> list[str]:
         "(deny file-read*)",
         "(allow file-read-metadata)",     # stat・readlink（パスをたどる）。中身とディレクトリの一覧は許可リストだけ
         # / そのもの（一番上の一覧）は、プロセスの起動で読まれる
-        '(allow file-read* (literal "/") ' + " ".join(f"(subpath {_q(p)})" for p in read) + ")",
+        '(allow file-read* (literal "/")' + literals + " " + " ".join(f"(subpath {_q(p)})" for p in read) + ")",
         "(deny mach-lookup " + " ".join(f'(global-name "{s}")' for s in KEYCHAIN_SERVICES) + ")",
     ]
 
@@ -129,6 +134,14 @@ def _rules(*, read: list[Path], write: list[Path], network: bool) -> list[str]:
 def profile(wt: Path, tmp: Path) -> str:
     """検査の pytest・ruff を閉じ込めるプロファイル（通信なし）。後に書いた規則が先の規則に勝つ。"""
     return "\n".join(_rules(read=read_allowlist(wt, tmp), write=[wt, tmp], network=False)) + "\n"
+
+
+def agent_profile(wt: Path, home: Path, *, agy_bin: Path, git_dir: Path | None = None) -> str:
+    """修復エージェント（agy 本体と、agy が動かすコマンド）を閉じ込めるプロファイル。実ページの取得に要るので通信は許す。
+    読み取りは許可リスト（worktree・専用 HOME・作業用クローンの .git・python と venv・システムの領域・agy の実行ファイル）、
+    書き込みは worktree と専用 HOME だけ（共有の .git は読むだけで書き換えさせない）。Keychain の securityd は拒否する。"""
+    read = read_allowlist(wt, home, *([git_dir] if git_dir is not None else []))
+    return "\n".join(_rules(read=read, write=[wt, home], network=True, read_literals=[agy_bin, RESOLV_CONF])) + "\n"
 
 
 def sandbox_env(base: Mapping[str, str], tmp: Path) -> dict[str, str]:

@@ -239,6 +239,8 @@ def test_agent_runs_with_a_dedicated_home_that_is_removed_afterwards(env, monkey
     agent = next(c for c in env.calls if c[0] == "agent")
     home = agent[4]["HOME"]
     assert home != "/Users/realhome" and Path(home).name == "agyhome"
+    # 外側の sandbox は、専用 HOME と作業用クローンの .git（読むだけ）を許す
+    assert env.agent_kw["home"] == Path(home) and env.agent_kw["git_dir"] == env.tmp / "clone" / ".git"
     assert not Path(home).exists()
 
 

@@ -28,6 +28,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from . import repair_sandbox as sandbox
 from .propose import StepError, _ensure_clone, _git, _run
 from .registry import ROOT, Source
 from .repair_sandbox import run_group
@@ -42,8 +43,10 @@ CLAUDE_MAX_TURNS = 60
 KEYCHAIN_SERVICE = "oneco-anthropic-api-key"
 # 固定のスクリプトの git に必ず付ける: フックを動かさない・fsmonitor を動かさない・refs/replace で中身を差し替えさせない
 GIT_SAFE = ("--no-replace-objects", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false")
-# agy のこの起動だけの設定（利用者の settings.json より優先。保存はされない）。worktree の外のファイルを読ませない・端末は閉じ込める
-AGY_SETTINGS = {"allowNonWorkspaceAccess": False, "enableTerminalSandbox": True}
+# agy をどの sandbox で動かすか（ONECO_REPAIR_AGY_SANDBOX）。outer（既定）: agy 本体を sandbox-exec に入れ、agy 自身の --sandbox は
+# 付けない（入れ子は拒否される）。agy: 外側は使わず、agy 自身の --sandbox に任せる。どちらで動くかは試運転で人と確かめる
+AGY_SANDBOX_ENV = "ONECO_REPAIR_AGY_SANDBOX"
+AGY_SANDBOX_MODES = ("outer", "agy")
 # 作業用クローンの設定のうち、既定に戻すときに残すもの（commit の名前と、ファイルシステムに合わせた値）
 _KEEP_BOOL = ("core.filemode", "core.ignorecase", "core.precomposeunicode")
 _KEEP_TEXT = ("user.name", "user.email")
@@ -112,12 +115,24 @@ def git_cmd(*args: str) -> list[str]:
     return ["git", *GIT_SAFE, *args]
 
 
-def agent_command(runner: str, prompt: str, timeout_s: int) -> list[str]:
+def agy_sandbox_mode() -> str:
+    """ONECO_REPAIR_AGY_SANDBOX。知らない値・空は outer（強い方）。"""
+    v = os.environ.get(AGY_SANDBOX_ENV, "").strip()
+    return v if v in AGY_SANDBOX_MODES else "outer"
+
+
+def agy_settings(mode: str) -> dict[str, bool]:
+    """agy のこの起動だけの設定（利用者の settings.json より優先。保存はされない）。worktree の外のファイルを読ませない。
+    端末の sandbox は agy 自身の sandbox で動かすときだけ（外側の sandbox の中では入れ子になる）。"""
+    return {"allowNonWorkspaceAccess": False, "enableTerminalSandbox": mode == "agy"}
+
+
+def agent_command(runner: str, prompt: str, timeout_s: int, mode: str = "outer") -> list[str]:
     if runner == "agy":
-        # --add-dir は付けない（作業ディレクトリ = worktree の中だけ）。利用者の settings.json が worktree の外の読み書きを
-        # 許していても、この起動では --settings で止める
-        return ["agy", "-p", prompt, "--mode", "auto", "--sandbox", "--settings", json.dumps(AGY_SETTINGS),
-                "--model", AGY_MODEL, "--print-timeout", f"{timeout_s}s", "--output-format", "json"]
+        # --add-dir は付けない（作業ディレクトリ = worktree の中だけ）
+        return ["agy", "-p", prompt, "--mode", "auto", *(["--sandbox"] if mode == "agy" else []),
+                "--settings", json.dumps(agy_settings(mode)), "--model", AGY_MODEL, "--print-timeout", f"{timeout_s}s",
+                "--output-format", "json"]
     if runner == "claude":
         return ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", CLAUDE_TOOLS,
                 "--max-turns", str(CLAUDE_MAX_TURNS), "--output-format", "json"]
@@ -127,8 +142,8 @@ def agent_command(runner: str, prompt: str, timeout_s: int) -> list[str]:
 def review_command(runner: str, prompt: str) -> list[str]:
     """AI レビュー用（読むだけ）。書いたのと別の runner が PR の差分を読んでコメントを返す。"""
     if runner == "agy":
-        return ["agy", "-p", prompt, "--mode", "plan", "--sandbox", "--settings", json.dumps(AGY_SETTINGS), "--model", AGY_MODEL,
-                "--print-timeout", "300s", "--output-format", "json"]
+        return ["agy", "-p", prompt, "--mode", "plan", "--sandbox", "--settings", json.dumps(agy_settings("agy")), "--model",
+                AGY_MODEL, "--print-timeout", "300s", "--output-format", "json"]
     if runner == "claude":
         return ["claude", "-p", prompt, "--permission-mode", "plan", "--allowedTools", "Read,Grep,Glob", "--max-turns", "10",
                 "--output-format", "json"]
@@ -304,22 +319,43 @@ def _text(v: Any) -> str:
     return v.decode("utf-8", "replace") if isinstance(v, bytes) else (v or "")
 
 
+def confine_agent(cmd: list[str], *, wt: Path, home: Path | None, git_dir: Path | None, path: str | None) -> list[str]:
+    """agy 本体を外側の sandbox（sandbox-exec）に入れたコマンド。agy は PATH から探し、実体のパスで起動する。
+    sandbox-exec が使えない・専用 HOME が無い・agy が無いときは起動しない（例外）。"""
+    if home is None:
+        raise StepError("専用 HOME が無いので、agy を閉じ込める外側の sandbox を作れない")
+    if not sandbox.available():
+        raise sandbox.SandboxUnavailableError("sandbox-exec が使えないので、agy を外側の sandbox に入れられない")
+    exe = shutil.which(cmd[0], path=path)
+    if exe is None:
+        raise FileNotFoundError(f"{cmd[0]} が PATH に無い")
+    real = os.path.realpath(exe)
+    prof = sandbox.agent_profile(wt, home, agy_bin=Path(real), git_dir=git_dir)
+    return [str(sandbox.SANDBOX_EXEC), "-p", prof, real, *cmd[1:]]
+
+
 def run_agent(runner: str, prompt: str, wt: Path, env: dict[str, str], remaining_s: int,
-              run: Callable[..., Any] = run_group) -> dict[str, Any]:
+              run: Callable[..., Any] = run_group, *, home: Path | None = None, git_dir: Path | None = None,
+              mode: str | None = None) -> dict[str, Any]:
     """1 件分のエージェントを動かして記録（dict）を返す。時間は AGENT_TIMEOUT_S と 1 晩の残りの小さい方。
+    agy は mode（既定は agy_sandbox_mode()）が outer なら sandbox-exec の中で動かす（home・git_dir はその許可リストに入る）。
     時間切れのときは、エージェントが起こした子孫のプロセスもまとめて止める（run_group）。"""
     limit = max(min(AGENT_TIMEOUT_S, remaining_s - KILL_GRACE_S), 1)   # 強制終了までの猶予も 1 晩の予算に収める
-    cmd = agent_command(runner, prompt, limit)
-    rec: dict[str, Any] = {"runner": runner, "cmd": [c if c != prompt else "<prompt>" for c in cmd],
+    mode = mode or agy_sandbox_mode()
+    cmd = agent_command(runner, prompt, limit, mode=mode)
+    rec: dict[str, Any] = {"runner": runner, "sandbox": mode if runner == "agy" else None, "cmd": [],
                            "env_keys": sorted(env), "cwd": str(wt), "timeout_s": limit,
                            "returncode": None, "timed_out": False, "stdout": "", "stderr": "", "error": None}
     t0 = time.monotonic()
     try:
+        if runner == "agy" and mode == "outer":
+            cmd = confine_agent(cmd, wt=wt, home=home, git_dir=git_dir, path=env.get("PATH"))
+        rec["cmd"] = ["<prompt>" if c == prompt else "<profile>" if c.startswith("(version 1)") else c for c in cmd]
         p = run(cmd, cwd=wt, env=env, capture_output=True, text=True, check=False, timeout=min(limit + KILL_GRACE_S, remaining_s))
         rec.update(returncode=p.returncode, stdout=_text(p.stdout), stderr=_text(p.stderr))
     except subprocess.TimeoutExpired as e:
         rec.update(timed_out=True, stdout=_text(e.stdout), stderr=_text(e.stderr))
-    except OSError as e:
+    except (OSError, StepError, sandbox.SandboxUnavailableError) as e:
         rec["error"] = f"{type(e).__name__}: {e}"
     rec["seconds"] = round(time.monotonic() - t0, 1)
     rec["summary"] = extract_summary(rec["stdout"])

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -106,7 +107,9 @@ def test_agy_command():
     cmd = ra.agent_command("agy", "PROMPT", 900)
     assert cmd[:3] == ["agy", "-p", "PROMPT"]
     assert cmd[cmd.index("--mode") + 1] == "auto"
-    assert "--sandbox" in cmd and "--add-dir" not in cmd
+    # 2 回目のレビュー B-1: 既定は外側の sandbox-exec の中で動かすので、agy 自身の --sandbox は付けない（入れ子は拒否される）
+    assert "--sandbox" not in cmd and "--add-dir" not in cmd
+    assert "--sandbox" in ra.agent_command("agy", "PROMPT", 900, mode="agy")
     assert cmd[cmd.index("--model") + 1] == "Gemini 4 Hydrogen (High)"
     assert cmd[cmd.index("--print-timeout") + 1] == "900s"
     assert cmd[cmd.index("--output-format") + 1] == "json"
@@ -152,7 +155,7 @@ def test_run_agent_runs_in_worktree_with_restricted_env_and_records(tmp_path):
         return _P('{"result": "直した"}')
 
     env = ra.agent_env("agy", BASE)
-    rec = ra.run_agent("agy", "PROMPT", tmp_path, env, remaining_s=3600, run=fake)
+    rec = ra.run_agent("agy", "PROMPT", tmp_path, env, remaining_s=3600, run=fake, mode="agy")
     assert seen["cwd"] == tmp_path and seen["env"] == env and seen["timeout"] <= 930
     assert rec["runner"] == "agy" and rec["returncode"] == 0 and rec["timed_out"] is False
     assert rec["stdout"] == '{"result": "直した"}' and rec["summary"] == "直した"
@@ -167,7 +170,7 @@ def test_run_agent_caps_timeout_by_remaining_budget(tmp_path):
         seen.update(kw, cmd=cmd)
         return _P()
 
-    ra.run_agent("agy", "P", tmp_path, {}, remaining_s=120, run=fake)
+    ra.run_agent("agy", "P", tmp_path, {}, remaining_s=120, run=fake, mode="agy")
     assert seen["timeout"] <= 120 and seen["cmd"][seen["cmd"].index("--print-timeout") + 1] == "90s"
 
 
@@ -175,7 +178,7 @@ def test_run_agent_timeout(tmp_path):
     def fake(cmd, **kw):
         raise subprocess.TimeoutExpired(cmd, 1, output=b"partial", stderr=b"")
 
-    rec = ra.run_agent("agy", "P", tmp_path, {}, remaining_s=3600, run=fake)
+    rec = ra.run_agent("agy", "P", tmp_path, {}, remaining_s=3600, run=fake, mode="agy")
     assert rec["timed_out"] is True and rec["returncode"] is None and "partial" in rec["stdout"]
 
 
@@ -183,7 +186,7 @@ def test_run_agent_missing_binary(tmp_path):
     def fake(cmd, **kw):
         raise FileNotFoundError("agy")
 
-    rec = ra.run_agent("agy", "P", tmp_path, {}, remaining_s=3600, run=fake)
+    rec = ra.run_agent("agy", "P", tmp_path, {}, remaining_s=3600, run=fake, mode="agy")
     assert rec["returncode"] is None and "FileNotFoundError" in rec["error"]
 
 
@@ -257,10 +260,11 @@ def test_prepare_worktree_git_calls_are_hardened(tmp_path, monkeypatch):
 
 
 def test_agy_gets_session_settings_that_keep_it_in_the_worktree():
-    cmd = ra.agent_command("agy", "PROMPT", 900)
-    settings = json.loads(cmd[cmd.index("--settings") + 1])
-    assert settings["allowNonWorkspaceAccess"] is False      # 利用者の設定で true でも、この起動では worktree の外を読ませない
-    assert settings["enableTerminalSandbox"] is True
+    for mode, terminal in (("outer", False), ("agy", True)):
+        cmd = ra.agent_command("agy", "PROMPT", 900, mode=mode)
+        settings = json.loads(cmd[cmd.index("--settings") + 1])
+        assert settings["allowNonWorkspaceAccess"] is False      # 利用者の設定で true でも、この起動では worktree の外を読ませない
+        assert settings["enableTerminalSandbox"] is terminal     # 外側の sandbox の中では、agy の端末の sandbox は入れ子になる
 
 
 @pytest.fixture
@@ -382,9 +386,9 @@ def test_run_agent_timeout_kills_grandchildren(tmp_path, monkeypatch):
     import time
 
     pidfile = tmp_path / "pid"
-    monkeypatch.setattr(ra, "agent_command", lambda runner, prompt, t: ["/bin/sh", "-c", f"sleep 60 & echo $! > {pidfile}; wait"])
+    monkeypatch.setattr(ra, "agent_command", lambda runner, prompt, t, **kw: ["/bin/sh", "-c", f"sleep 60 & echo $! > {pidfile}; wait"])
     monkeypatch.setattr(ra, "KILL_GRACE_S", 1)
-    rec = ra.run_agent("agy", "P", tmp_path, {"PATH": "/usr/bin:/bin"}, remaining_s=2)
+    rec = ra.run_agent("agy", "P", tmp_path, {"PATH": "/usr/bin:/bin"}, remaining_s=2, mode="agy")
     assert rec["timed_out"] is True
     pid = int(pidfile.read_text(encoding="utf-8").strip())
     for _ in range(50):
@@ -401,3 +405,129 @@ def test_review_command_for_agy_runs_in_the_sandbox():
     cmd = ra.review_command("agy", "P")
     assert cmd[cmd.index("--mode") + 1] == "plan" and "--sandbox" in cmd
     assert json.loads(cmd[cmd.index("--settings") + 1])["allowNonWorkspaceAccess"] is False
+
+
+# --- 2 回目のレビュー B-1 の 2: agy 本体を sandbox-exec に入れる（通信は許し、読み取りは許可リスト、書き込みは worktree と専用 HOME）---
+def _fake_agy(tmp_path: Path) -> Path:
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    exe = bindir / "agy"
+    exe.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    exe.chmod(0o755)
+    return bindir
+
+
+def _capture(seen: dict):
+    def fake(cmd, **kw):
+        seen.update(kw, cmd=list(cmd))
+        return _P('{"result": "ok"}')
+    return fake
+
+
+def test_agy_runs_inside_sandbox_exec_by_default(tmp_path, monkeypatch):
+    from collector import repair_sandbox as sb
+
+    monkeypatch.setattr(sb, "available", lambda: True)
+    monkeypatch.delenv("ONECO_REPAIR_AGY_SANDBOX", raising=False)
+    wt, home, git_dir = tmp_path / "wt", tmp_path / "work" / "agyhome", tmp_path / "clone" / ".git"
+    for d in (wt, home, git_dir):
+        d.mkdir(parents=True)
+    bindir = _fake_agy(tmp_path)
+    seen: dict = {}
+    rec = ra.run_agent("agy", "PROMPT", wt, {"PATH": str(bindir), "HOME": str(home)}, remaining_s=3600, run=_capture(seen),
+                       home=home, git_dir=git_dir)
+    cmd = seen["cmd"]
+    assert cmd[:2] == ["/usr/bin/sandbox-exec", "-p"] and cmd[3] == os.path.realpath(bindir / "agy")
+    prof = cmd[2]
+    assert "(deny network*)" not in prof and "(deny file-read*)" in prof and "com.apple.SecurityServer" in prof
+    allow = prof[prof.index("(deny file-read*)"):]
+    for d in (wt, home, git_dir):
+        assert f'(subpath "{os.path.realpath(d)}")' in allow
+    assert f'(subpath "{os.path.realpath(Path.home())}")' not in prof
+    writes = prof[prof.index("(allow file-write*"):prof.index("(deny file-read*)")]
+    assert os.path.realpath(git_dir) not in writes            # 共有の .git は読むだけ（書き換えさせない）
+    assert "--sandbox" not in cmd and rec["sandbox"] == "outer"
+    assert "<profile>" in rec["cmd"] and "<prompt>" in rec["cmd"] and "PROMPT" not in rec["cmd"]
+
+
+def test_agy_own_sandbox_mode_runs_without_the_outer_one(tmp_path, monkeypatch):
+    monkeypatch.setenv("ONECO_REPAIR_AGY_SANDBOX", "agy")
+    seen: dict = {}
+    rec = ra.run_agent("agy", "PROMPT", tmp_path, {}, remaining_s=3600, run=_capture(seen), home=tmp_path)
+    assert seen["cmd"][0] == "agy" and "--sandbox" in seen["cmd"] and rec["sandbox"] == "agy"
+
+
+def test_unknown_sandbox_mode_falls_back_to_the_outer_one(monkeypatch):
+    monkeypatch.setenv("ONECO_REPAIR_AGY_SANDBOX", "none")
+    assert ra.agy_sandbox_mode() == "outer"
+    monkeypatch.delenv("ONECO_REPAIR_AGY_SANDBOX")
+    assert ra.agy_sandbox_mode() == "outer"
+
+
+def test_outer_mode_does_not_start_agy_without_sandbox_exec(tmp_path, monkeypatch):
+    from collector import repair_sandbox as sb
+
+    monkeypatch.setattr(sb, "available", lambda: False)
+    monkeypatch.delenv("ONECO_REPAIR_AGY_SANDBOX", raising=False)
+    called: list = []
+    rec = ra.run_agent("agy", "P", tmp_path, {"PATH": str(_fake_agy(tmp_path))}, remaining_s=3600,
+                       run=lambda cmd, **kw: called.append(cmd), home=tmp_path)
+    assert called == [] and "sandbox-exec" in rec["error"]
+
+
+def test_outer_mode_does_not_start_agy_without_a_dedicated_home(tmp_path, monkeypatch):
+    from collector import repair_sandbox as sb
+
+    monkeypatch.setattr(sb, "available", lambda: True)
+    monkeypatch.delenv("ONECO_REPAIR_AGY_SANDBOX", raising=False)
+    called: list = []
+    rec = ra.run_agent("agy", "P", tmp_path, {"PATH": str(_fake_agy(tmp_path))}, remaining_s=3600,
+                       run=lambda cmd, **kw: called.append(cmd))
+    assert called == [] and "HOME" in rec["error"]
+
+
+AGENT_PROBE = r"""
+import json, os, sys
+wt, home, git_dir, outside, decoy, real_home = sys.argv[1:7]
+out = {}
+def attempt(name, fn):
+    try:
+        fn()
+        out[name] = "ok"
+    except OSError as e:
+        out[name] = type(e).__name__
+def write(path):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("x")
+attempt("write_wt", lambda: write(os.path.join(wt, "ok.txt")))
+attempt("write_home", lambda: write(os.path.join(home, "ok.txt")))
+attempt("read_git", lambda: open(os.path.join(git_dir, "HEAD"), encoding="utf-8").read())
+attempt("write_git", lambda: write(os.path.join(git_dir, "planted")))
+attempt("write_outside", lambda: write(os.path.join(outside, "x.txt")))
+attempt("read_decoy", lambda: open(decoy, encoding="utf-8").read())
+attempt("list_real_home", lambda: os.listdir(real_home))
+print(json.dumps(out))
+"""
+
+
+@pytest.mark.skipif(not __import__("collector.repair_sandbox", fromlist=["x"]).available(),
+                    reason="sandbox-exec が使えない（macOS 以外か、すでに sandbox の中）")
+def test_agent_profile_confines_reads_and_writes_in_the_real_sandbox(tmp_path):
+    import sys
+
+    from collector import repair_sandbox as sb
+
+    wt, home, git_dir, outside = (tmp_path / n for n in ("wt", "agyhome", "clone/.git", "outside"))
+    for d in (wt, home, git_dir, outside):
+        d.mkdir(parents=True)
+    (git_dir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    decoy = outside / "token.txt"
+    decoy.write_text("not-a-real-secret", encoding="utf-8")
+    prof = sb.agent_profile(wt, home, agy_bin=Path(os.path.realpath(sys.executable)), git_dir=git_dir)
+    p = sb.run_group(["/usr/bin/sandbox-exec", "-p", prof, sys.executable, "-I", "-c", AGENT_PROBE, str(wt), str(home), str(git_dir),
+                      str(outside), str(decoy), str(Path.home())], cwd=wt, env={"PATH": "/usr/bin:/bin", "HOME": str(home)},
+                     timeout=60)
+    assert p.returncode == 0, p.stdout + p.stderr
+    got = json.loads(p.stdout.strip().splitlines()[-1])
+    assert got == {"write_wt": "ok", "write_home": "ok", "read_git": "ok", "write_git": "PermissionError",
+                   "write_outside": "PermissionError", "read_decoy": "PermissionError", "list_real_home": "PermissionError"}
