@@ -21,6 +21,11 @@
    直したあとにだけ通る内容にする（直す前は落ちる = Red。検査が旧レシピに戻して落ちることを確かめる）。
    書き方は既存の試験（例: `v2/tests/test_recipes_t518_chiba.py`）に合わせる。`collector.recipe.Recipe.load`・`collector.recipe.Executor`・
    `collector.extract.build`・`collector.fetch.FakeFetcher` を使い、ネットワークには出ない。頭数だけでなく、1 頭目の項目（性別・収容日など）の値も確かめる。
+   試験で使う部品は `pathlib`・`pytest`・`bs4`・`collector.recipe`・`collector.extract`・`collector.fetch`・`collector.registry`（`from collector.<名前> import …` の形）。
+   標準ライブラリは json・re のような計算だけのものにし、os・sys・subprocess・socket・urllib・http・shutil・importlib などは import しない。
+   eval・exec・`__import__`、変数を名前にした `getattr` も使わない。
+   ファイルは `Path(__file__).resolve().parent / "fixtures" / "<名前>"` のように試験ファイルからの相対で読み、絶対パス・`~`・`..` を書かない
+   （固定の検査が、動かす前に試験ファイルを読んでこれらを落とす。検査は通信の無い閉じた場所で試験を動かす）。
 3. **レシピを直す**（`v2/recipes/<slug>.yaml`）。新しい機能は使えない（実行エンジンは固定）。RECIPE.md にあるキーだけを使う。
    過去の構造のページ（`v2/tests/fixtures/` にある同じ slug の保存ページ）も読めるままにする（頭数と ID を変えない）。
 4. **確かめる**: `python -m pytest <追加した試験> -q` が通ること、`python -m collector show <slug>` は本番を取りに行くので**使わない**（保存したページで確かめる）。
@@ -32,6 +37,8 @@
 - `v2/recipes/<slug>.yaml`
 - `v2/tests/test_repair_<slug>_<日付>.py`
 - `v2/tests/fixtures/repair_<slug>_<日付>*.html` と `v2/tests/fixtures/repair_<slug>_<日付>_pages.json`
+
+`<日付>` は今回の対象に書かれた日付。前の日の修復のファイルは変えない。どれも通常のファイルで作る（symlink・ハードリンク・実行権を付けない）。
 
 ## 4 やってはいけないこと
 

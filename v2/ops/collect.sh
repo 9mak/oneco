@@ -20,7 +20,7 @@
 #   DISCORD_WEBHOOK_URL     notify の送り先（無ければ表示だけ）
 #   ONECO_AI_REPAIR         1 で AI 修復を有効化（AI は agy。PATH に agy があり Antigravity にログイン済みであること。無ければ修復しない）
 #   ONECO_REPAIR_AGENT      1 で夜間の修復をエージェント方式にする（旧 ai_repair の 1 発生成と propose は動かさない。shadow 段階: PR は draft のまま）
-#   ONECO_REPAIR_CLAUDE     1 で agy が直せなかった slug の予備と AI レビューに claude -p を使う（API の費用。Keychain の oneco-anthropic-api-key が要る）
+#   ONECO_REPAIR_CLAUDE     （止めている）claude -p の予備。検査と同じ読み取りと通信の制限を掛けられるまで、collector が無視する
 #   ONECO_REPAIR_MAX        1 晩に直す slug の上限（既定 5）
 #   ONECO_REPAIR_WALL_MIN   repair-night 全体の時間の上限（分。既定 90。エージェント・検査・PR 作成を含む。上限に近づいたら残りの slug は始めない）
 #   ONECO_REPAIR_CLONE      propose / repair-night が PR を作る作業用 clone（既定: $ONECO_V2_DIR/../.repair-clone）
@@ -70,7 +70,7 @@ if [ ! -x "$PY" ]; then
 fi
 
 # 1. 収集（--date を渡さなければ collector 側が JST の今日を使う）
-#    エージェント方式のときは、収集の中の旧 AI 修復（1 発生成）を止める（修復は 2b の repair-night が行う）
+#    エージェント方式のときは、収集の中の旧 AI 修復（1 発生成）を止める（修復は最後の 7 の repair-night が行う）
 RUN_ARGS=()
 if [ "${ONECO_REPAIR_AGENT:-}" = "1" ]; then
   RUN_ARGS=(--no-ai-repair)
