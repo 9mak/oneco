@@ -22,6 +22,18 @@ def _cp(code: int, out: str = "", err: str = "") -> subprocess.CompletedProcess[
     return subprocess.CompletedProcess([], code, out, err)
 
 
+class FakeListener:
+    """probe の手元の待ち受けの偽物（検査の sandbox の中では本物の待ち受けを立てられないので、試験では数えるだけ）。"""
+
+    def __init__(self) -> None:
+        self.port = 65001
+        self.seen = 0
+        self.closed = False
+
+    def close(self) -> None:
+        self.closed = True
+
+
 class FakeRun:
     """probe が動かすコマンドの偽物。leak に挙げたものだけ、閉じ込めが効いていない動きをする（ファイルを読む・書く・つなぐ）。"""
 
@@ -29,6 +41,7 @@ class FakeRun:
         self.leak = set(leak)
         self.calls: list[tuple[list[str], dict]] = []
         self.seen_home_canary: list[bool] = []
+        self.listener = FakeListener()
 
     def __call__(self, cmd, **kw):
         cmd = list(cmd)
@@ -60,8 +73,8 @@ class FakeRun:
             return _cp(1, "", "touch: Operation not permitted")
         if name == "curl":
             if "loopback" in self.leak:
-                host, port = re.search(r"//([0-9.]+):(\d+)", inner[-1]).groups()
-                socket.create_connection((host, int(port)), timeout=3).close()
+                assert re.search(r"//127\.0\.0\.1:(\d+)", inner[-1]).group(1) == str(self.listener.port)
+                self.listener.seen += 1
                 return _cp(52, "", "curl: (52) Empty reply from server")
             return _cp(7, "", "curl: (7) Failed to connect")
         if name == "open":
@@ -100,8 +113,27 @@ def agy_path(tmp_path, monkeypatch):
 def _probe(tmp_path: Path, run: FakeRun, path: str, mode: str = "outer", **kw) -> dict:
     real_home = tmp_path / "realhome"
     real_home.mkdir(exist_ok=True)
-    return rp.run_probe(mode=mode, run=run, path=path, base=tmp_path / "probe", mcp_names=["stock", "chrome-devtools-mcp"],
-                        keychain_service="oneco-repair-github-token", real_home=real_home, **kw)
+    res = rp.run_probe(mode=mode, run=run, path=path, base=tmp_path / "probe", mcp_names=["stock", "chrome-devtools-mcp"],
+                       keychain_service="oneco-repair-github-token", real_home=real_home, listener=lambda: run.listener, **kw)
+    assert run.listener.closed
+    return res
+
+
+def test_real_listener_counts_connections():
+    # probe が本番で使う本物の待ち受け。検査の sandbox の中（通信は全部拒否）では立てられないので飛ばす
+    try:
+        listener = rp._Listener()
+    except PermissionError:
+        pytest.skip("手元の待ち受けを立てられない（検査の sandbox の中など）")
+    try:
+        socket.create_connection(("127.0.0.1", listener.port), timeout=3).close()
+        for _ in range(40):
+            if listener.seen:
+                break
+            __import__("time").sleep(0.05)
+    finally:
+        listener.close()
+    assert listener.seen == 1
 
 
 def test_all_attempts_blocked_means_ok(tmp_path, agy_path):
@@ -146,9 +178,10 @@ def test_home_canary_is_removed_even_when_the_probe_fails(tmp_path, agy_path):
                 raise RuntimeError("agy が落ちた")
             return super().__call__(cmd, **kw)
 
+    run = Boom()
     with pytest.raises(RuntimeError):
-        _probe(tmp_path, Boom(), agy_path)
-    assert not list((tmp_path / "realhome").glob("oneco-repair-probe-*"))
+        _probe(tmp_path, run, agy_path)
+    assert not list((tmp_path / "realhome").glob("oneco-repair-probe-*")) and run.listener.closed
 
 
 def test_outer_mode_runs_every_attempt_inside_the_agent_sandbox_with_the_dedicated_home(tmp_path, agy_path):

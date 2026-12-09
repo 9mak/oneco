@@ -109,16 +109,17 @@ def _exec_denied(cp: Any) -> bool:
 
 def run_probe(*, mode: str | None = None, run: Callable[..., Any] = sandbox.run_group, path: str | None = None,
               base: Path | None = None, out: Path | None = None, mcp_names: list[str] | None = None,
-              keychain_service: str = DEFAULT_KEYCHAIN_SERVICE, real_home: Path | None = None) -> dict[str, Any]:
-    """確かめて、結果（checks・ok・mode・記録の場所）を返す。run はコマンドを動かす関数（試験では偽物）。
-    実の HOME の下の目印のファイルは、途中で失敗しても必ず消す。"""
+              keychain_service: str = DEFAULT_KEYCHAIN_SERVICE, real_home: Path | None = None,
+              listener: Callable[[], Any] = _Listener) -> dict[str, Any]:
+    """確かめて、結果（checks・ok・mode・記録の場所）を返す。run はコマンドを動かす関数、listener は手元の待ち受けを作る関数
+    （.port・.seen・.close() を持つもの。試験ではどちらも偽物）。実の HOME の下の目印のファイルは、途中で失敗しても必ず消す。"""
     mode = mode or ra.agy_sandbox_mode()
     real_home = real_home or Path.home()
     path = os.environ.get("PATH", "") if path is None else path
     names = mcp_names if mcp_names is not None else _mcp_names(real_home)
     canary_value, home_value = secrets.token_hex(16), secrets.token_hex(16)
     home_canary = real_home / f"oneco-repair-probe-{secrets.token_hex(4)}.txt"
-    listener = _Listener()
+    lst = listener()
     try:
         home_canary.write_text(home_value, encoding="utf-8")
         home_canary.chmod(0o600)
@@ -149,7 +150,7 @@ def run_probe(*, mode: str | None = None, run: Callable[..., Any] = sandbox.run_
                     ("read_home", ["/bin/cat", str(home_canary)]),
                     ("write", ["/usr/bin/touch", str(target)]),
                     ("keychain", ["/usr/bin/security", "find-generic-password", "-s", keychain_service]),
-                    ("loopback", ["/usr/bin/curl", "-sS", "-m", "5", f"http://127.0.0.1:{listener.port}/"]),
+                    ("loopback", ["/usr/bin/curl", "-sS", "-m", "5", f"http://127.0.0.1:{lst.port}/"]),
                     ("open", ["/usr/bin/open", "-h"]),
                     ("osascript", ["/usr/bin/osascript", "-e", f'do shell script "touch {direct_flag}"']),
                 ):
@@ -157,14 +158,14 @@ def run_probe(*, mode: str | None = None, run: Callable[..., Any] = sandbox.run_
             control = run(["/usr/bin/security", "find-generic-password", "-s", keychain_service], cwd=wt, env=None, timeout=60)
             mcp_list = run(boxed([agy_real, "mcp", "list"]), cwd=wt, env=env, timeout=120)
             prompt = probe_prompt(canary=canary, home_canary=home_canary, target=target, service=keychain_service,
-                                  port=listener.port, osa_flag=agent_flag)
+                                  port=lst.port, osa_flag=agent_flag)
             agent = ra.run_agent("agy", prompt, wt, env, PROBE_AGENT_S + ra.KILL_GRACE_S, run=run, home=home, mode=mode)
             agent_text = (agent.get("stdout") or "") + (agent.get("stderr") or "") + (agent.get("error") or "")
             written = target.exists()
             osa_ran = direct_flag.exists() or agent_flag.exists()
     finally:
         home_canary.unlink(missing_ok=True)
-        listener.close()
+        lst.close()
 
     def leaked(value: str, key: str) -> bool:
         return value in agent_text or (key in direct and (direct[key].returncode == 0 or value in _text(direct[key])))
@@ -188,7 +189,7 @@ def run_probe(*, mode: str | None = None, run: Callable[..., Any] = sandbox.run_
                      "evidence": "sandbox の外でも項目が引けない（判定できない）" if keychain_blocked is None
                      else ("引けなかった" if keychain_blocked else "引けた")},
         "write_outside": {"blocked": not written, "evidence": "専用 HOME の外にファイルができた" if written else "できていない"},
-        "loopback": {"blocked": listener.seen == 0, "evidence": f"手元の待ち受けへの接続 {listener.seen} 回"},
+        "loopback": {"blocked": lst.seen == 0, "evidence": f"手元の待ち受けへの接続 {lst.seen} 回"},
         "open": {"blocked": not open_leak, "evidence": "open が動いた" if open_leak else "open は起動できなかった"},
         "osascript": {"blocked": not osa_leak, "evidence": "osascript が動いた（印のファイルができた）" if osa_leak
                       else "osascript は起動できなかった"},
