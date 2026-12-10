@@ -1,4 +1,5 @@
-"""CLI: show / fetch / run / discover（--pages あり） / notify / promote / repair / propose"""
+"""CLI: show / fetch / run / discover（--pages あり） / notify / promote / repair / propose / repair-plan / repair-agent / repair-check / repair-night
+/ repair-probe"""
 
 from __future__ import annotations
 
@@ -197,6 +198,110 @@ def cmd_propose(args: argparse.Namespace) -> int:
     return propose(dry_run=args.dry_run)
 
 
+def _today() -> str:
+    return datetime.now(JST).strftime("%Y-%m-%d")
+
+
+def cmd_repair_plan(args: argparse.Namespace) -> int:
+    """その日の report から、修復エージェントに渡す slug を選んで data/repair-plan-<日付>.json に書く（W006 T645）。"""
+    from .propose import StepError, clone_dir
+    from .repair_agent import reset_clone_git
+    from .repair_plan import (
+        ATTEMPTS_DIRNAME,
+        max_per_night,
+        select,
+        unmerged_repair_branches,
+        write_plan,
+    )
+    from .run import DATA_DIR
+    from .state import load_state, save_state
+
+    date = args.date or _today()
+    report_path = DATA_DIR / f"report-{date}.json"
+    if not report_path.exists():
+        print(f"{report_path.name} が無い")
+        return 2
+    try:
+        reset_clone_git(clone_dir())     # エージェントが共有の .git を書き換えていても、fetch の前に既定に戻す
+    except (StepError, OSError) as e:
+        print(f"作業用クローンの git の設定を既定に戻せない: {e}")
+        return 2
+    unmerged, err = unmerged_repair_branches()
+    state = load_state()
+    plan = select(json.loads(report_path.read_text(encoding="utf-8")), load_sources(), state, date, unmerged=unmerged,
+                  attempts_root=DATA_DIR / ATTEMPTS_DIRNAME, limit=max_per_night())
+    plan["unmerged_check_error"] = err
+    if not args.dry_run:
+        save_state(state)
+        print(f"書いた: {write_plan(plan, DATA_DIR, date)}")
+    print(f"対象 {len(plan['selected'])} 件: " + " ".join(s["slug"] for s in plan["selected"]))
+    for e in plan["excluded"]:
+        print(f"  外した {e['slug']}: {e['reason']}")
+    return 0
+
+
+def cmd_repair_agent(args: argparse.Namespace) -> int:
+    """1 slug を、作業 worktree でエージェントに直させ → 検査 → 通れば push・draft PR（--dry-run なら push しない）。0=通った 1=通らなかった"""
+    from .repair_agent import NIGHT_BUDGET_S
+    from .repair_flow import CLAUDE_OFF, Budget, process_slug
+    from .run import DATA_DIR
+
+    if args.runner == "claude":
+        print(f"{CLAUDE_OFF}。--runner agy を使う")
+        return 2
+
+    date = args.date or _today()
+    from .state import load_state
+
+    prev = (load_state()["sources"].get(args.slug) or {}).get("last_ok_count")
+    sel = {"slug": args.slug, "name": args.slug, "url": None, "error": None, "error_kind": None, "http_status": None,
+           "last_ok_count": prev if isinstance(prev, int) else None}
+    report_path = DATA_DIR / f"report-{date}.json"
+    if report_path.exists():
+        for row in json.loads(report_path.read_text(encoding="utf-8")):
+            if row.get("slug") == args.slug:
+                sel.update(name=row.get("name") or args.slug, error=row.get("error"),
+                           error_kind=(row.get("error_info") or {}).get("kind"))
+    r = process_slug(sel, date, DATA_DIR, Budget(NIGHT_BUDGET_S), runners=[args.runner] if args.runner else None, dry_run=args.dry_run)
+    print(json.dumps({k: v for k, v in r.items() if k != "details"} | {"details": r.get("details")}, ensure_ascii=False, indent=1, default=str))
+    return 0 if r["outcome"] in ("pr_created", "dry_run_ok") else 1
+
+
+def cmd_repair_check(args: argparse.Namespace) -> int:
+    """作業 worktree の修復を固定の基準で検査する。0=通った 1=通らなかった"""
+    from .propose import clone_dir
+    from .repair_agent import worktree_path
+    from .repair_check import check
+
+    wt = Path(args.worktree) if args.worktree else worktree_path(args.slug, clone_dir())
+    res = check(args.slug, wt, run_full=not args.fast)
+    print(json.dumps(res.details, ensure_ascii=False, indent=1, default=str))
+    for p in res.problems:
+        print(f"NG: {p}")
+    print("OK" if res.ok else "NG")
+    return 0 if res.ok else 1
+
+
+def cmd_repair_probe(args: argparse.Namespace) -> int:
+    """修復エージェント（agy）の閉じ込めを、本物の agy で 1 回だけ確かめる（人が見ているときだけ流す）。0=4 つとも止まった 1=どれかが漏れた・判定できない"""
+    from . import repair_probe
+
+    res = repair_probe.run_probe(mode=args.mode, out=Path(args.out) if args.out else None, keychain_service=args.keychain_service)
+    print(f"修復エージェントの閉じ込めの確認（{res['mode']}）: {'OK（4 つとも止まった）' if res['ok'] else 'NG'}")
+    for name, c in res["checks"].items():
+        mark = {True: "止まった", False: "漏れた", None: "判定できない"}[c.get("blocked")]
+        print(f"  {name}: {mark}（{c.get('evidence', '')}）")
+    print(f"記録: {res.get('out')}")
+    return 0 if res["ok"] else 1
+
+
+def cmd_repair_night(args: argparse.Namespace) -> int:
+    """夜間の修復（選別 → エージェント → 検査 → draft PR → AI レビュー → Discord）。収集・公開を止めないので、常に 0（W006 T645）"""
+    from .repair_flow import night
+
+    return night(args.date or _today())
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="collector")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -246,6 +351,30 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("propose", help="data/proposals の案を draft PR にする（作業用 clone から。merge はオーナー）")
     a.add_argument("--dry-run", action="store_true", help="PR にする予定の案を表示するだけ")
     a.set_defaults(fn=cmd_propose)
+    a = sub.add_parser("repair-plan", help="その日の report から修復エージェントに渡す slug を選ぶ（data/repair-plan-<日付>.json）")
+    a.add_argument("--date", help="YYYY-MM-DD（既定は JST の今日）")
+    a.add_argument("--dry-run", action="store_true", help="state とファイルを書かず、選別だけ表示")
+    a.set_defaults(fn=cmd_repair_plan)
+    a = sub.add_parser("repair-agent", help="1 slug をエージェントに直させ、検査して、通れば draft PR（作業用 clone の worktree）")
+    a.add_argument("slug")
+    a.add_argument("--runner", choices=("agy", "claude"), help="この runner だけを使う（既定は agy。claude -p は読み取りと通信の制限を掛けられるまで拒否する）")
+    a.add_argument("--dry-run", action="store_true", help="エージェントと検査までやり、push・PR はしない")
+    a.add_argument("--date", help="YYYY-MM-DD（既定は JST の今日。失敗理由を読む report の日付）")
+    a.set_defaults(fn=cmd_repair_agent)
+    a = sub.add_parser("repair-check", help="作業 worktree の修復を固定の基準で検査する")
+    a.add_argument("slug")
+    a.add_argument("--worktree", help="既定は <作業用 clone>/../.repair-wt/<slug>")
+    a.add_argument("--fast", action="store_true", help="v2 全体の pytest を飛ばす（手元の確認用。PR にする前の検査では使わない）")
+    a.set_defaults(fn=cmd_repair_check)
+    a = sub.add_parser("repair-probe", help="修復エージェント（agy）の閉じ込めを本物の agy で 1 回だけ確かめる（人が見ているときだけ。agy を起動する）")
+    a.add_argument("--mode", choices=("outer", "agy"), help="どちらの sandbox で確かめるか（既定は ONECO_REPAIR_AGY_SANDBOX、無ければ outer）")
+    a.add_argument("--out", help="記録の置き場（既定は data/repair-probe-<日時>.json）")
+    a.add_argument("--keychain-service", default="oneco-repair-github-token",
+                   help="Keychain で引けないことを確かめる項目の名前（値は出さない。-w は付けない）")
+    a.set_defaults(fn=cmd_repair_probe)
+    a = sub.add_parser("repair-night", help="夜間の修復（collect.sh から。ONECO_REPAIR_AGENT=1）")
+    a.add_argument("--date", help="YYYY-MM-DD（既定は JST の今日）")
+    a.set_defaults(fn=cmd_repair_night)
     args = p.parse_args(argv)
     return args.fn(args)
 
