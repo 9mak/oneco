@@ -62,7 +62,10 @@ def test_izumo_adoption_photo_is_ok_and_note_records_the_reply() -> None:
 
 
 def test_the_other_shimane_photos_are_unchanged() -> None:
-    assert {s: SOURCES[s].photo for s in SHIMANE if s != "pref_shimane-5"} == PHOTO_BEFORE
+    # 雲南（-4）・浜田（-6）・益田（-7）は 2026-12-10 の返事で ok にした（test_registry_w006_shimane_reply_1210.py）
+    later = {"pref_shimane-4", "pref_shimane-6", "pref_shimane-7"}
+    want = {s: p for s, p in PHOTO_BEFORE.items() if s not in later}
+    assert {s: SOURCES[s].photo for s in SHIMANE if s != "pref_shimane-5" and s not in later} == want
 
 
 def test_all_shimane_rows_use_the_prefecture_link_label() -> None:
