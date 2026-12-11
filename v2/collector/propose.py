@@ -18,6 +18,7 @@ from pathlib import Path
 import httpx
 import yaml
 
+from . import claude_fallback
 from .ai_repair import _SAFE_SLUG, PROPOSALS_DIR
 from .registry import ROOT, load_sources
 
@@ -111,9 +112,9 @@ def _differs(proposal: Path, recipe: Path) -> bool:
 
 
 def _header_info(text: str) -> tuple[str, str, str]:
-    """案の先頭コメントから (元の失敗理由, 頭数, agy の note) を取る。"""
+    """案の先頭コメントから (元の失敗理由, 頭数, AI の note) を取る。"""
     why = re.search(r"元の失敗理由 (.*?)・取れた頭数 (\d+)", text)
-    note = re.search(r"^# agy note: (.*)$", text, re.M)
+    note = re.search(r"^# (?:agy|claude) note: (.*)$", text, re.M)
     return (
         why.group(1) if why else "不明",
         why.group(2) if why else "?",
@@ -121,18 +122,25 @@ def _header_info(text: str) -> tuple[str, str, str]:
     )
 
 
+def _writer(text: str) -> str:
+    """案を書いた AI。agy が答えられなかった日だけ Claude API（ai_repair が # claude note: の行を書く）。"""
+    if re.search(r"^# claude note: ", text, re.M):
+        return f"Claude API（{claude_fallback.MODEL}）"
+    return "agy"
+
+
 def _adoption_line(text: str) -> str:
     m = re.search(r"^# 採用条件: (.*)$", text, re.M)
     return m.group(1) if m else ""
 
 
-def _pr_body(slug: str, name: str, why: str, count: str, note: str, adoption: str = "") -> str:
+def _pr_body(slug: str, name: str, why: str, count: str, note: str, adoption: str = "", writer: str = "agy") -> str:
     return (
         f"slug: {slug}\n自治体: {name}\n元の失敗理由: {why}\n新レシピで取れた頭数: {count}\n"
         f"採用条件: {adoption or '(不明)'}\n\n"
         "merge すれば翌日の収集から本番に入る。採らないなら close。\n"
         "（案の先頭の `# proposal:` コメントは手がかり。差分を見て判断する）\n\n"
-        f"agy の note: {note or '(なし)'}\n"
+        f"{writer} の note: {note or '(なし)'}\n"
     )
 
 
@@ -188,6 +196,7 @@ def propose(
         name = names.get(slug, slug)
         text = f.read_text(encoding="utf-8")
         why, count, note = _header_info(text)
+        writer = _writer(text)
         if dry_run:
             print(f"{slug}: PR を作る予定（{branch}・{count} 頭）")
             made += 1
@@ -222,7 +231,7 @@ def propose(
             shutil.copyfile(f, dest)
             _run(["git", "-C", c, "add", f"v2/recipes/{slug}.yaml"])
             _run(
-                ["git", "-C", c, "commit", "-m", f"v2 repair: {slug} のレシピ案（agy・{count} 頭）"]
+                ["git", "-C", c, "commit", "-m", f"v2 repair: {slug} のレシピ案（{'agy' if writer == 'agy' else 'claude'}・{count} 頭）"]
             )
             _run(
                 _git("-C", c, "push", "--force-with-lease", "-u", "origin", branch)
@@ -236,7 +245,7 @@ def propose(
                     "--title",
                     f"v2 repair: {name}（{slug}）のレシピ案",
                     "--body",
-                    _pr_body(slug, name, why, count, note, _adoption_line(text)),
+                    _pr_body(slug, name, why, count, note, _adoption_line(text), writer),
                 ],
                 cwd=clone,
             )

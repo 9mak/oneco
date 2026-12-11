@@ -200,11 +200,11 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)
         ev["repair_called"] = True
         if r.status == "ok":
-            row["repair"] = f"AI がレシピ案を書いた（{r.count} 頭・{getattr(r, 'proposal_path', None)}）"
+            row["repair"] = f"AI がレシピ案を書いた（{r.count} 頭・{getattr(r, 'proposal_path', None)}）{_llm_suffix(r)}"
         elif r.status == "no_key":
             row["repair"] = "AI 修復: 未設定"
         else:
-            row["repair"] = f"AI 修復に失敗: {r.error}"
+            row["repair"] = f"AI 修復に失敗: {r.error}{_llm_suffix(r)}"
         log.info("%-28s %s", s.slug, row["repair"])
         if r.status == "no_key":
             return   # 以降のページでも同じなので試さない
@@ -214,6 +214,12 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
             if repair_gate.record_attempt(state, s.slug, date, kind, http_status, sha, ctx, counted):
                 row["quarantine_started"] = True
                 row["repair"] = f"{row['repair']}。{repair_gate.QUARANTINE_NOTE}"
+
+
+def _llm_suffix(r: Any) -> str:
+    """Claude API が書いた日は、通知の行の後ろにモデルと額の 1 行を付ける（agy の日は付けない）。"""
+    note = getattr(r, "llm_note", "") if getattr(r, "llm", "agy") == "claude" else ""
+    return f"。{note}" if note else ""
 
 
 def _watch_empty(state: dict[str, Any], report: list[dict[str, Any]], events: list[dict[str, Any]], date: str) -> None:

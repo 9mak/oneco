@@ -6,7 +6,9 @@ agy に渡す → 返った YAML を strict schema で検査（recipe_schema）�
 
 ページ本文は自治体サイトの内容で、信頼できない入力。<untrusted_html> で囲み、中の指示には従わせない。
 
-LLM は agy（Antigravity CLI、Gemini）。PATH に agy が無ければ status "no_key"。モデルは agy の既定のまま。
+LLM は agy（Antigravity CLI、Gemini）。モデルは agy の既定のまま。agy が答えられなかった日だけ（利用枠の上限・認証・時間切れなど）、
+Claude API（claude_fallback.py。モデルは claude-opus-5-5 に固定・月の上限つき）に同じ依頼を出す（2026-12-11 運営者の決定）。
+agy も Claude API も使えなければ status "no_key"。
 案は collector propose が draft PR にし、オーナーが merge したときだけ本番に入る。
 """
 
@@ -30,6 +32,8 @@ from typing import Any
 import yaml
 from bs4 import BeautifulSoup, Comment
 
+from . import claude_fallback
+from .claude_fallback import RepairError
 from .extract import Result, build
 from .fetch import FakeFetcher, Fetcher, FetchError
 from .last_ok import LAST_OK_DIR, load_count, load_replay
@@ -71,10 +75,6 @@ YAML の先頭に # コメントで「どの要素を 1 頭とみなしたか」
 - 正規表現は短く（200 文字以内）、(a+)+ のような入れ子の繰り返しを使わない。セレクタも 200 文字以内"""
 
 
-class RepairError(Exception):
-    pass
-
-
 @dataclass
 class RepairResult:
     slug: str
@@ -84,7 +84,9 @@ class RepairResult:
     recipe_text: str | None = None  # agy が返した YAML（失敗時も残す）
     saved: bool = False  # 案（data/proposals/<slug>.yaml）を保存した。本番レシピは書き換えない
     proposal_path: Path | None = None
-    note: str = ""  # agy の note（PR 本文に載せる）
+    note: str = ""  # agy（か Claude API）の note（PR 本文に載せる）
+    llm: str = "agy"  # 案を書いた AI。agy が答えられなかった日だけ "claude"
+    llm_note: str = ""  # Claude API を使った日の 1 行（モデル・額・今月の合計と上限）。通知に出す
 
 
 # --- 入力を作る ---------------------------------------------------------------
@@ -137,6 +139,14 @@ def build_user_prompt(
         "このページから今日いる動物を全部読める新しいレシピを YAML だけで返してください。",
     ]
     return "\n\n".join(parts)
+
+
+def _recipe_yaml(answer: dict, who: str) -> str:
+    """返答から recipe_yaml を取り出す。無ければ RepairError。"""
+    raw = answer.get("recipe_yaml") if isinstance(answer, dict) else None
+    if not isinstance(raw, str) or not raw.strip():
+        raise RepairError(f"{who} の返答に recipe_yaml が無い")
+    return raw
 
 
 def extract_yaml(text: str) -> str:
@@ -775,19 +785,48 @@ def repair(
     last_ok_dir: Path | None = None,
     last_ok_count: int | None = None,
     attempt: dict | None = None,
+    claude_ask: claude_fallback.Ask | None = None,
+) -> RepairResult:
+    """1 回だけ AI にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する（本体は _repair）。
+    AI は agy。agy が答えられなかったときだけ claude_ask（Claude API）に同じ依頼を出す。claude_ask を渡さず ask も渡さない
+    （本番の呼び方の）ときは、ONECO_CLAUDE_FALLBACK=1 なら本物の Claude API を使う。ask を差し替えた試験は本物に届かない。"""
+    if ask is None and claude_ask is None:
+        claude_ask = claude_fallback.default_ask()
+    meta: dict[str, str] = {}
+    r = _repair(source, fetcher, error, ask, save, run_date, proposals_dir, last_ok_dir, last_ok_count, attempt,
+                claude_ask, meta)
+    r.llm = meta.get("llm", "agy")
+    r.llm_note = meta.get("llm_note", "")
+    return r
+
+
+def _repair(
+    source: Source,
+    fetcher: Fetcher | None = None,
+    error: str | None = None,
+    ask: Callable[[str, Path, int], dict] | None = None,
+    save: bool = True,
+    run_date: str | None = None,
+    proposals_dir: Path | None = None,
+    last_ok_dir: Path | None = None,
+    last_ok_count: int | None = None,
+    attempt: dict | None = None,
+    claude_ask: claude_fallback.Ask | None = None,
+    meta: dict[str, str] | None = None,
 ) -> RepairResult:
     """1 回だけ agy にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する。
     recipes/<slug>.yaml は書かない。save=False なら案も書かない（試すだけ）。
     attempt を渡すと、試行の詳細（入口・agy の答え・新レシピの結果・どの段まで進んだか）をそこへ書く（T633。判定には使わない）。"""
     slug = source.slug
-    if ask is None and not shutil.which("agy"):
+    meta = meta if meta is not None else {}
+    agy = ask if ask is not None else (ask_agy if shutil.which("agy") else None)
+    if agy is None and claude_ask is None:
         return RepairResult(slug, "no_key", error="agy が無い（PATH に agy が必要）")
     if source.mode != "recipe":
         return RepairResult(slug, "failed", error=f"mode={source.mode} は修復対象外")
     if not _SAFE_SLUG.fullmatch(slug):
         return RepairResult(slug, "failed", error=f"slug が案のファイル名に使えない: {slug!r}")
     fetcher = fetcher or Fetcher()
-    ask = ask or ask_agy
 
     # 1. ページ本文
     try:
@@ -812,18 +851,34 @@ def repair(
     )
     user = build_user_prompt(source, original, doc, body, error)
 
-    # 3. agy（system 引数が無いので 1 本に結合）
+    # 3. agy（system 引数が無いので 1 本に結合）。agy が答えられなかったときだけ Claude API（system と user を分けて渡す）
+    llm = "agy"
     try:
-        answer = ask(SYSTEM_PROMPT + "\n\n" + user, REPAIR_SCHEMA, AGY_TIMEOUT_S)
-        raw_yaml = answer.get("recipe_yaml")
-        if not isinstance(raw_yaml, str) or not raw_yaml.strip():
-            raise RepairError("agy の返答に recipe_yaml が無い")
+        if agy is None:
+            raise RepairError("agy が無い（PATH に agy が必要）")
+        answer = agy(SYSTEM_PROMPT + "\n\n" + user, REPAIR_SCHEMA, AGY_TIMEOUT_S)
+        raw_yaml = _recipe_yaml(answer, "agy")
     except RepairError as e:
-        return RepairResult(slug, "failed", error=str(e))
+        if claude_ask is None:
+            return RepairResult(slug, "failed", error=str(e))
+        if attempt is not None:
+            attempt["agy_error"] = str(e)
+        try:
+            answer = claude_ask(SYSTEM_PROMPT, user, slug)
+            raw_yaml = _recipe_yaml(answer, "Claude API")
+        except RepairError as e2:
+            return RepairResult(slug, "failed", error=f"{e}。Claude API でも書けない: {e2}")
+        except Exception as e2:
+            log.exception("%s: Claude API への問い合わせで例外", slug)
+            return RepairResult(slug, "failed", error=f"{e}。Claude API でも書けない: {type(e2).__name__}: {e2}")
+        llm = "claude"
+        meta["llm_note"] = str(answer.get("_usage_note") or "")
+    meta["llm"] = llm
     note = answer.get("note") if isinstance(answer.get("note"), str) else ""
     recipe_text = extract_yaml(raw_yaml)
     if attempt is not None:
-        attempt["agy"] = {"note": note, "recipe_yaml": recipe_text}
+        attempt[llm] = {"note": note, "recipe_yaml": recipe_text}
+        attempt["llm"] = llm
         attempt["reached"] = "answered"
 
     # 4. 保存前に実行して確かめる
@@ -911,7 +966,7 @@ def repair(
         try:
             proposal.parent.mkdir(parents=True, exist_ok=True)
             proposal.write_text(
-                _proposal_header(error, run_date, note, len(res.animals), adoption.line())
+                _proposal_header(error, run_date, note, len(res.animals), adoption.line(), llm)
                 + recipe_text,
                 encoding="utf-8",
             )
@@ -964,11 +1019,13 @@ def _redump(original_text: str, raw: dict, removed: list[str]) -> str:
 
 
 def _proposal_header(
-    error: str | None, run_date: str | None, note: str = "", count: int = 0, adoption: str = ""
+    error: str | None, run_date: str | None, note: str = "", count: int = 0, adoption: str = "", llm: str = "agy"
 ) -> str:
     day = run_date or datetime.now(UTC).date().isoformat()
     why = re.sub(r"\s+", " ", error or "不明").strip()[:200]
     head = f"# proposal: run の日付 {day}・元の失敗理由 {why}・取れた頭数 {count}・採用条件は次の行（人が差分を見て recipes/ へ反映する。今日の HTML は <slug>.today.html）\n"
     head += f"# 採用条件: {adoption or '(未評価)'}\n"
     n = re.sub(r"\s+", " ", note).strip()[:300]
+    if llm == "claude":  # Claude API が書いた案は、note が空でも行を残す（PR に誰が書いたかを出す）
+        return head + f"# claude note: {n or '(なし)'}\n"
     return head + (f"# agy note: {n}\n" if n else "")
