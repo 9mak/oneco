@@ -788,10 +788,8 @@ def repair(
     claude_ask: claude_fallback.Ask | None = None,
 ) -> RepairResult:
     """1 回だけ AI にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する（本体は _repair）。
-    AI は agy。agy が答えられなかったときだけ claude_ask（Claude API）に同じ依頼を出す。claude_ask を渡さず ask も渡さない
-    （本番の呼び方の）ときは、ONECO_CLAUDE_FALLBACK=1 なら本物の Claude API を使う。ask を差し替えた試験は本物に届かない。"""
-    if ask is None and claude_ask is None:
-        claude_ask = claude_fallback.default_ask()
+    AI は agy。agy が答えられなかったときだけ、渡された claude_ask（Claude API）に同じ依頼を出す。claude_ask を渡すのは
+    夜の収集（run.py。ONECO_CLAUDE_FALLBACK=1 のとき）と、--claude を付けた `collector repair` だけ。渡さなければ呼ばない。"""
     meta: dict[str, str] = {}
     r = _repair(source, fetcher, error, ask, save, run_date, proposals_dir, last_ok_dir, last_ok_count, attempt,
                 claude_ask, meta)
@@ -873,6 +871,7 @@ def _repair(
             return RepairResult(slug, "failed", error=f"{e}。Claude API でも書けない: {type(e2).__name__}: {e2}")
         llm = "claude"
         meta["llm_note"] = str(answer.get("_usage_note") or "")
+        meta["llm_model"] = str(answer.get("_model") or claude_fallback.MODEL)
     meta["llm"] = llm
     note = answer.get("note") if isinstance(answer.get("note"), str) else ""
     recipe_text = extract_yaml(raw_yaml)
@@ -966,7 +965,7 @@ def _repair(
         try:
             proposal.parent.mkdir(parents=True, exist_ok=True)
             proposal.write_text(
-                _proposal_header(error, run_date, note, len(res.animals), adoption.line(), llm)
+                _proposal_header(error, run_date, note, len(res.animals), adoption.line(), llm, meta.get("llm_model", ""))
                 + recipe_text,
                 encoding="utf-8",
             )
@@ -1019,13 +1018,14 @@ def _redump(original_text: str, raw: dict, removed: list[str]) -> str:
 
 
 def _proposal_header(
-    error: str | None, run_date: str | None, note: str = "", count: int = 0, adoption: str = "", llm: str = "agy"
+    error: str | None, run_date: str | None, note: str = "", count: int = 0, adoption: str = "", llm: str = "agy",
+    model: str = "",
 ) -> str:
     day = run_date or datetime.now(UTC).date().isoformat()
     why = re.sub(r"\s+", " ", error or "不明").strip()[:200]
     head = f"# proposal: run の日付 {day}・元の失敗理由 {why}・取れた頭数 {count}・採用条件は次の行（人が差分を見て recipes/ へ反映する。今日の HTML は <slug>.today.html）\n"
     head += f"# 採用条件: {adoption or '(未評価)'}\n"
     n = re.sub(r"\s+", " ", note).strip()[:300]
-    if llm == "claude":  # Claude API が書いた案は、note が空でも行を残す（PR に誰が書いたかを出す）
-        return head + f"# claude note: {n or '(なし)'}\n"
+    if llm == "claude":  # Claude API が書いた案は、note が空でも行を残し、答えたモデルも書く（PR に誰が書いたかを出す）
+        return head + f"# claude note: {n or '(なし)'}\n# claude model: {model or claude_fallback.MODEL}\n"
     return head + (f"# agy note: {n}\n" if n else "")

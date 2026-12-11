@@ -174,12 +174,19 @@ def cmd_repair(args: argparse.Namespace) -> int:
         print(f"{s.slug}: {status} {error or ''}")
     from .state import load_state
 
+    claude_ask = None
+    if args.claude:   # 環境変数では入れない（手元のシェルの設定で、知らないうちに課金されないように）
+        from . import claude_fallback
+
+        claude_ask = claude_fallback.make_ask()
     r = repair(s, fetcher=fetcher, error=error, save=not args.dry_run,
-               last_ok_count=load_state()["sources"].get(s.slug, {}).get("last_ok_count"))
+               last_ok_count=load_state()["sources"].get(s.slug, {}).get("last_ok_count"), claude_ask=claude_ask)
     if r.recipe_text and (args.show or r.status != "ok"):
-        print("---- agy が返したレシピ ----")
+        print(f"---- {'Claude API' if r.llm == 'claude' else 'agy'} が返したレシピ ----")
         print(r.recipe_text.rstrip())
         print("-------------------------------")
+    if r.llm_note:
+        print(r.llm_note)
     if r.status == "ok":
         print(f"{s.slug}: 新レシピで {r.count} 頭。" + (f"案を保存した: {r.proposal_path}（recipes/ は変えていない）。`python -m collector propose` で PR にする" if r.saved else "（--dry-run なので保存しない）"))
         return 0
@@ -242,6 +249,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--force", action="store_true", help="今読めていても書き直す")
     a.add_argument("--show", action="store_true", help="成功時も返ったレシピを表示")
     a.add_argument("--no-robots", action="store_true")
+    a.add_argument("--claude", action="store_true",
+                   help="agy が答えられなかったら Claude API にも頼む（Keychain の鍵を使い、月の上限の中で課金される。--dry-run でも呼ぶ）")
     a.set_defaults(fn=cmd_repair)
     a = sub.add_parser("propose", help="data/proposals の案を draft PR にする（作業用 clone から。merge はオーナー）")
     a.add_argument("--dry-run", action="store_true", help="PR にする予定の案を表示するだけ")

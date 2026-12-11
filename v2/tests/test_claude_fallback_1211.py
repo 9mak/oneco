@@ -8,13 +8,14 @@
 from __future__ import annotations
 
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import anthropic
-import httpx
+import httpx2
 import pytest
 from collector import ai_repair, claude_fallback
 from collector.ai_repair import RepairError, repair
@@ -117,7 +118,9 @@ def test_ask_pins_model_effort_schema_and_fallback(tmp_path):
     assert (out["recipe_yaml"], out["note"]) == (NEW_RECIPE, "表の行を 1 頭とした")
     # 通知と PR に出す 1 行（モデル・その回の額・今月の合計と上限）
     assert out["_usage_note"] == "Claude API（claude-opus-5-5）で書いた（$0.08・今月 $0.08 / $50）"
-    assert seen == [{"api_key": "test-key", "max_retries": 2, "timeout": claude_fallback.TIMEOUT_S}]
+    assert out["_model"] == "claude-opus-5-5"
+    # SDK の自動の再試行は使わない（課金されうる呼び出しを増やさない）
+    assert seen == [{"api_key": "test-key", "max_retries": 0, "timeout": claude_fallback.TIMEOUT_S}]
     (kw,) = client.calls
     assert kw["model"] == "claude-opus-5-5" == claude_fallback.MODEL
     assert kw["max_tokens"] == 32_000
@@ -138,8 +141,10 @@ def test_usage_and_cost_are_recorded_per_month(tmp_path):
     # $4/MTok 入力・$20 出力・$5 キャッシュ書き込み・$0.20 キャッシュ読み
     want = round(10_000 * 4 / 1e6 + 2_000 * 20 / 1e6 + 1_000 * 5 / 1e6 + 4_000 * 0.2 / 1e6, 6)
     assert month["usd"] == pytest.approx(want)
-    assert month["calls"][0]["label"] == "x_test" and month["calls"][0]["at"] == "2026-12-12T00:10:00"
-    assert month["calls"][0]["usd"] == pytest.approx(want) and month["calls"][0]["model"] == "claude-opus-5-5"
+    call = month["calls"][0]
+    assert call["label"] == "x_test" and call["at"] == "2026-12-12T00:10:00" and call["id"]
+    assert call["usd"] == pytest.approx(want) and call["model"] == "claude-opus-5-5" and call["stop"] == "end_turn"
+    assert "reserved" not in call   # 予約は実際の額に置き換わる
     _ask(client, tmp_path)
     assert _ledger(tmp_path)["2026-12"]["usd"] == pytest.approx(want * 2)
 
@@ -189,10 +194,78 @@ def test_no_key_is_an_error_without_calling(tmp_path):
     assert client.calls == []
 
 
-def test_api_error_becomes_repair_error(tmp_path):
-    err = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
-    with pytest.raises(RepairError, match="Claude API"):
+def test_cut_connection_keeps_the_worst_case_reservation(tmp_path):
+    """途中で切れた回は課金されたかもしれないので、最悪の額の予約を残す（多めに数える）。"""
+    err = anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
+    with pytest.raises(RepairError, match="途中で止まった"):
         _ask(FakeClient(error=err), tmp_path)
+    month = _ledger(tmp_path)["2026-12"]
+    assert month["usd"] == pytest.approx(claude_fallback.worst_case_usd("SYSTEM", "USER"))
+    assert month["calls"][0]["reserved"] is True and month["calls"][0]["stop"] == "reserved"
+
+
+def test_rejected_request_releases_the_reservation(tmp_path):
+    """受け付けの段階で断られた回（400・401 など。生成は始まっていない）は予約を 0 に戻す。"""
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    err = anthropic.BadRequestError("bad", response=httpx2.Response(400, request=req), body=None)
+    with pytest.raises(RepairError, match="問い合わせられない"):
+        _ask(FakeClient(error=err), tmp_path)
+    month = _ledger(tmp_path)["2026-12"]
+    assert month["usd"] == 0 and month["calls"][0]["stop"] == "error BadRequestError"
+
+
+@pytest.mark.parametrize("text", ["[]", "null", '"x"', '{"2026-12": []}', '{"2026-12": {"usd": "1", "calls": []}}',
+                                  '{"2026-12": {"usd": NaN, "calls": []}}', '{"2026-12": {"usd": -1, "calls": []}}',
+                                  '{"2026-12": {"usd": 1}}', "not json"])
+def test_ledger_of_a_wrong_shape_stops_before_calling(tmp_path, text):
+    (tmp_path / "claude_usage.json").write_text(text, encoding="utf-8")
+    client = FakeClient(_message({"recipe_yaml": NEW_RECIPE, "note": "n"}))
+    with pytest.raises(RepairError, match="記録"):
+        _ask(client, tmp_path)
+    assert client.calls == []
+
+
+def test_unwritable_ledger_stops_before_calling(tmp_path):
+    (tmp_path / "file").write_text("x", encoding="utf-8")   # 記録の置き場がファイルで、ディレクトリを作れない
+    client = FakeClient(_message({"recipe_yaml": NEW_RECIPE, "note": "n"}))
+    with pytest.raises(RepairError, match="記録"):
+        claude_fallback.ask("SYSTEM", "USER", label="x_test", key="test-key", client_factory=_factory(client),
+                            usage_file=tmp_path / "file" / "claude_usage.json", now=NOW)
+    assert client.calls == []
+
+
+def test_failed_settle_keeps_worst_case_and_still_answers(tmp_path, monkeypatch):
+    def broken(*a: Any, **kw: Any) -> float:
+        raise RepairError("記録を書けない")
+
+    monkeypatch.setattr(claude_fallback, "_settle", broken)
+    out = _ask(FakeClient(_message({"recipe_yaml": NEW_RECIPE, "note": "n"})), tmp_path)
+    assert out["recipe_yaml"] == NEW_RECIPE and "最悪の額" in out["_usage_note"]
+    month = _ledger(tmp_path)["2026-12"]
+    assert month["usd"] == pytest.approx(claude_fallback.worst_case_usd("SYSTEM", "USER"))
+
+
+def test_concurrent_reservations_are_all_counted(tmp_path):
+    """夜の収集と手で流した repair が重なっても、足し算が消えない（flock で 1 つずつ）。"""
+    path = tmp_path / "claude_usage.json"
+
+    def work(n: int) -> None:
+        for i in range(20):
+            claude_fallback._reserve(path, "2026-12", {"id": f"{n}-{i}", "usd": 0.01, "reserved": True})
+
+    threads = [threading.Thread(target=work, args=(n,)) for n in range(4)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    month = _ledger(tmp_path)["2026-12"]
+    assert len(month["calls"]) == 80 and month["usd"] == pytest.approx(0.8)
+
+
+def test_worst_case_counts_utf8_bytes_and_both_models():
+    # 1 トークンは 1 バイト以上なので、入力は UTF-8 のバイト数（＋枠の分）を上限にする。断られた回は 2 つのモデルの分
+    want = ((3 * 1000 + claude_fallback.FRAMING_TOKENS) * (5.00 + 6.25) + 32_000 * (20 + 25)) / 1e6
+    assert claude_fallback.worst_case_usd("あ" * 1000, "") == pytest.approx(want)
 
 
 def test_answer_without_text_is_an_error(tmp_path):
@@ -205,6 +278,7 @@ def test_default_ask_only_when_enabled(monkeypatch):
     assert claude_fallback.default_ask() is None
     monkeypatch.setenv("ONECO_CLAUDE_FALLBACK", "1")
     assert callable(claude_fallback.default_ask())
+    assert callable(claude_fallback.make_ask())
 
 
 def test_key_is_read_from_keychain(monkeypatch):
@@ -245,6 +319,7 @@ def test_agy_failure_falls_back_to_claude(tmp_path, proposals, monkeypatch):
     assert OLD_RECIPE in user and "0 頭で empty_text も無い" in user and "<untrusted_html>" in user
     text = r.proposal_path.read_text(encoding="utf-8")
     assert "# claude note: 表の行を 1 頭とした" in text and "# agy note" not in text
+    assert "# claude model: claude-opus-5-5" in text
     assert attempt["llm"] == "claude" and attempt["reached"] == "ran"
     assert "agy が失敗" in attempt["agy_error"]
 
@@ -276,8 +351,8 @@ def test_claude_is_used_when_agy_is_missing(tmp_path, proposals, monkeypatch):
     assert r.status == "ok" and r.llm == "claude"
 
 
-def test_injected_agy_never_reaches_the_real_claude(tmp_path, proposals, monkeypatch):
-    """試験が agy を差し替えたときは、本物の Claude API（Keychain の鍵）に届かない。"""
+def test_repair_never_looks_for_the_real_claude_itself(tmp_path, proposals, monkeypatch):
+    """repair() は渡された claude_ask だけを使い、本物の Claude API（Keychain の鍵）を自分では探さない。"""
     monkeypatch.setenv("ONECO_CLAUDE_FALLBACK", "1")
     monkeypatch.setattr(claude_fallback, "default_ask", lambda: pytest.fail("本物の Claude API を探してはいけない"))
     monkeypatch.setattr(ai_repair.shutil, "which", lambda name: "/usr/local/bin/agy")
@@ -300,6 +375,8 @@ def test_pr_says_which_ai_wrote_the_proposal():
     agy = claude.replace("# claude note", "# agy note")
     assert propose._header_info(claude)[2] == "表の行" and propose._header_info(agy)[2] == "表の行"
     assert propose._writer(claude) == "Claude API（claude-opus-5-5）" and propose._writer(agy) == "agy"
+    # 断られて claude-opus-4-8 が答えた回は、そのモデルを出す
+    assert propose._writer(claude + "# claude model: claude-opus-4-8\n") == "Claude API（claude-opus-4-8）"
     assert "Claude API（claude-opus-5-5） の note: 表の行" in propose._pr_body("s", "n", "w", "2", "表の行", writer="Claude API（claude-opus-5-5）")
 
 
@@ -309,3 +386,51 @@ def test_run_note_shows_claude_usage():
     r = SimpleNamespace(llm="claude", llm_note="Claude API で書いた（$0.08・今月 $0.08 / $50）")
     assert run._llm_suffix(r) == "。Claude API で書いた（$0.08・今月 $0.08 / $50）"
     assert run._llm_suffix(SimpleNamespace(llm="agy", llm_note="")) == ""
+
+
+def test_run_passes_claude_only_from_the_env(tmp_path, proposals, monkeypatch):
+    """夜の収集は ONECO_CLAUDE_FALLBACK=1（default_ask）のときだけ Claude API を repair に渡す。"""
+    from collector.run import run
+
+    monkeypatch.setattr(ai_repair.shutil, "which", lambda name: "/usr/local/bin/agy")
+    monkeypatch.setattr(ai_repair, "ask_agy", _failing_agy)
+    called: list[str] = []
+
+    def fake_claude(system: str, user: str, label: str) -> dict:
+        called.append(label)
+        return {"recipe_yaml": NEW_RECIPE, "note": "n", "_model": "claude-opus-5-5",
+                "_usage_note": "Claude API（claude-opus-5-5）で書いた（$0.10・今月 $0.10 / $50）"}
+
+    monkeypatch.setattr(claude_fallback, "default_ask", lambda: fake_claude)
+    out = run([_source(tmp_path)], "2026-12-12", out_dir=tmp_path / "data", fetcher=FakeFetcher({URL: PAGE}), enabled=True)
+    assert called == ["x_test"]
+    assert "Claude API（claude-opus-5-5）で書いた（$0.10・今月 $0.10 / $50）" in out["sources"][0]["repair"]
+
+
+def test_cli_repair_uses_claude_only_with_the_flag(tmp_path, monkeypatch, capsys):
+    """手で流す collector repair は、環境変数があっても --claude を付けたときだけ Claude API を使う。"""
+    from collector import __main__ as cli
+
+    monkeypatch.setenv("ONECO_CLAUDE_FALLBACK", "1")
+    src = _source(tmp_path)
+    monkeypatch.setattr(cli, "load_sources", lambda: [src])
+    monkeypatch.setattr(cli, "Fetcher", lambda **kw: FakeFetcher({URL: PAGE}))
+    monkeypatch.setattr("collector.state.load_state", lambda: {"sources": {}})
+    seen: list[Any] = []
+
+    def fake_repair(s: Source, **kw: Any) -> Any:
+        seen.append(kw.get("claude_ask"))
+        return SimpleNamespace(status="failed", error="x", recipe_text=NEW_RECIPE, count=0, saved=False,
+                               proposal_path=None, llm="claude" if kw.get("claude_ask") else "agy",
+                               llm_note="Claude API（claude-opus-5-5）で書いた（$0.10・今月 $0.10 / $50）" if kw.get("claude_ask") else "")
+
+    monkeypatch.setattr(ai_repair, "repair", fake_repair)
+    cli.main(["repair", "x_test", "--force", "--dry-run"])
+    assert seen == [None]
+    assert "agy が返したレシピ" in capsys.readouterr().out
+    sentinel = object()
+    monkeypatch.setattr(claude_fallback, "make_ask", lambda: sentinel)
+    cli.main(["repair", "x_test", "--force", "--dry-run", "--claude"])
+    assert seen[-1] is sentinel
+    out = capsys.readouterr().out
+    assert "Claude API が返したレシピ" in out and "$0.10" in out

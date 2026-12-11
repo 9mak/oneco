@@ -169,8 +169,10 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
                   fetcher: Fetcher, out_dir: Path, date: str, run_id: str) -> None:
     """読めなかった slug のうち、直す対象のある slug にだけ AI 修復を呼ぶ（T635。理由は repair_gate.py）。
     report の repair 欄と events に結果を書き戻す。"""
+    from . import claude_fallback
     from .ai_repair import repair
 
+    claude_ask = claude_fallback.default_ask()   # ONECO_CLAUDE_FALLBACK=1 のときだけ。agy が答えられなかった slug にだけ使う
     ctx = repair_gate.context_hash()
     repair_gate.refresh_hosts(
         state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
@@ -196,7 +198,8 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
             continue
         attempt: dict[str, Any] = {}
         r = repair(s, fetcher=fetcher, error=err, last_ok_dir=out_dir / "last_ok",
-                   last_ok_count=state["sources"].get(s.slug, {}).get("last_ok_count"), attempt=attempt)
+                   last_ok_count=state["sources"].get(s.slug, {}).get("last_ok_count"), attempt=attempt,
+                   claude_ask=claude_ask)
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)
         ev["repair_called"] = True
         if r.status == "ok":

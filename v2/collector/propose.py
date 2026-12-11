@@ -124,6 +124,9 @@ def _header_info(text: str) -> tuple[str, str, str]:
 
 def _writer(text: str) -> str:
     """案を書いた AI。agy が答えられなかった日だけ Claude API（ai_repair が # claude note: の行を書く）。"""
+    model = re.search(r"^# claude model: (\S+)", text, re.M)
+    if model:
+        return f"Claude API（{model.group(1)}）"
     if re.search(r"^# claude note: ", text, re.M):
         return f"Claude API（{claude_fallback.MODEL}）"
     return "agy"
