@@ -16,6 +16,8 @@
 #   ONECO_LOG_DIR           ログ置き場（既定: $ONECO_V2_DIR/logs）
 #   DISCORD_WEBHOOK_URL     notify の送り先（無ければ表示だけ）
 #   ONECO_AI_REPAIR         1 で AI 修復を有効化（AI は agy。PATH に agy があり Antigravity にログイン済みであること。無ければ修復しない）
+#   ONECO_CLAUDE_FALLBACK   1 で、agy が答えられなかった日だけ Claude API（claude-opus-5-5・月 $50 まで）に同じ依頼を出す
+#                           （鍵は Keychain の oneco-anthropic-api-key。docs/OPERATIONS.md 1-5）
 #   ONECO_REPAIR_CLONE      propose が PR を作る作業用 clone（既定: $ONECO_V2_DIR/../.repair-clone）
 #   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / ONECO_PAGES_PROJECT   deploy（ONECO_PAGES_PROJECT = Worker 名。無ければ deploy を飛ばす。Mac は wrangler login の OAuth でトークン不要）
 #   HEALTHCHECK_URL         healthchecks.io などの ping URL（無ければ飛ばす）

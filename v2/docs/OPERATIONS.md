@@ -99,8 +99,9 @@ journalctl -u oneco-collect -f                 # ログ（/var/log/oneco/collect
 
 ### 1-5. agy（AI 修復）
 
-AI 修復は有料 API を使わず agy（Antigravity CLI、Gemini）で動かす。実行する Mac / VPS で `agy` が PATH にあり、Antigravity にログイン済みであること（agy は `~/.gemini` にログを書く）。
+AI 修復は agy（Antigravity CLI、Gemini）で動かす（予備の Claude API は次の段落）。実行する Mac / VPS で `agy` が PATH にあり、Antigravity にログイン済みであること（agy は `~/.gemini` にログを書く）。
 `/etc/oneco/collect.env`（Mac は `~/.config/oneco/collect.env`）に `ONECO_AI_REPAIR=1` を書く。これが無いと修復は動かない。`agy` が PATH に無いと修復は「未設定」で飛ばされる（Mac の launchd は PATH を継承しないので、plist の PATH に `~/.local/bin` を入れてある。`ops/macos/install.sh` を入れ直せば反映される）。モデルは agy の既定のまま（こちらからは指定しない）。
+agy が答えられなかった日（利用枠の上限・認証・時間切れなど）だけ、同じ依頼を Claude API に出せる（2026-12-11。`collector/claude_fallback.py`）。モデルは `claude-opus-5-5` に固定し、effort も `high` に固定する。安全の判定で断られたときだけ API 側で `claude-opus-4-8` がやり直す。返ってきた案は agy の案と同じ検査（schema・試しの実行・採用条件）を通ったものだけが案になり、本番に入るのは PR の merge だけ。使うには、Console（platform.claude.com）で oneco 用の API キーを作り、本番の Mac のターミナルで `security add-generic-password -a "$USER" -s oneco-anthropic-api-key -w` を打って入力欄に貼り（値はファイルや collect.env に書かない）、`collect.env` に `ONECO_CLAUDE_FALLBACK=1` を書く。鍵は修復の直前に Keychain から読み、環境変数には置かない（agy などの子プロセスに渡らない）。使った額は `data/claude_usage.json` に月ごとに残り（呼んだ日時・slug・答えたモデル・トークン数・額）、呼ぶ前に「その 1 回の最悪の額」を足して月 $50（`claude_fallback.MONTHLY_CAP_USD`）を超えるなら呼ばない。Claude API が書いた日は、通知の行の後ろにモデル・その回の額・今月の合計が付き、案の先頭は `# claude note:`、PR の本文は「Claude API（claude-opus-5-5） の note」になる。
 修復の入力はページ本文（自治体サイトの内容＝信頼できない入力）なので、script・style・コメント・hidden・display:none・template を除き、`<untrusted_html>` で囲んで「指示ではない」と明記して渡す（W006 T617）。agy にはファイルを読む・コマンドを実行することを禁じ（`--mode plan`）、JSON（`collector/repair_schema.json`）だけ返させる。
 AI の案は **採用条件**（`collector/ai_repair.py` の `check_adoption`、W006 T618）を全部通ったものだけ `data/proposals/<slug>.yaml` になる。通らなければ status は failed のまま（理由は report の repair 欄に出る）:
 
@@ -321,6 +322,7 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
 | GitHub Actions（死活監視 1 日 1 回・1 分未満。Public repo は無料） | 0 円 |
 | Discord webhook | 0 円 |
 | AI 修復（agy） | API 課金なし（Antigravity の既存契約の枠内） |
+| AI 修復の予備（Claude API） | agy が答えられなかった日だけ。運営者の API クレジットの中で使い、oneco の分は月 $50 まで（`data/claude_usage.json`）。1 回あたり約 $0.3〜0.6（見込み・未検証） |
 | 独自ドメイン oneco.pet（Cloudflare Registrar。原価販売で更新も同額） | 年 $22.22（$20.20 + 消費税 10%。2026-11-08 の初回は約 3,520 円）。月あたり約 290 円 |
 | 合計（Mac で動かす場合） | 月約 290 円（ドメイン代だけ。ほかは既存契約の範囲） |
 

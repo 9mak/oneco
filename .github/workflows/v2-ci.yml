@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.11"
       # 版は本番と同じ v2/requirements.txt に合わせる（-c は constraints。Playwright は入れないので -r ではなく名指しで入れる。W006 T644）
-      - run: pip install -c v2/requirements.txt httpx beautifulsoup4 lxml pyyaml pdfplumber pytest
+      - run: pip install -c v2/requirements.txt httpx beautifulsoup4 lxml pyyaml pdfplumber anthropic pytest
       - run: python -m pytest -q
         working-directory: v2
 
