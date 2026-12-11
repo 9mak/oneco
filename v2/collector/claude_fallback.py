@@ -1,0 +1,297 @@
+"""agy が答えられなかった日だけ、Claude API にレシピ案を書かせる（2026-12-11 運営者の決定。W006）。
+
+- 運営者の API クレジットの中で使い、oneco の分は月 MONTHLY_CAP_USD までに抑える。
+- モデルは MODEL に固定し、effort も EFFORT に固定する。安全の判定で断られたときだけ、API 側で FALLBACK_MODEL が
+  やり直す（server-side fallback。どちらのモデルが答えたかは記録に残す）。
+- 使った額は data/claude_usage.json に月ごとに残す。呼ぶ前に「この 1 回の最悪の額」を予約として書き込み（書けなければ呼ばない）、
+  答えが返ったら実際の額に置き換える。途中で切れた回・記録を直せなかった回は、最悪の額のまま残す（多めに数える側）。
+  読み・書きは flock で 1 つずつ（夜の収集と手で流した repair が重なっても足し算が消えない）。
+- 本物を呼ぶのは、呼び出し元が claude_ask を渡したときだけ: 夜の収集（run.py）は ONECO_CLAUDE_FALLBACK=1 のとき、
+  手で流す `collector repair` は --claude を付けたとき。鍵は呼ぶ直前に macOS の Keychain（oneco-anthropic-api-key）から読み、
+  環境変数には置かない（agy などの子プロセスに渡らない）。
+- 入力（自治体ページの本文）は信頼できない。指示の扱いは ai_repair.SYSTEM_PROMPT と <untrusted_html> の囲みのとおりで、
+  返ってきた案は agy の案と同じ検査（schema・試しの実行・採用条件）を通ったものだけが data/proposals/ に残る。
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import logging
+import math
+import os
+import subprocess
+import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from .registry import ROOT
+
+log = logging.getLogger("collector.repair")
+
+
+class RepairError(Exception):
+    """ai_repair.RepairError と同じもの（循環 import を避けて ai_repair から再公開する）。"""
+
+
+MODEL = "claude-opus-5-5"
+FALLBACK_MODEL = "claude-opus-4-8"
+EFFORT = "high"
+MAX_TOKENS = 32_000
+TIMEOUT_S = 900
+MAX_RETRIES = 0  # SDK の自動の再試行は、課金されうる呼び出しを増やすので使わない（翌日の収集でまた試す）
+MONTHLY_CAP_USD = 50.0
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+KEYCHAIN_SERVICE = "oneco-anthropic-api-key"
+USAGE_FILE = ROOT / "data" / "claude_usage.json"  # data/ は .gitignore 済み
+FRAMING_TOKENS = 2_000  # system・messages の枠や JSON の形の指定に足される分の見込み（余裕を見て多めに）
+
+# $/100 万トークン: 入力・出力・キャッシュ書き込み（5 分）・キャッシュ読み（2026-12 の公式の価格。
+# claude-opus-5-5 のキャッシュ読みは入力の 0.05 倍、claude-opus-4-8 は 0.1 倍）
+PRICES: dict[str, tuple[float, float, float, float]] = {
+    MODEL: (4.00, 20.00, 5.00, 0.20),
+    FALLBACK_MODEL: (5.00, 25.00, 6.25, 0.50),
+}
+_MAX_PRICE = tuple(max(p[i] for p in PRICES.values()) for i in range(4))  # 知らないモデルが答えたときの安全側の値
+
+SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"recipe_yaml": {"type": "string"}, "note": {"type": "string"}},
+    "required": ["recipe_yaml", "note"],
+    "additionalProperties": False,
+}
+
+Ask = Callable[[str, str, str], dict]
+
+
+def keychain_key() -> str | None:
+    """Keychain の oneco-anthropic-api-key を読む。無い・読めないときは None（値はログに出さない）。"""
+    try:
+        p = subprocess.run(
+            ["/usr/bin/security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    key = p.stdout.strip() if p.returncode == 0 else ""
+    return key or None
+
+
+def make_ask() -> Ask:
+    """本物の Claude API に問い合わせる関数（鍵は呼ぶたびに Keychain から読む）。"""
+
+    def _ask(system: str, user: str, label: str) -> dict:
+        return ask(system, user, label=label, key=keychain_key())
+
+    return _ask
+
+
+def default_ask() -> Ask | None:
+    """夜の収集用。ONECO_CLAUDE_FALLBACK=1 のときだけ make_ask()、それ以外は None（呼ばない）。"""
+    return make_ask() if os.environ.get("ONECO_CLAUDE_FALLBACK", "") == "1" else None
+
+
+def _anthropic_client(**kw: Any) -> Any:
+    import anthropic
+
+    return anthropic.Anthropic(**kw)
+
+
+def worst_case_usd(system: str, user: str) -> float:
+    """1 回の最悪の額。入力のトークン数は UTF-8 のバイト数より多くならない（1 トークンは 1 バイト以上）ので、
+    バイト数と枠の分を上限にする。断られて FALLBACK_MODEL がやり直す回は両方のモデルの分がかかるので、両方を足す。"""
+    tokens_in = len((system + user).encode("utf-8")) + FRAMING_TOKENS
+    in_price = sum(p[2] for p in PRICES.values())  # 入力より高いキャッシュ書き込みの値で数える
+    out_price = sum(p[1] for p in PRICES.values())
+    return round((tokens_in * in_price + MAX_TOKENS * out_price) / 1e6, 6)
+
+
+def _tokens(u: Any) -> tuple[int, int, int, int]:
+    def n(name: str) -> int:
+        v = getattr(u, name, None)
+        return int(v) if isinstance(v, int) else 0
+
+    return n("input_tokens"), n("output_tokens"), n("cache_creation_input_tokens"), n("cache_read_input_tokens")
+
+
+def _price(model: str | None, toks: tuple[int, int, int, int]) -> float:
+    p = PRICES.get(model or "", _MAX_PRICE)
+    return sum(t * price for t, price in zip(toks, p, strict=True)) / 1e6
+
+
+def _iterations(msg: Any) -> list[Any]:
+    usage = getattr(msg, "usage", None)
+    return [i for i in (getattr(usage, "iterations", None) or []) if getattr(i, "type", "") in ("message", "fallback_message")]
+
+
+def _cost(msg: Any) -> tuple[float, str, tuple[int, int, int, int]]:
+    """(額, 答えたモデル, 合計トークン)。fallback が動いた回は usage.iterations のモデルごとの値で数える。"""
+    its = _iterations(msg)
+    if its:
+        usd = sum(_price(getattr(i, "model", None), _tokens(i)) for i in its)
+        totals = tuple(sum(t) for t in zip(*(_tokens(i) for i in its), strict=True))
+        model = getattr(its[-1], "model", None) or getattr(msg, "model", MODEL)
+        return round(usd, 6), str(model), totals  # type: ignore[return-value]
+    model = str(getattr(msg, "model", None) or MODEL)
+    toks = _tokens(getattr(msg, "usage", None))
+    return round(_price(model, toks), 6), model, toks
+
+
+# --- 使用額の記録（data/claude_usage.json） --------------------------------------------------
+def _finite(v: Any) -> bool:
+    return isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+
+
+def _load(path: Path) -> dict[str, Any]:
+    """記録を読む。形が違う・読めないときは RepairError（使った額が分からないので呼ばない）。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    except OSError as e:
+        raise RepairError(f"Claude API の使用額の記録が読めない: {e}") from e
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise RepairError(f"Claude API の使用額の記録が JSON でない: {e}") from e
+    if not isinstance(data, dict):
+        raise RepairError("Claude API の使用額の記録の形が違う（月ごとの表でない）")
+    for month, m in data.items():
+        if not isinstance(m, dict) or not _finite(m.get("usd")) or not isinstance(m.get("calls"), list):
+            raise RepairError(f"Claude API の使用額の記録の {month} の形が違う")
+    return data
+
+
+def _write(path: Path, ledger: dict[str, Any]) -> None:
+    try:
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(ledger, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(path)
+    except OSError as e:
+        raise RepairError(f"Claude API の使用額の記録を書けない: {e}") from e
+
+
+@contextmanager
+def _locked(path: Path) -> Iterator[None]:
+    """記録の読み書きを 1 つずつにする（別のプロセスが書いている間は待つ）。"""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(path.with_name(path.name + ".lock"), "a+")  # noqa: SIM115（flock の間だけ開いておく）
+    except OSError as e:
+        raise RepairError(f"Claude API の使用額の記録を開けない: {e}") from e
+    with fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+def _reserve(path: Path, month: str, entry: dict[str, Any]) -> float:
+    """最悪の額を予約として書く。上限を超えるなら書かずに RepairError。書いた後の今月の合計を返す。"""
+    with _locked(path):
+        ledger = _load(path)
+        m = ledger.setdefault(month, {"usd": 0.0, "calls": []})
+        spent = float(m["usd"])
+        if spent + float(entry["usd"]) > MONTHLY_CAP_USD:
+            raise RepairError(
+                f"Claude API の今月の上限（${MONTHLY_CAP_USD:g}）に届くので呼ばない（今月 ${spent:.2f}・この 1 回は最大 ${entry['usd']:.2f}）")
+        m["usd"] = round(spent + float(entry["usd"]), 6)
+        m["calls"].append(entry)
+        _write(path, ledger)
+        return float(m["usd"])
+
+
+def _settle(path: Path, month: str, rid: str, actual: dict[str, Any]) -> float:
+    """予約を実際の額に置き換える。予約が見つからないときは実際の額を足す。置き換えた後の今月の合計を返す。"""
+    with _locked(path):
+        ledger = _load(path)
+        m = ledger.setdefault(month, {"usd": 0.0, "calls": []})
+        old = next((c for c in m["calls"] if isinstance(c, dict) and c.get("id") == rid), None)
+        before = float(old["usd"]) if old is not None and _finite(old.get("usd")) else 0.0
+        if old is None:
+            old = {"id": rid}
+            m["calls"].append(old)
+        old.update(actual)
+        old.pop("reserved", None)
+        m["usd"] = round(max(0.0, float(m["usd"]) - before + float(actual["usd"])), 6)
+        _write(path, ledger)
+        return float(m["usd"])
+
+
+def ask(system: str, user: str, *, label: str, key: str | None,
+        client_factory: Callable[..., Any] | None = None, usage_file: Path | None = None,
+        now: datetime | None = None) -> dict:
+    """Claude API にレシピ案を 1 回だけ書かせ、{"recipe_yaml", "note", "_usage_note", "_model"} を返す。
+    _usage_note は通知と PR に出す 1 行（モデル・その回の額・今月の合計と上限）、_model は答えたモデル。"""
+    if not key:
+        raise RepairError(f"Claude API の鍵が無い（Keychain の {KEYCHAIN_SERVICE}）")
+    now = now or datetime.now()
+    month = now.strftime("%Y-%m")
+    path = usage_file or USAGE_FILE
+    rid = uuid.uuid4().hex
+    worst = worst_case_usd(system, user)
+    at = now.isoformat(timespec="seconds")
+    # 1. 最悪の額を予約（上限を超える・記録を書けないなら、ここで止まって呼ばない）
+    _reserve(path, month, {"id": rid, "at": at, "label": label, "model": MODEL, "stop": "reserved", "usd": worst,
+                           "reserved": True})
+
+    import anthropic
+
+    client = (client_factory or _anthropic_client)(api_key=key, max_retries=MAX_RETRIES, timeout=TIMEOUT_S)
+    try:
+        with client.beta.messages.stream(
+            model=MODEL,
+            max_tokens=MAX_TOKENS,
+            system=system,
+            messages=[{"role": "user", "content": user}],
+            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
+            betas=[FALLBACK_BETA],
+            fallbacks=[{"model": FALLBACK_MODEL}],
+        ) as stream:
+            msg = stream.get_final_message()
+    except (anthropic.BadRequestError, anthropic.AuthenticationError, anthropic.PermissionDeniedError,
+            anthropic.NotFoundError, anthropic.RateLimitError) as e:
+        # 受け付けの段階で断られた（生成は始まっていない）ので予約を 0 に戻す。戻せなければ最悪の額のまま
+        try:
+            _settle(path, month, rid, {"stop": f"error {type(e).__name__}", "usd": 0.0})
+        except RepairError as e2:
+            log.warning("%s: Claude API の予約を戻せない（最悪の額のまま残す）: %s", label, e2)
+        raise RepairError(f"Claude API に問い合わせられない: {type(e).__name__}: {str(e)[:200]}") from e
+    except anthropic.APIError as e:
+        # 途中で切れた・時間切れなど。課金されたかもしれないので最悪の額の予約を残す
+        raise RepairError(f"Claude API の問い合わせが途中で止まった（最悪の額 ${worst:.2f} で数える）: "
+                          f"{type(e).__name__}: {str(e)[:200]}") from e
+
+    usd, model, (inp, out, cw, cr) = _cost(msg)
+    try:
+        total = _settle(path, month, rid, {
+            "model": model, "stop": msg.stop_reason, "input_tokens": inp, "output_tokens": out,
+            "cache_write": cw, "cache_read": cr, "usd": usd,
+        })
+        month_note = f"今月 ${total:.2f} / ${MONTHLY_CAP_USD:g}"
+    except RepairError as e:
+        log.warning("%s: Claude API の使用額を記録し直せない（最悪の額 $%.2f のまま残す）: %s", label, worst, e)
+        month_note = f"記録は最悪の額 ${worst:.2f} のまま / ${MONTHLY_CAP_USD:g}"
+    if msg.stop_reason == "refusal":
+        category = getattr(getattr(msg, "stop_details", None), "category", None)
+        retried = any(getattr(i, "type", "") == "fallback_message" for i in _iterations(msg))
+        raise RepairError(f"Claude API が断った（{category or '理由なし'}"
+                          + (f"。{FALLBACK_MODEL} でも断られた）" if retried else "）"))
+    if msg.stop_reason == "max_tokens":
+        raise RepairError(f"Claude API の返答が上限（{MAX_TOKENS:,} トークン）で切れた")
+    text = next((b.text for b in msg.content if getattr(b, "type", "") == "text" and getattr(b, "text", "")), None)
+    if not text:
+        raise RepairError("Claude API の返答に本文が無い")
+    try:
+        answer = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise RepairError(f"Claude API の返答が JSON でない: {text[:200]}") from e
+    if not isinstance(answer, dict):
+        raise RepairError("Claude API の返答が JSON オブジェクトでない")
+    answer["_usage_note"] = f"Claude API（{model}）で書いた（${usd:.2f}・{month_note}）"
+    answer["_model"] = model
+    return answer

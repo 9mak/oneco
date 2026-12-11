@@ -169,8 +169,10 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
                   fetcher: Fetcher, out_dir: Path, date: str, run_id: str) -> None:
     """読めなかった slug のうち、直す対象のある slug にだけ AI 修復を呼ぶ（T635。理由は repair_gate.py）。
     report の repair 欄と events に結果を書き戻す。"""
+    from . import claude_fallback
     from .ai_repair import repair
 
+    claude_ask = claude_fallback.default_ask()   # ONECO_CLAUDE_FALLBACK=1 のときだけ。agy が答えられなかった slug にだけ使う
     ctx = repair_gate.context_hash()
     repair_gate.refresh_hosts(
         state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
@@ -196,15 +198,16 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
             continue
         attempt: dict[str, Any] = {}
         r = repair(s, fetcher=fetcher, error=err, last_ok_dir=out_dir / "last_ok",
-                   last_ok_count=state["sources"].get(s.slug, {}).get("last_ok_count"), attempt=attempt)
+                   last_ok_count=state["sources"].get(s.slug, {}).get("last_ok_count"), attempt=attempt,
+                   claude_ask=claude_ask)
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)
         ev["repair_called"] = True
         if r.status == "ok":
-            row["repair"] = f"AI がレシピ案を書いた（{r.count} 頭・{getattr(r, 'proposal_path', None)}）"
+            row["repair"] = f"AI がレシピ案を書いた（{r.count} 頭・{getattr(r, 'proposal_path', None)}）{_llm_suffix(r)}"
         elif r.status == "no_key":
             row["repair"] = "AI 修復: 未設定"
         else:
-            row["repair"] = f"AI 修復に失敗: {r.error}"
+            row["repair"] = f"AI 修復に失敗: {r.error}{_llm_suffix(r)}"
         log.info("%-28s %s", s.slug, row["repair"])
         if r.status == "no_key":
             return   # 以降のページでも同じなので試さない
@@ -214,6 +217,12 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
             if repair_gate.record_attempt(state, s.slug, date, kind, http_status, sha, ctx, counted):
                 row["quarantine_started"] = True
                 row["repair"] = f"{row['repair']}。{repair_gate.QUARANTINE_NOTE}"
+
+
+def _llm_suffix(r: Any) -> str:
+    """Claude API が書いた日は、通知の行の後ろにモデルと額の 1 行を付ける（agy の日は付けない）。"""
+    note = getattr(r, "llm_note", "") if getattr(r, "llm", "agy") == "claude" else ""
+    return f"。{note}" if note else ""
 
 
 def _watch_empty(state: dict[str, Any], report: list[dict[str, Any]], events: list[dict[str, Any]], date: str) -> None:

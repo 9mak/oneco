@@ -8,3 +8,5 @@ lxml==6.1.3
 pyyaml==6.0.3
 pdfplumber==0.11.10
 playwright==1.63.0
+# AI 修復の予備（agy が答えられなかった日だけ Claude API。collector/claude_fallback.py。2026-12-11）
+anthropic==1.11.0
