@@ -50,8 +50,8 @@ class PaidRepairError(RepairError):
 
 MODEL = "claude-opus-5-5"
 FALLBACK_MODEL = "claude-opus-4-8"
-EFFORT = "high"
-MAX_TOKENS = 32_000
+EFFORT = "max"   # 2026-12-13 夜の運営者の決定（12/11 は high）。max は考える量に上限が無い
+MAX_TOKENS = 64_000   # 考える分も出力に数えるので、答えの分と合わせた余裕を取る（公式の目安 64K。12/11 は 32,000）
 TIMEOUT_S = 900
 MAX_RETRIES = 0  # SDK の自動の再試行は、課金されうる呼び出しを増やすので使わない（翌日の収集でまた試す）
 MONTHLY_CAP_USD = 50.0
