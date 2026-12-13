@@ -164,6 +164,17 @@ def _empty_or_closed(row: Row, f: dict[str, str | None], img_abs: str | None) ->
     return not img_abs and sum(bool(f.get(k)) for k in _DESCRIPTIVE) < 2
 
 
+# 写真・管理番号・個体ページの無い子の ID が「名前＋収容日」でぶつかったときに足す項目（2026-12-13。豊中市のレビュー M1）
+_WIDE_ID_FIELDS = ("location", "breed", "color", "sex", "size", "age")
+
+
+def wide_id(source: Source, f: dict[str, str | None]) -> str:
+    """名前の無いページで同じ日に収容した別の子が「同じ ID」で消えないよう、ぶつかった行の ID を名前・収容日に
+    場所・種類・毛色・性別・体格・年齢も足して作る。先に載った子の ID（make_id）は変えない。"""
+    key = "|".join([source.slug, str(f.get("name")), str(f.get("shelter_date"))] + [str(f.get(k)) for k in _WIDE_ID_FIELDS])
+    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+
+
 def make_id(source: Source, image_raw: str | None, f: dict[str, str | None], detail: str | None = None) -> str:
     """写真 → 管理番号 → 個体ページの URL → 名前＋収容日 の順で決める。同じ子は翌日も同じ ID になる。"""
     if image_raw:
@@ -413,6 +424,7 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
     res = Result(docs=len(docs))
     seen_ids: set[str] = set()
     seen_mgmt: dict[str, str | None] = {}   # ID → その行の管理番号（ID の衝突が別の子かどうかの判定用）
+    seen_wide: set[str] = set()   # 写真・管理番号・個体ページの無い子の wide_id（ID の衝突が別の子かどうかの判定用）
     seen_mgmt_nos: set[str] = set()   # 載せた行の管理番号（recipe.unique_management_no 用）
     # row_filter.field_lacks: {name: ["探しています"]} — 取った項目にこの語があれば捨てる（rows: body のように
     # 行の全文にサイトのメニュー文言が混ざるとき、text_lacks の代わりに使う）。これで全部捨てた日は「該当なし」とみなす
@@ -510,6 +522,13 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
                     # （埼玉 南支所 南2026-C77・C78、岩手 奥州 R8-9-3。2026-11-07）。載っている子の ID は変えず、
                     # 衝突した行だけ管理番号から作る。管理番号が同じ（同じ子が 2 行）・管理番号が無い行は従来どおり捨てる
                     aid = make_id(source, None, f, detail=source_url if dv else None)
+                elif aid in seen_ids and not img_raw and not f.get("management_no") and not dv:
+                    # 写真・管理番号・個体ページの無い子は名前＋収容日から ID を作るので、名前の無いページでは同じ日に収容した
+                    # 2 頭目が「同じ ID」で捨てられていた（豊中市 2026-12-13 のレビュー M1）。載っている子の ID は変えず、
+                    # ぶつかった行だけ項目を足して作る。項目まで同じ行（同じ子が 2 行）は従来どおり捨てる
+                    wid = wide_id(source, f)
+                    if wid not in seen_wide:
+                        aid = wid
                 emits = [(f, aid)]
             for fields, eid in emits:
                 if eid in seen_ids:
@@ -517,6 +536,8 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
                     continue
                 seen_ids.add(eid)
                 seen_mgmt[eid] = fields.get("management_no")
+                if not img_raw and not fields.get("management_no") and not dv:
+                    seen_wide.add(wide_id(source, fields))
                 if mgmt:
                     seen_mgmt_nos.add(mgmt)
                 if dv:
