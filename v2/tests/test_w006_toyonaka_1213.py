@@ -81,3 +81,30 @@ def test_zero_sentence_does_not_hold_on_the_day_with_animals():
     recipe = Recipe.load(ROOT / SOURCES[SLUG].recipe)
     doc = Doc(url=ENTRY, html=html, soup=BeautifulSoup(html, "lxml"))
     assert empty_hits(recipe, [doc], [doc]) == []
+
+
+# --- reviewer（12/13）の指摘 M1・M2 ----------------------------------------------------------
+def _collect_html(html: str):
+    return collect_one(SOURCES[SLUG], FakeFetcher({ENTRY: html}))
+
+
+def test_species_comes_from_the_caption_not_the_remarks():
+    """種別は見出し（「12月11日に収容した猫」）だけで決める。「その他」の欄の語（猫に襲われた等）では決めない（M2）。"""
+    html = _fx(DAY_1211).replace("所有者明示なし", "猫に襲われた形跡あり").replace(
+        "右耳カットあり、マイクロチップなし", "犬と一緒に保護")
+    c = _collect_html(html)
+    assert c.result is not None
+    assert [a["species"] for a in c.result.animals] == ["cat", "other"]
+
+
+def test_two_animals_without_photos_on_the_same_day_are_both_kept():
+    """写真・管理番号・名前の無い子は ID が「収容日」だけになり、同じ日に収容した 2 頭目が「同じ ID」で消えていた（M1）。
+    先に載った子の ID は変えず、ぶつかった子だけ場所や種類も足して ID を作る。"""
+    html = _fx(DAY_1211).replace("shuyou.images/R81211inko.jpg", "shuyou.images/no_image.gif")
+    c = _collect_html(html)
+    assert c.status == "ok" and c.result is not None
+    assert [a["breed"] for a in c.result.animals] == ["雑種", "オカメインコ"]
+    assert [a["image_url"] for a in c.result.animals] == [None, None]
+    ids = [a["id"] for a in c.result.animals]
+    assert len(set(ids)) == 2
+    assert ids[0] == _collect(DAY_1211).result.animals[0]["id"]   # 先に載った子の ID は変わらない
