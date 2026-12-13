@@ -317,6 +317,9 @@ def ask(system: str, user: str, *, label: str, key: str | None,
                           f"{type(e).__name__}: {str(e)[:200]}") from e
 
     usd, model, (inp, out, cw, cr) = _cost(msg)
+    # iteration の type と model を収集ログに残す（断られてやり直した回の本物の形は未確認。起きた日にここで確かめる）
+    log.info("%s: Claude API の usage.iterations: %s", label,
+             [(getattr(i, "type", None), getattr(i, "model", None)) for i in _iterations(msg)])
     try:
         total = _settle(path, month, rid, {
             "model": model, "stop": msg.stop_reason, "input_tokens": inp, "output_tokens": out,
