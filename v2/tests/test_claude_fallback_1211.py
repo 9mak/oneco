@@ -3,7 +3,8 @@
 
 - モデルは claude-opus-5-5 に固定し、effort も固定する（12/11 は high。2026-12-13 夜の運営者の決定で max にし、考える分が入るよう
   出力の上限を 64,000 トークンにした）。安全の判定で断られたときだけ、API 側で claude-opus-4-8 がやり直す。
-- 使った額は data/claude_usage.json に月ごとに記録し、月 $50 に届く呼び出しはしない（運営者の API クレジットの中で使う）。
+- 使った額は data/claude_usage.json に月ごとに記録する。12/11 は月 $50 の上限を置いたが、2026-12-13 の運営者の決定で上限は無くした
+  （Max プランの API クレジットが尽きたら API が断る。自動では課金されない。test_claude_nocap_1213.py）。
 - 本番（collect.env の ONECO_AI_REPAIR=1 と Keychain の鍵）でだけ動く。試験は本物の API を呼ばない（client を差し替える）。
 """
 
@@ -120,7 +121,7 @@ def test_ask_pins_model_effort_schema_and_fallback(tmp_path):
                               usage_file=tmp_path / "claude_usage.json", now=NOW)
     assert (out["recipe_yaml"], out["note"]) == (NEW_RECIPE, "表の行を 1 頭とした")
     # 通知と PR に出す 1 行（モデル・その回の額・今月の合計と上限）
-    assert out["_usage_note"] == "Claude API（claude-opus-5-5）で書いた（$0.08・今月 $0.08 / $50）"
+    assert out["_usage_note"] == "Claude API（claude-opus-5-5）で書いた（$0.08・今月 $0.08）"   # 上限は無い（12/13）
     assert out["_model"] == "claude-opus-5-5"
     # SDK の自動の再試行は使わない（課金されうる呼び出しを増やさない）
     assert seen == [{"api_key": "test-key", "max_retries": 0, "timeout": claude_fallback.TIMEOUT_S}]
@@ -176,18 +177,6 @@ def test_cut_off_answer_is_an_error(tmp_path):
     client = FakeClient(_message({"recipe_yaml": "a: 1", "note": "n"}, stop="max_tokens"))
     with pytest.raises(RepairError, match="上限"):
         _ask(client, tmp_path)
-
-
-def test_monthly_cap_stops_before_calling(tmp_path):
-    (tmp_path / "claude_usage.json").write_text(json.dumps({"2026-12": {"usd": 49.5, "calls": []}}), encoding="utf-8")
-    client = FakeClient(_message({"recipe_yaml": NEW_RECIPE, "note": "n"}))
-    with pytest.raises(RepairError, match=r"\$50"):
-        _ask(client, tmp_path)
-    assert client.calls == []
-    # 月が替われば呼べる
-    claude_fallback.ask("SYSTEM", "USER", label="x_test", key="test-key", client_factory=_factory(client),
-                        usage_file=tmp_path / "claude_usage.json", now=datetime(2027, 1, 1, 0, 10))
-    assert len(client.calls) == 1
 
 
 def test_no_key_is_an_error_without_calling(tmp_path):
@@ -404,7 +393,7 @@ def test_paid_failures_carry_the_cost(tmp_path, msg, why):
     with pytest.raises(claude_fallback.PaidRepairError) as e:
         _ask(FakeClient(msg), tmp_path)
     assert why in str(e.value)
-    assert e.value.usage_note.startswith("Claude API（claude-opus-5-5）の額 $") and "/ $50" in e.value.usage_note
+    assert e.value.usage_note.startswith("Claude API（claude-opus-5-5）の額 $") and "・今月 $" in e.value.usage_note
 
 
 def test_answer_that_is_not_json_is_a_paid_failure(tmp_path):

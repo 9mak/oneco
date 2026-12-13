@@ -4,7 +4,7 @@
   12/11 の切り替えの環境変数（ONECO_CLAUDE_FALLBACK）は無くし、ONECO_AI_REPAIR=1 なら Claude API。
 - repair() は、claude_ask を渡されたら Claude API だけを使う（agy を探さない・呼ばない）。渡されなければ agy
   （手で流す `collector repair` を --claude なしで使うときだけ）。
-- モデル・月 $50 の上限・使用額の記録は 12/11 のまま、effort は 12/13 夜に max（test_claude_fallback_1211.py）。
+- モデル・使用額の記録は 12/11 のまま、effort は 12/13 夜に max、月の上限は 12/13 夜に無くした（test_claude_fallback_1211.py・test_claude_nocap_1213.py）。
 - 試験は本物の Claude API に届かない（conftest が default_ask と Keychain の鍵を外す）。
 """
 
@@ -30,7 +30,7 @@ PAGE = """<html><body><h2>保護犬情報</h2>
 </table></body></html>"""
 OLD_RECIPE = "# 古い（サイト改修前）\nrows: \"ul.animals > li\"\nfields:\n  sex: {label: \"性別\"}\n"
 NEW_RECIPE = "# 1 頭 = table.list の tr\nrows: \"table.list tr\"\nfields:\n  sex: \"td:nth-of-type(2)\"\n  shelter_date: \"td:nth-of-type(3)\"\n"
-USAGE_NOTE = "Claude API（claude-opus-5-5）で書いた（$0.40・今月 $0.40 / $50）"
+USAGE_NOTE = "Claude API（claude-opus-5-5）で書いた（$0.40・今月 $0.40）"
 
 
 def _source(tmp_path: Path) -> Source:
@@ -153,7 +153,7 @@ def test_tests_cannot_reach_the_real_claude_api():
 
 
 # --- 課金された失敗（12/13 reviewer major 1・2） ---------------------------------------------
-PAID_NOTE = "Claude API（claude-opus-5-5）の額 $0.45・今月 $0.45 / $50"
+PAID_NOTE = "Claude API（claude-opus-5-5）の額 $0.45・今月 $0.45"
 
 
 def test_paid_failure_counts_toward_quarantine_and_shows_its_cost(tmp_path, proposals, agy_must_not_run):
