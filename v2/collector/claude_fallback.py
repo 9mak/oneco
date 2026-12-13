@@ -4,6 +4,7 @@
 - 運営者の Max プランの API クレジット（月 $100、繰り越さない）の中で使う。12/11 は oneco の分を月 $50 までにしたが、2026-12-13 の
   運営者の決定で上限は無くした（MONTHLY_CAP_USD = None）。クレジットが尽きると API が断るだけで、自動では課金されない（自動チャージは
   オフ。公式の API credits for Max, Ultra, and Team plans）。断られた日は「クレジットが足りない」と出し、翌月のクレジットまで呼べない。
+  Console で自動チャージを入れるときは、先に MONTHLY_CAP_USD に上限の額を戻す（上限が無いまま入れると、使った分だけ課金され続ける）。
 - モデルは MODEL に固定し、effort も EFFORT に固定する。安全の判定で断られたときだけ、API 側で FALLBACK_MODEL が
   やり直す（server-side fallback。どちらのモデルが答えたかは記録に残す）。
 - 使った額は data/claude_usage.json に月ごとに残す。呼ぶ前に「この 1 回の最悪の額」を予約として書き込み（書けなければ呼ばない）、
@@ -42,7 +43,7 @@ class RepairError(Exception):
 class PaidRepairError(RepairError):
     """答えは返った（課金された）のに案にならなかった失敗（断られた・上限で切れた・本文が無い・JSON でない）。
     usage_note はその回の額と今月の合計の 1 行（通知と PR に出す）。夜の収集は「同じ失敗で直らなかった」試行に数え、
-    3 回で隔離する（直せないページに毎晩払い続けない。2026-12-13 reviewer major 1・2）。鍵が無い・上限・受け付けで
+    3 回で隔離する（直せないページに毎晩払い続けない。2026-12-13 reviewer major 1・2）。鍵が無い・クレジット切れ・受け付けで
     断られた・通信が切れた回は RepairError のまま（数えない）。"""
 
     def __init__(self, message: str, usage_note: str = "") -> None:
@@ -252,7 +253,7 @@ def ask(system: str, user: str, *, label: str, key: str | None,
         client_factory: Callable[..., Any] | None = None, usage_file: Path | None = None,
         now: datetime | None = None) -> dict:
     """Claude API にレシピ案を 1 回だけ書かせ、{"recipe_yaml", "note", "_usage_note", "_model"} を返す。
-    _usage_note は通知と PR に出す 1 行（モデル・その回の額・今月の合計と上限）、_model は答えたモデル。"""
+    _usage_note は通知と PR に出す 1 行（モデル・その回の額・今月の合計。上限を置いたときは上限も）、_model は答えたモデル。"""
     if not key:
         raise RepairError(f"Claude API の鍵が無い（Keychain の {KEYCHAIN_SERVICE}）")
     now = now or datetime.now()
