@@ -23,6 +23,15 @@
 #   WRANGLER                wrangler の呼び方（既定: "npx --yes wrangler"）
 set -u
 
+# Mac が蓋を閉じて寝ている夜は、launchd が短い DarkWake の中でこのスクリプトを起こす。スリープを止めるものが無いと、
+# 収集の途中でスリープに戻り、蓋を開けるまでほとんど進まない（2026-12-07 は 6:57、12-13 は 10:10 に公開。ふだんは 0:25 ごろ）。
+# このスクリプトが動いている間だけスリープを止める。-s は AC 電源のときだけ効き、蓋を閉じた DarkWake を保つ。
+# -i は蓋を開けたバッテリー駆動のアイドルスリープを止める。-w $$ で、このスクリプトが終われば解ける。
+# caffeinate の無い環境（VPS）では何もしない。下の exec のログのパイプをつかませないよう、その前に起こして出力は捨てる
+if command -v caffeinate >/dev/null 2>&1; then
+  caffeinate -i -s -w $$ >/dev/null 2>&1 &
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 V2_DIR="${ONECO_V2_DIR:-$(dirname "$SCRIPT_DIR")}"
 PY="${ONECO_PY:-$V2_DIR/../.venv/bin/python}"
