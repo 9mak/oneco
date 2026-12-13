@@ -150,3 +150,40 @@ def test_tests_cannot_reach_the_real_claude_api():
     """conftest の守り: 夜の収集の AI は None、Keychain の鍵は読めない（本物の鍵で課金しない）。"""
     assert claude_fallback.default_ask() is None
     assert claude_fallback.keychain_key() is None
+
+
+# --- 課金された失敗（12/13 reviewer major 1・2） ---------------------------------------------
+PAID_NOTE = "Claude API（claude-opus-5-5）の額 $0.45・今月 $0.45 / $50"
+
+
+def test_paid_failure_counts_toward_quarantine_and_shows_its_cost(tmp_path, proposals, agy_must_not_run):
+    """答えは返った（課金された）が案にならなかった回は、同じ失敗で直らなかった試行に数え、額を通知に出す。"""
+    def refused(system: str, user: str, label: str) -> dict:
+        raise claude_fallback.PaidRepairError("Claude API が断った（cyber）", usage_note=PAID_NOTE)
+
+    attempt: dict[str, Any] = {}
+    r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}), claude_ask=refused, attempt=attempt)
+    assert r.status == "failed" and r.error == "Claude API が断った（cyber）"
+    assert r.llm == "claude" and r.llm_note == PAID_NOTE
+    assert attempt["reached"] == "answered"
+
+
+def test_unpaid_failure_is_not_counted(tmp_path, proposals, agy_must_not_run):
+    """鍵が無い・上限・受け付けで断られた・通信が切れた回は数えない（直せないのは AI のせいではない）。"""
+    def no_key(system: str, user: str, label: str) -> dict:
+        raise RepairError("Claude API の鍵が無い（Keychain の oneco-anthropic-api-key）")
+
+    attempt: dict[str, Any] = {}
+    r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}), claude_ask=no_key, attempt=attempt)
+    assert r.status == "failed" and attempt["reached"] == "entry" and r.llm_note == ""
+
+
+def test_nightly_notice_shows_the_cost_of_a_paid_failure(tmp_path, proposals, agy_must_not_run, monkeypatch):
+    from collector.run import run
+
+    def cut(system: str, user: str, label: str) -> dict:
+        raise claude_fallback.PaidRepairError("Claude API の返答が上限（32,000 トークン）で切れた", usage_note=PAID_NOTE)
+
+    monkeypatch.setattr(claude_fallback, "default_ask", lambda: cut)
+    out = run([_source(tmp_path)], "2026-12-13", out_dir=tmp_path / "data", fetcher=FakeFetcher({URL: PAGE}), enabled=True)
+    assert out["sources"][0]["repair"] == f"AI 修復に失敗: Claude API の返答が上限（32,000 トークン）で切れた。{PAID_NOTE}"

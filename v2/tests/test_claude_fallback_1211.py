@@ -388,3 +388,33 @@ def test_cli_repair_uses_claude_only_with_the_flag(tmp_path, monkeypatch, capsys
     assert seen[-1] is sentinel
     out = capsys.readouterr().out
     assert "Claude API が返したレシピ" in out and "$0.10" in out
+
+
+# --- 課金された失敗は PaidRepairError（額の 1 行つき。2026-12-13 reviewer major 1・2） -------------
+@pytest.mark.parametrize(
+    ("msg", "why"),
+    [
+        (_message({"recipe_yaml": "x", "note": "n"}, stop="refusal"), "断った"),
+        (_message({"recipe_yaml": "x", "note": "n"}, stop="max_tokens"), "上限"),
+        (_message(None), "本文が無い"),
+    ],
+)
+def test_paid_failures_carry_the_cost(tmp_path, msg, why):
+    with pytest.raises(claude_fallback.PaidRepairError) as e:
+        _ask(FakeClient(msg), tmp_path)
+    assert why in str(e.value)
+    assert e.value.usage_note.startswith("Claude API（claude-opus-5-5）の額 $") and "/ $50" in e.value.usage_note
+
+
+def test_answer_that_is_not_json_is_a_paid_failure(tmp_path):
+    msg = _message({"recipe_yaml": "x", "note": "n"})
+    msg.content[-1].text = "JSON ではない文"
+    with pytest.raises(claude_fallback.PaidRepairError) as e:
+        _ask(FakeClient(msg), tmp_path)
+    assert "JSON でない" in str(e.value) and e.value.usage_note
+
+
+def test_unpaid_failures_are_plain_repair_errors(tmp_path):
+    with pytest.raises(RepairError) as e:
+        _ask(FakeClient(_message({"recipe_yaml": "x", "note": "n"})), tmp_path, key=None)
+    assert not isinstance(e.value, claude_fallback.PaidRepairError)
