@@ -7,6 +7,7 @@
 八王子市・町田市のページは、収容した動物を都の多摩支所へ移すと案内するだけで、市の一覧は無い（2026-11-29 に確認）。
 """
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -39,7 +40,10 @@ def _fx(name: str) -> str:
 
 
 def _collect(slug: str, pages: dict[str, str]) -> Collected:
-    return collect_one(SOURCES[slug], FakeFetcher(pages))
+    # 2026-12-11 の東京都の返事で、台帳はリンクのみ・url はワンニャンとうきょうのトップになった
+    # （test_registry_w006_replies_1211_tokyo.py）。レシピは残すので、一覧のページを recipe で読み続ける
+    src = dataclasses.replace(SOURCES[slug], mode="recipe", url=URL[slug])
+    return collect_one(src, FakeFetcher(pages))
 
 
 def _cat_pages() -> dict[str, str]:
@@ -52,10 +56,11 @@ def _cat_pages() -> dict[str, str]:
 
 
 @pytest.mark.parametrize("slug", list(URL))
-def test_new_sources_are_adoption_recipes_with_photos_held(slug: str) -> None:
+def test_new_sources_are_adoption_pages_with_the_center_contact(slug: str) -> None:
+    # 2026-11-29 は recipe・photo pending で足した。2026-12-11 の東京都の返事で link_only・photo no・
+    # url はワンニャンとうきょうのトップになった（test_registry_w006_replies_1211_tokyo.py）
     s = SOURCES[slug]
-    assert (s.mode, s.enabled, s.kind, s.photo) == ("recipe", True, "adoption", "pending")
-    assert s.url == URL[slug]
+    assert (s.enabled, s.kind) == (True, "adoption")
     assert s.phone == "03-3302-3507"
     assert (
         s.address == "〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）"
@@ -72,11 +77,9 @@ def test_species_follow_the_tabs() -> None:
 
 
 def test_pages_do_not_overlap_the_existing_tokyo_shelter_pages() -> None:
-    old = {SOURCES[s].url for s in ("shuyojoho_tokyo-1", "shuyojoho_tokyo-2")}
-    assert old == {
-        "https://shuyojoho.metro.tokyo.lg.jp/",
-        "https://shuyojoho.metro.tokyo.lg.jp/cat",
-    }
+    # 収容動物情報（shuyojoho_tokyo-1・2）のレシピが読む一覧のページ。2026-12-11 から台帳の url は
+    # 動物愛護相談センターのページ（リンクのみ）で、一覧のページは recipe に戻すときの url として note にある
+    old = {"https://shuyojoho.metro.tokyo.lg.jp/", "https://shuyojoho.metro.tokyo.lg.jp/cat"}
     assert not (set(URL.values()) & old)
 
 

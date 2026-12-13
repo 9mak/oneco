@@ -9,6 +9,7 @@ fixture は 12/9 の入口 HTML と、12/8 0:05 の収集が保存した入口�
 個体ページの本文（#tabTitle・#content）だけを切り出したもの。
 """
 
+import dataclasses
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -27,6 +28,9 @@ ZERO_SENTENCE = "現在、猫 の収容情報はありません"   # ページ�
 ZERO_DAY = "w006_shuyojoho_tokyo-2_zero_20261209.html"
 CHILD_DAY = "w006_shuyojoho_tokyo-2_20261208.html"
 CHILD_DETAIL = ("https://shuyojoho.metro.tokyo.lg.jp/animals/detail/8845", "w006_shuyojoho_tokyo-2_8845_20261208.html")
+# 2026-12-11 の東京都の返事で、台帳はリンクのみ・url は動物愛護相談センターのページになった
+# （test_registry_w006_replies_1211_tokyo.py）。レシピは残すので、一覧のページを recipe で読み続ける
+SRC = dataclasses.replace(SOURCES[TOKYO_CAT], mode="recipe", url="https://shuyojoho.metro.tokyo.lg.jp/cat")
 
 
 def _fx(name: str) -> str:
@@ -35,14 +39,14 @@ def _fx(name: str) -> str:
 
 def _hits(html: str) -> list[str]:
     recipe = Recipe.load(ROOT / "recipes" / f"{TOKYO_CAT}.yaml")
-    doc = Doc(url=SOURCES[TOKYO_CAT].url, html=html, soup=BeautifulSoup(html, "lxml"))
+    doc = Doc(url=SRC.url, html=html, soup=BeautifulSoup(html, "lxml"))
     return [h.kind for h in empty_hits(recipe, [doc], [doc])]
 
 
 def test_tokyo_cat_new_zero_sentence_confirms_zero() -> None:
     html = _fx(ZERO_DAY)
     assert ZERO_SENTENCE in html
-    c = collect_one(SOURCES[TOKYO_CAT], FakeFetcher({SOURCES[TOKYO_CAT].url: html}))
+    c = collect_one(SRC, FakeFetcher({SRC.url: html}))
     assert c.status == "empty", (c.status, c.error)
     assert c.result is not None
     assert c.result.animals == [] and c.result.empty_evidence == "empty_text"
@@ -53,7 +57,7 @@ def test_tokyo_cat_zero_sentence_is_absent_on_a_day_with_a_cat() -> None:
     detail_url, detail_fx = CHILD_DETAIL
     assert ZERO_SENTENCE not in html and ZERO_SENTENCE not in _fx(detail_fx)
     assert _hits(html) == []
-    c = collect_one(SOURCES[TOKYO_CAT], FakeFetcher({SOURCES[TOKYO_CAT].url: html, detail_url: _fx(detail_fx)}))
+    c = collect_one(SRC, FakeFetcher({SRC.url: html, detail_url: _fx(detail_fx)}))
     assert c.status == "ok", c.error
     assert c.result is not None
     assert [(a["management_no"], a["species"]) for a in c.result.animals] == [("26C17", "cat")]
