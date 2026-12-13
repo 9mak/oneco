@@ -142,11 +142,23 @@ def _iterations(msg: Any) -> list[Any]:
     return [i for i in (getattr(usage, "iterations", None) or []) if getattr(i, "type", "") in ("message", "fallback_message")]
 
 
+def _iteration_model(i: Any) -> str | None:
+    """iteration を答えたモデル。fallback が動かない通常の回にも usage.iterations は 1 件入り、その message の model は null で
+    返る（2026-12-14 の本物の応答で確認）。この呼び出しは道具を渡さないので、message は頼んだモデルの回だけ（通常の回か、断られた
+    回）。model が無い message は MODEL として数える（12/14 までは「知らないモデル」として高い方の単価で数え、記録が 25% 多かった）。
+    fallback_message に model が無いときは、どのモデルか決められないので None（_price が高い方の単価で数える）。"""
+    model = getattr(i, "model", None)
+    if model:
+        return str(model)
+    return MODEL if getattr(i, "type", "") == "message" else None
+
+
 def _cost(msg: Any) -> tuple[float, str, tuple[int, int, int, int]]:
-    """(額, 答えたモデル, 合計トークン)。fallback が動いた回は usage.iterations のモデルごとの値で数える。"""
+    """(額, 答えたモデル, 合計トークン)。usage.iterations があれば、iteration ごとにそのモデルの単価で数える
+    （通常の回は頼んだモデルの 1 件。fallback が動いた回は、断られた回とやり直した回の 2 件）。"""
     its = _iterations(msg)
     if its:
-        usd = sum(_price(getattr(i, "model", None), _tokens(i)) for i in its)
+        usd = sum(_price(_iteration_model(i), _tokens(i)) for i in its)
         totals = tuple(sum(t) for t in zip(*(_tokens(i) for i in its), strict=True))
         model = getattr(its[-1], "model", None) or getattr(msg, "model", MODEL)
         return round(usd, 6), str(model), totals  # type: ignore[return-value]
@@ -305,6 +317,9 @@ def ask(system: str, user: str, *, label: str, key: str | None,
                           f"{type(e).__name__}: {str(e)[:200]}") from e
 
     usd, model, (inp, out, cw, cr) = _cost(msg)
+    # iteration の type と model を収集ログに残す（断られてやり直した回の本物の形は未確認。起きた日にここで確かめる）
+    log.info("%s: Claude API の usage.iterations: %s", label,
+             [(getattr(i, "type", None), getattr(i, "model", None)) for i in _iterations(msg)])
     try:
         total = _settle(path, month, rid, {
             "model": model, "stop": msg.stop_reason, "input_tokens": inp, "output_tokens": out,
