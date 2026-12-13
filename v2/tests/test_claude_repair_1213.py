@@ -187,3 +187,15 @@ def test_nightly_notice_shows_the_cost_of_a_paid_failure(tmp_path, proposals, ag
     monkeypatch.setattr(claude_fallback, "default_ask", lambda: cut)
     out = run([_source(tmp_path)], "2026-12-13", out_dir=tmp_path / "data", fetcher=FakeFetcher({URL: PAGE}), enabled=True)
     assert out["sources"][0]["repair"] == f"AI 修復に失敗: Claude API の返答が上限（32,000 トークン）で切れた。{PAID_NOTE}"
+
+
+def test_answer_without_a_recipe_is_counted_and_shows_its_cost(tmp_path, proposals, agy_must_not_run):
+    """答えは返った（課金された）が recipe_yaml が空・無い回も、隔離に数えて額を出す（12/13 reviewer 2 回目の major）。"""
+    def empty(system: str, user: str, label: str) -> dict:
+        return {"recipe_yaml": "", "note": "このページからは直せない", "_model": "claude-opus-5-5", "_usage_note": USAGE_NOTE}
+
+    attempt: dict[str, Any] = {}
+    r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}), claude_ask=empty, attempt=attempt)
+    assert r.status == "failed" and "recipe_yaml" in (r.error or "")
+    assert r.llm == "claude" and r.llm_note == USAGE_NOTE
+    assert attempt["reached"] == "answered"
