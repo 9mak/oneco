@@ -100,7 +100,7 @@ journalctl -u oneco-collect -f                 # ログ（/var/log/oneco/collect
 ### 1-5. AI 修復（Claude API）
 
 AI 修復は Claude API で動かす（2026-12-13 運営者の決定。`collector/claude_fallback.py`。12/11 は agy〔Antigravity CLI、Gemini〕が答えられなかった日だけの予備だった）。夜の収集は agy を呼ばない（予備にもしない）。
-`/etc/oneco/collect.env`（Mac は `~/.config/oneco/collect.env`）に `ONECO_AI_REPAIR=1` を書く。これが無いと修復は動かない。モデルは `claude-opus-5-5` に固定し、effort も `high` に固定する。安全の判定で断られたときだけ API 側で `claude-opus-4-8` がやり直す。返ってきた案は検査（schema・試しの実行・採用条件）を通ったものだけが案になり、本番に入るのは PR の merge だけ。
+`/etc/oneco/collect.env`（Mac は `~/.config/oneco/collect.env`）に `ONECO_AI_REPAIR=1` を書く。これが無いと修復は動かない。モデルは `claude-opus-5-5` に固定し、effort は `max` に固定する（2026-12-13 運営者の決定。12/11 は `high`）。max は考える量に上限が無いので、出力の上限は 64,000 トークンにした（考える分も出力に数える）。安全の判定で断られたときだけ API 側で `claude-opus-4-8` がやり直す。返ってきた案は検査（schema・試しの実行・採用条件）を通ったものだけが案になり、本番に入るのは PR の merge だけ。
 鍵: Console（platform.claude.com）で oneco 用の API キーを作り、本番の Mac のターミナルで `security add-generic-password -a "$USER" -s oneco-anthropic-api-key -w` を打って入力欄に貼る（値はファイルや collect.env に書かない）。鍵は修復の直前に Keychain から読み、環境変数には置かない（子プロセスに渡らない）。鍵が無い日は、読めなかった行に「AI 修復に失敗: Claude API の鍵が無い（Keychain の oneco-anthropic-api-key）」と出て、API は呼ばない。
 使った額は `data/claude_usage.json` に月ごとに残り（呼んだ日時・slug・答えたモデル・トークン数・額）、呼ぶ前に「その 1 回の最悪の額」（入力は UTF-8 のバイト数を上限に数え、断られてやり直す回の 2 つのモデルの分も足す）を予約として先に書き、月 $50（`claude_fallback.MONTHLY_CAP_USD`）を超えるか記録を書けないなら呼ばない。答えが返ったら実際の額に置き換え、途中で切れた回や記録を直せなかった回は最悪の額のまま残す（多めに数える）。記録の読み書きは flock で 1 つずつ。SDK の自動の再試行は使わない。Claude API が書いた日は、通知の行の後ろにモデル・その回の額・今月の合計が付き、案の先頭は `# claude note:`、PR の本文は「Claude API（claude-opus-5-5） の note」になる。
 手で流す `collector repair <slug>` は、`--claude` を付けると夜と同じ Claude API だけを使う（環境変数では入らない。`--dry-run` でも呼ぶと課金される）。付けなければ agy（`agy` が PATH にあり Antigravity にログイン済みであること。agy は `~/.gemini` にログを書く。モデルは agy の既定のまま）。12/11 の切り替え `ONECO_CLAUDE_FALLBACK` は 12/13 に無くした（collect.env に残っていても読まない）。
@@ -323,7 +323,7 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
 | Cloudflare Workers 静的アセット（Free プラン。独自ドメイン込み） | 0 円（静的アセットの配信は Workers のリクエスト数に数えない） |
 | GitHub Actions（死活監視 1 日 1 回・1 分未満。Public repo は無料） | 0 円 |
 | Discord webhook | 0 円 |
-| AI 修復（Claude API） | 夜の修復は全部 Claude API（2026-12-13 から）。運営者の API クレジットの中で使い、oneco の分は月 $50 まで（`data/claude_usage.json`）。1 回あたり約 $0.3〜1.0（見込み・未検証。入力 4〜9 万トークン×$4/100 万と、出力 3.2 万トークン以下×$20/100 万）。呼ぶ前の予約は 1 回約 $2〜4 なので、今月の合計が約 $46 を超えたら呼ばない。1 晩に呼ぶのは読めない掲載元の数まで（同じ掲載元は 1 日 1 回、同じ失敗は 3 回で隔離）。答えが返って案にならなかった回も、通知の行の後ろに額が出る |
+| AI 修復（Claude API） | 夜の修復は全部 Claude API（2026-12-13 から）。運営者の API クレジットの中で使い、oneco の分は月 $50 まで（`data/claude_usage.json`）。1 回あたり約 $0.6〜1.5（見込み・未検証。入力 4〜9 万トークン×$4/100 万と、effort max の出力 2〜6.4 万トークン×$20/100 万）。呼ぶ前の予約は 1 回約 $3.5〜4 なので、今月の合計が約 $46 を超えたら呼ばない。1 日 5 回前後なら、月の半ばごろに上限に届く見込み。1 晩に呼ぶのは読めない掲載元の数まで（同じ掲載元は 1 日 1 回、同じ失敗は 3 回で隔離）。答えが返って案にならなかった回も、通知の行の後ろに額が出る |
 | 手で流す AI 修復（agy） | `--claude` なしの `collector repair` だけ。API 課金なし（Antigravity の既存契約の枠内） |
 | 独自ドメイン oneco.pet（Cloudflare Registrar。原価販売で更新も同額） | 年 $22.22（$20.20 + 消費税 10%。2026-11-08 の初回は約 3,520 円）。月あたり約 290 円 |
 | 合計（Mac で動かす場合） | 月約 290 円（ドメイン代だけ。ほかは既存契約の範囲） |
