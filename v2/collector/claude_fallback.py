@@ -37,6 +37,17 @@ class RepairError(Exception):
     """ai_repair.RepairError と同じもの（循環 import を避けて ai_repair から再公開する）。"""
 
 
+class PaidRepairError(RepairError):
+    """答えは返った（課金された）のに案にならなかった失敗（断られた・上限で切れた・本文が無い・JSON でない）。
+    usage_note はその回の額と今月の合計の 1 行（通知と PR に出す）。夜の収集は「同じ失敗で直らなかった」試行に数え、
+    3 回で隔離する（直せないページに毎晩払い続けない。2026-12-13 reviewer major 1・2）。鍵が無い・上限・受け付けで
+    断られた・通信が切れた回は RepairError のまま（数えない）。"""
+
+    def __init__(self, message: str, usage_note: str = "") -> None:
+        super().__init__(message)
+        self.usage_note = usage_note
+
+
 MODEL = "claude-opus-5-5"
 FALLBACK_MODEL = "claude-opus-4-8"
 EFFORT = "high"
@@ -277,22 +288,23 @@ def ask(system: str, user: str, *, label: str, key: str | None,
     except RepairError as e:
         log.warning("%s: Claude API の使用額を記録し直せない（最悪の額 $%.2f のまま残す）: %s", label, worst, e)
         month_note = f"記録は最悪の額 ${worst:.2f} のまま / ${MONTHLY_CAP_USD:g}"
+    paid = f"Claude API（{model}）の額 ${usd:.2f}・{month_note}"   # 案にならなかった回の通知の 1 行
     if msg.stop_reason == "refusal":
         category = getattr(getattr(msg, "stop_details", None), "category", None)
         retried = any(getattr(i, "type", "") == "fallback_message" for i in _iterations(msg))
-        raise RepairError(f"Claude API が断った（{category or '理由なし'}"
-                          + (f"。{FALLBACK_MODEL} でも断られた）" if retried else "）"))
+        raise PaidRepairError(f"Claude API が断った（{category or '理由なし'}"
+                              + (f"。{FALLBACK_MODEL} でも断られた）" if retried else "）"), usage_note=paid)
     if msg.stop_reason == "max_tokens":
-        raise RepairError(f"Claude API の返答が上限（{MAX_TOKENS:,} トークン）で切れた")
+        raise PaidRepairError(f"Claude API の返答が上限（{MAX_TOKENS:,} トークン）で切れた", usage_note=paid)
     text = next((b.text for b in msg.content if getattr(b, "type", "") == "text" and getattr(b, "text", "")), None)
     if not text:
-        raise RepairError("Claude API の返答に本文が無い")
+        raise PaidRepairError("Claude API の返答に本文が無い", usage_note=paid)
     try:
         answer = json.loads(text)
     except json.JSONDecodeError as e:
-        raise RepairError(f"Claude API の返答が JSON でない: {text[:200]}") from e
+        raise PaidRepairError(f"Claude API の返答が JSON でない: {text[:200]}", usage_note=paid) from e
     if not isinstance(answer, dict):
-        raise RepairError("Claude API の返答が JSON オブジェクトでない")
+        raise PaidRepairError("Claude API の返答が JSON オブジェクトでない", usage_note=paid)
     answer["_usage_note"] = f"Claude API（{model}）で書いた（${usd:.2f}・{month_note}）"
     answer["_model"] = model
     return answer

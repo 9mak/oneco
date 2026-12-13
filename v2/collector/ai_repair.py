@@ -857,6 +857,12 @@ def _repair(
         try:
             answer = claude_ask(SYSTEM_PROMPT, user, slug)
             raw_yaml = _recipe_yaml(answer, "Claude API")
+        except claude_fallback.PaidRepairError as e:
+            # 答えは返った（課金された）が案にならなかった。同じ失敗で直らなかった試行に数え（夜の収集の隔離）、額を通知に出す
+            meta["llm_note"] = e.usage_note
+            if attempt is not None:
+                attempt["reached"] = "answered"
+            return RepairResult(slug, "failed", error=str(e))
         except RepairError as e:
             return RepairResult(slug, "failed", error=str(e))
         except Exception as e:

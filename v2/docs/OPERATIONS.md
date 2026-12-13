@@ -200,7 +200,7 @@ Discord の文面はこの形:
 - **AI 修復を呼ばない日（W006 T635。`collector/repair_gate.py`）**: 読めなかった slug の AI 修復は、全 slug を読み終えてから、次のどれにも当たらないものにだけ呼ぶ。呼ばなかった理由は report の `repair` 欄・events の `repair_skip`・`data/repair_attempts/`（`called: false`）に残る。公開データと採用条件は変えない。
   - ホスト障害の疑い（`host_suspect`）: 同じホストで同じ日に 2 slug 以上が新たに読めなくなった（前日は読めていた or 記録なし）。そのホストの slug は、疑いの slug のどれかが読めるようになるか、疑いを立てて 7 日たつまで呼ばない（後から同じホストで崩れた slug も、7 日の間は呼ばない。`state/sources.json` の `repair_hosts`）。CMS の作り替えで同じホストの 2 slug が同時に崩れた日も呼ばれないので、人が `collector repair <slug> --show` を手で回す
   - 1 日 1 回（`once_a_day`）: 同じ slug は 1 日 1 回まで（手で収集し直した日も）
-  - 隔離（`quarantined`）: 失敗の指紋（error_info の kind・status と入口ページ本文の sha256）が同じまま 3 回試して直らなければ隔離し、呼ばない。隔離した日だけ Discord に「AI 修復を隔離した自治体」と出る。解除: 入口ページの本文が変わった、AI 修復に関わるコード（`ai_repair.py` `extract.py` `recipe.py` `recipe_schema.py` `fetch.py` `repair_schema.json`）か `docs/RECIPE.md` が変わった、読めるようになった。agy が答えなかった日と、案を書けた日は 3 回に数えない。slug ごとの状態は `sources[slug].repair`（手で解除するなら該当 slug の `repair` を消す）
+  - 隔離（`quarantined`）: 失敗の指紋（error_info の kind・status と入口ページ本文の sha256）が同じまま 3 回試して直らなければ隔離し、呼ばない。隔離した日だけ Discord に「AI 修復を隔離した自治体」と出る。解除: 入口ページの本文が変わった、AI 修復に関わるコード（`ai_repair.py` `extract.py` `recipe.py` `recipe_schema.py` `fetch.py` `repair_schema.json`）か `docs/RECIPE.md` が変わった、読めるようになった。AI が答えなかった日（鍵が無い・月の上限・受け付けで断られた・通信が切れた）と、案を書けた日は 3 回に数えない。Claude API の答えが返った（課金された）のに案にならなかった日（断られた・上限で切れた・JSON でない・新レシピが検査に通らない）は数える（直せないページに毎晩払い続けない。2026-12-13）。slug ごとの状態は `sources[slug].repair`（手で解除するなら該当 slug の `repair` を消す）
   - 入口が 404・410（`entry_gone`）と、辿った子が全部 404（`children_gone`。掲載期限切れで市が個別ページだけ消す日）: レシピでは直せないので呼ばない。子の 1 本だけが 404 の日は `skip_errors` で直せるので呼ぶ
   - 入口が 401・403（`entry_blocked`。W006 T656。新潟市いくとぴあ ikutopia-1 は 2026-11-19 からサイト全体が HTTP 401）: サイト側の拒否でレシピでは直せず、入口の本文も取れないので指紋が作れず隔離にも乗らない。呼ばずに、通知には「サイト側でアクセスが制限されています（HTTP 401）」と出す。子だけの 401・403 は呼ぶ
   - render（Playwright）でも HTTP 404・410 を取得失敗にする（高松市は移転後も 404 の殻を描画し続け、「0 頭で empty_text も無い」に見えていた）
@@ -323,7 +323,7 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
 | Cloudflare Workers 静的アセット（Free プラン。独自ドメイン込み） | 0 円（静的アセットの配信は Workers のリクエスト数に数えない） |
 | GitHub Actions（死活監視 1 日 1 回・1 分未満。Public repo は無料） | 0 円 |
 | Discord webhook | 0 円 |
-| AI 修復（Claude API） | 夜の修復は全部 Claude API（2026-12-13 から）。運営者の API クレジットの中で使い、oneco の分は月 $50 まで（`data/claude_usage.json`）。1 回あたり約 $0.3〜0.6（見込み・未検証） |
+| AI 修復（Claude API） | 夜の修復は全部 Claude API（2026-12-13 から）。運営者の API クレジットの中で使い、oneco の分は月 $50 まで（`data/claude_usage.json`）。1 回あたり約 $0.3〜1.0（見込み・未検証。入力 4〜9 万トークン×$4/100 万と、出力 3.2 万トークン以下×$20/100 万）。呼ぶ前の予約は 1 回約 $2〜4 なので、今月の合計が約 $46 を超えたら呼ばない。1 晩に呼ぶのは読めない掲載元の数まで（同じ掲載元は 1 日 1 回、同じ失敗は 3 回で隔離）。答えが返って案にならなかった回も、通知の行の後ろに額が出る |
 | 手で流す AI 修復（agy） | `--claude` なしの `collector repair` だけ。API 課金なし（Antigravity の既存契約の枠内） |
 | 独自ドメイン oneco.pet（Cloudflare Registrar。原価販売で更新も同額） | 年 $22.22（$20.20 + 消費税 10%。2026-11-08 の初回は約 3,520 円）。月あたり約 290 円 |
 | 合計（Mac で動かす場合） | 月約 290 円（ドメイン代だけ。ほかは既存契約の範囲） |
