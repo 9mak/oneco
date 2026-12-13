@@ -1,7 +1,9 @@
 """Claude API にレシピ案を書かせる（W006）。夜の AI 修復は Claude API だけを使う（2026-12-13 運営者の決定）。
 12/11 に「agy が答えられなかった日だけ」の予備として足したので、名前は claude_fallback のまま。
 
-- 運営者の API クレジットの中で使い、oneco の分は月 MONTHLY_CAP_USD までに抑える。
+- 運営者の Max プランの API クレジット（月 $100、繰り越さない）の中で使う。12/11 は oneco の分を月 $50 までにしたが、2026-12-13 の
+  運営者の決定で上限は無くした（MONTHLY_CAP_USD = None）。クレジットが尽きると API が断るだけで、自動では課金されない（自動チャージは
+  オフ。公式の API credits for Max, Ultra, and Team plans）。断られた日は「クレジットが足りない」と出し、翌月のクレジットまで呼べない。
 - モデルは MODEL に固定し、effort も EFFORT に固定する。安全の判定で断られたときだけ、API 側で FALLBACK_MODEL が
   やり直す（server-side fallback。どちらのモデルが答えたかは記録に残す）。
 - 使った額は data/claude_usage.json に月ごとに残す。呼ぶ前に「この 1 回の最悪の額」を予約として書き込み（書けなければ呼ばない）、
@@ -54,7 +56,7 @@ EFFORT = "max"   # 2026-12-13 夜の運営者の決定（12/11 は high）。max
 MAX_TOKENS = 64_000   # 考える分も出力に数えるので、答えの分と合わせた余裕を取る（公式の目安 64K。12/11 は 32,000）
 TIMEOUT_S = 900
 MAX_RETRIES = 0  # SDK の自動の再試行は、課金されうる呼び出しを増やすので使わない（翌日の収集でまた試す）
-MONTHLY_CAP_USD = 50.0
+MONTHLY_CAP_USD: float | None = None   # oneco の分の月の上限。None は上限なし（2026-12-13 運営者の決定。12/11 は 50.0）
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 KEYCHAIN_SERVICE = "oneco-anthropic-api-key"
 USAGE_FILE = ROOT / "data" / "claude_usage.json"  # data/ は .gitignore 済み
@@ -203,12 +205,12 @@ def _locked(path: Path) -> Iterator[None]:
 
 
 def _reserve(path: Path, month: str, entry: dict[str, Any]) -> float:
-    """最悪の額を予約として書く。上限を超えるなら書かずに RepairError。書いた後の今月の合計を返す。"""
+    """最悪の額を予約として書く。上限（MONTHLY_CAP_USD。None なら無い）を超えるなら書かずに RepairError。書いた後の今月の合計を返す。"""
     with _locked(path):
         ledger = _load(path)
         m = ledger.setdefault(month, {"usd": 0.0, "calls": []})
         spent = float(m["usd"])
-        if spent + float(entry["usd"]) > MONTHLY_CAP_USD:
+        if MONTHLY_CAP_USD is not None and spent + float(entry["usd"]) > MONTHLY_CAP_USD:
             raise RepairError(
                 f"Claude API の今月の上限（${MONTHLY_CAP_USD:g}）に届くので呼ばない（今月 ${spent:.2f}・この 1 回は最大 ${entry['usd']:.2f}）")
         m["usd"] = round(spent + float(entry["usd"]), 6)
@@ -232,6 +234,18 @@ def _settle(path: Path, month: str, rid: str, actual: dict[str, Any]) -> float:
         m["usd"] = round(max(0.0, float(m["usd"]) - before + float(actual["usd"])), 6)
         _write(path, ledger)
         return float(m["usd"])
+
+
+def _cap_note() -> str:
+    return f" / ${MONTHLY_CAP_USD:g}" if MONTHLY_CAP_USD is not None else ""
+
+
+CREDIT_LOW = "Claude API のクレジットが足りない（Max プランの月の分と買った分を使い切った。翌月のクレジットが入るまで呼べない。自動では課金されない）"
+
+
+def _credit_exhausted(e: Exception) -> bool:
+    """API のクレジットが尽きた断り（402 billing_error か、400 の「credit balance is too low」）。生成は始まっていない。"""
+    return getattr(e, "status_code", None) == 402 or "credit balance is too low" in str(e).lower()
 
 
 def ask(system: str, user: str, *, label: str, key: str | None,
@@ -272,7 +286,18 @@ def ask(system: str, user: str, *, label: str, key: str | None,
             _settle(path, month, rid, {"stop": f"error {type(e).__name__}", "usd": 0.0})
         except RepairError as e2:
             log.warning("%s: Claude API の予約を戻せない（最悪の額のまま残す）: %s", label, e2)
+        if _credit_exhausted(e):
+            raise RepairError(CREDIT_LOW) from e
         raise RepairError(f"Claude API に問い合わせられない: {type(e).__name__}: {str(e)[:200]}") from e
+    except anthropic.APIStatusError as e:
+        if _credit_exhausted(e):   # 402 billing_error（SDK に専用の型が無い）。生成は始まっていないので予約を 0 に戻す
+            try:
+                _settle(path, month, rid, {"stop": "error billing", "usd": 0.0})
+            except RepairError as e2:
+                log.warning("%s: Claude API の予約を戻せない（最悪の額のまま残す）: %s", label, e2)
+            raise RepairError(CREDIT_LOW) from e
+        raise RepairError(f"Claude API の問い合わせが途中で止まった（最悪の額 ${worst:.2f} で数える）: "
+                          f"{type(e).__name__}: {str(e)[:200]}") from e
     except anthropic.APIError as e:
         # 途中で切れた・時間切れなど。課金されたかもしれないので最悪の額の予約を残す
         raise RepairError(f"Claude API の問い合わせが途中で止まった（最悪の額 ${worst:.2f} で数える）: "
@@ -284,10 +309,10 @@ def ask(system: str, user: str, *, label: str, key: str | None,
             "model": model, "stop": msg.stop_reason, "input_tokens": inp, "output_tokens": out,
             "cache_write": cw, "cache_read": cr, "usd": usd,
         })
-        month_note = f"今月 ${total:.2f} / ${MONTHLY_CAP_USD:g}"
+        month_note = f"今月 ${total:.2f}{_cap_note()}"
     except RepairError as e:
         log.warning("%s: Claude API の使用額を記録し直せない（最悪の額 $%.2f のまま残す）: %s", label, worst, e)
-        month_note = f"記録は最悪の額 ${worst:.2f} のまま / ${MONTHLY_CAP_USD:g}"
+        month_note = f"記録は最悪の額 ${worst:.2f} のまま{_cap_note()}"
     paid = f"Claude API（{model}）の額 ${usd:.2f}・{month_note}"   # 案にならなかった回の通知の 1 行
     if msg.stop_reason == "refusal":
         category = getattr(getattr(msg, "stop_details", None), "category", None)

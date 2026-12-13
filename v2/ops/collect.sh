@@ -15,7 +15,7 @@
 #   ONECO_PY                venv の python（既定: $ONECO_V2_DIR/../.venv/bin/python）
 #   ONECO_LOG_DIR           ログ置き場（既定: $ONECO_V2_DIR/logs）
 #   DISCORD_WEBHOOK_URL     notify の送り先（無ければ表示だけ）
-#   ONECO_AI_REPAIR         1 で AI 修復を有効化（AI は Claude API。claude-opus-5-5・月 $50 まで。agy は呼ばない。
+#   ONECO_AI_REPAIR         1 で AI 修復を有効化（AI は Claude API。claude-opus-5-5・effort max。月の上限は置かず Max プランのクレジットの中で使う。agy は呼ばない。
 #                           鍵は Keychain の oneco-anthropic-api-key。無ければ「鍵が無い」と出て修復しない。docs/OPERATIONS.md 1-5）
 #   ONECO_REPAIR_CLONE      propose が PR を作る作業用 clone（既定: $ONECO_V2_DIR/../.repair-clone）
 #   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / ONECO_PAGES_PROJECT   deploy（ONECO_PAGES_PROJECT = Worker 名。無ければ deploy を飛ばす。Mac は wrangler login の OAuth でトークン不要）
