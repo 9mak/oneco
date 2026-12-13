@@ -59,6 +59,11 @@ def _run_collect(tmp_path: Path, *, with_caffeinate: bool) -> tuple[int, int, st
     return proc.pid, proc.returncode, out, record
 
 
+def _body(out: str) -> str:
+    """先頭の「#### oneco v2 collect …」の行を除いた出力。この行には tmp のパス（試験名や --basetemp を含む）が出る。"""
+    return "\n".join(line for line in out.splitlines() if not line.startswith("#### oneco v2 collect"))
+
+
 def _wait_for(path: Path, seconds: float = 10.0) -> str:
     """裏で起こした偽の caffeinate が書き終えるのを待つ（collect.sh は待たずに先へ進む）。"""
     deadline = time.monotonic() + seconds
@@ -75,17 +80,17 @@ def test_collect_sh_holds_a_sleep_assertion_while_it_runs(tmp_path: Path) -> Non
     lines = _wait_for(record).splitlines()
     assert len(lines) == 1, f"caffeinate は 1 回だけ起こす: {lines}"
     args = lines[0].split()
-    assert "-s" in args  # AC 電源のとき、蓋を閉じた DarkWake でもスリープに戻さない
+    assert "-s" in args  # AC 電源のとき、蓋を閉じた DarkWake でもスリープに戻さないための指定
     assert "-i" in args  # 蓋を開けたバッテリー駆動のアイドルスリープも止める
     assert args[args.index("-w") + 1] == str(pid)  # collect.sh 自身が終われば解ける
-    assert "caffeinate" not in out  # 起こしたことも失敗もログに出さない
+    assert "caffeinate" not in _body(out)  # 起こしたことも失敗もログに出さない
 
 
 def test_collect_sh_runs_without_caffeinate(tmp_path: Path) -> None:
     """VPS（Linux）には caffeinate が無い。無くても最後まで走り、ログにも何も出さない。"""
     _, code, out, record = _run_collect(tmp_path, with_caffeinate=False)
     assert code == 0 and "#### 完了: 全部成功" in out
-    assert "caffeinate" not in out and "not found" not in out
+    assert "caffeinate" not in _body(out) and "not found" not in _body(out)
     assert not record.exists()
 
 
