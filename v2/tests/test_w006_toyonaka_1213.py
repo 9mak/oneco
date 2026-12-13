@@ -49,7 +49,7 @@ def test_cat_fields_come_from_its_own_table():
     assert c.result is not None
     cat = c.result.animals[0]
     assert cat["species"] == "cat"
-    assert (cat["breed"], cat["color"], cat["size"], cat["sex"], cat["age"]) == ("雑種", "黒白", "中", "オス", "6～7歳")
+    assert (cat["breed"], cat["color"], cat["size"], cat["sex"], cat["age"]) == ("雑種", "黒白", "中", "オス", "6~7歳")   # 値はエンジンの NFKC で半角になる（～→~）
     assert cat["location"] == "豊中市長興寺南4丁目"
     assert cat["shelter_date"] == "12月11日"
     assert cat["note"] == "右耳カットあり、マイクロチップなし"
@@ -62,7 +62,7 @@ def test_cockatiel_is_kept_as_other_with_its_photo():
     bird = c.result.animals[1]
     assert bird["species"] == "other"   # 見出し「12月11日に収容したインコ」。犬猫以外は「その他」で載せる
     assert (bird["breed"], bird["sex"], bird["age"]) == ("オカメインコ", "不明", "不明")
-    assert bird["color"] == "ルチノー（羽毛：白、頭部：黄、頬：橙）"
+    assert bird["color"] == "ルチノー(羽毛:白、頭部:黄、頬:橙)"   # 全角のかっこ・コロンは NFKC で半角
     assert bird["location"] == "豊中市中桜塚5丁目" and bird["shelter_date"] == "12月11日"
     assert bird["note"] == "所有者明示なし"   # 下の案内（返還の手数料など）を取り込まない
     assert bird["image_url"] == "https://www.city.toyonaka.osaka.jp/kurashi/pettp-inuneko/shuyou.images/R81211inko.jpg"

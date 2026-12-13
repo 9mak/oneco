@@ -1,23 +1,32 @@
 # 豊中市: 台帳 URL は案内ページ(maigo.html)だが実際の一覧は別ページ shuyou.html なので url で上書き。
-# 1 頭 = <div class="img-area">（写真＋近くの説明文に管理番号・収容日・性別等）。動物がいない時は
-# 同じ div に no_info.gif だけが入り alt="現在、掲載する情報はありません"（img alt は get_text() に
-# 出ないため empty_text では直接検出できない）。row_filter で管理番号/収容日等の語が無い div を除外して
-# 0件にし、0件のときは no_info.gif の alt（empty_text は本文と画像の alt を照合する）で「本当に0頭」と確定させる。
+# 1 頭 = <div class="img-area">（写真と「12月11日に収容した猫」の見出し）＋直後の <div class="t-box2">（収容場所・種類・毛色・
+# 体格・性別・推定年齢・首輪・その他の表）。2026-12-11 に初めて子が載った日の作り（猫 1・インコ 1）で確かめた。
+# それまでのレシピは img-area だけを行にし「管理番号・収容日」の語を求めていたので、子がいる日に行が 0 になった（12/12 の通知）。
+# row_until で img-area から次の img-area・案内（.wysiwyg_wp）・見出し（h2）の手前までを 1 頭にまとめる。
+# 収容日は見出しの「12月11日に収容した」から（年は書かれていない）。「12月11日に収容したインコ」のように犬猫以外も載るので
+# 見出しの動物名で決め、犬・猫でなければ「その他」（allow_other）。写真の無い子は no_image.gif（写真にしない）。
+# 動物がいない時は .img-area に no_info.gif だけが入り alt="現在、掲載する情報はありません"（img alt は get_text() に
+# 出ないが、empty_text は本文と画像の alt を照合する）。その日は row_filter で行が 0 になり、alt で「本当に0頭」と確定させる。
 # 2026-10-05 監査: empty_text が「情報の更新は原則収容当日ですが…」（動物がいる日も載っている案内文）だったので、0 頭の日にだけ出る alt の文言に直した。
 # 構造が変わって行が取れなくなった日も 0 頭に見えて通知が来なくなるのを防ぐ。
 url: https://www.city.toyonaka.osaka.jp/kurashi/pettp-inuneko/shuyou.html
-rows: ".img-area"
+rows: "#main-nosub > .img-area"
+row_until: ".wysiwyg_wp, h2"
 row_filter:
-  text_has_any: ["管理番号", "収容日", "収容場所"]
-image: "img@src"
+  text_has_any: ["収容場所", "に収容した"]
+image: {selector: "img@src", exclude: ["no_image", "no_info"]}
 fields:
-  management_no: {label: "管理番号"}
-  sex: {label: "性別"}
-  shelter_date: {label: "収容日", regex: "(\\d+年\\d+月\\d+日)"}
-  breed: {label: "犬種"}
+  shelter_date: {regex: "(\\d+月\\d+日)に収容した"}
+  location: {label: "収容場所"}
+  breed: {label: "種類"}
   color: {label: "毛色"}
+  size: {label: "体格"}
+  sex: {label: "性別"}
+  age: {label: "推定年齢"}
+  note: {label: "その他"}
 species:
   from: text
   map: {"犬": dog, "猫": cat}
+  allow_other: true
 empty_text:
   - "現在、掲載する情報はありません"
