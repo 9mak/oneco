@@ -212,7 +212,7 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
         if r.status == "no_key":
             return   # 以降のページでも同じなので試さない
         if sha is not None:
-            # 案を書けた日・AI が答えなかった日（鍵が無い・上限・通信の失敗など）は「同じ失敗で直らなかった」試行に数えない
+            # 案を書けた日・AI が答えなかった日（鍵が無い・クレジット切れ・通信の失敗など）は「同じ失敗で直らなかった」試行に数えない
             counted = r.status != "ok" and attempt.get("reached") in ("answered", "ran")
             if repair_gate.record_attempt(state, s.slug, date, kind, http_status, sha, ctx, counted):
                 row["quarantine_started"] = True

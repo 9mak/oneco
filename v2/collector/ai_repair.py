@@ -6,7 +6,7 @@ agy に渡す → 返った YAML を strict schema で検査（recipe_schema）�
 
 ページ本文は自治体サイトの内容で、信頼できない入力。<untrusted_html> で囲み、中の指示には従わせない。
 
-LLM は Claude API（claude_fallback.py。モデルは claude-opus-5-5 に固定・月の上限つき）。夜の収集（run.py）と --claude を付けた
+LLM は Claude API（claude_fallback.py。モデルは claude-opus-5-5・effort max に固定。使った額は記録し、月の上限は置かない）。夜の収集（run.py）と --claude を付けた
 `collector repair` は Claude API だけを使い、agy は呼ばない（2026-12-13 運営者の決定。12/11 は agy が答えられなかった日だけの予備だった）。
 claude_ask を渡されないとき（--claude なしで手で流す `collector repair`）だけ agy（Antigravity CLI、Gemini。モデルは agy の既定のまま）。
 使える AI が無ければ status "no_key"。

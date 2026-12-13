@@ -250,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--show", action="store_true", help="成功時も返ったレシピを表示")
     a.add_argument("--no-robots", action="store_true")
     a.add_argument("--claude", action="store_true",
-                   help="AI を Claude API にする（夜の修復と同じ。agy は使わない。Keychain の鍵を使い、月の上限の中で課金される。--dry-run でも呼ぶ）")
+                   help="AI を Claude API にする（夜の修復と同じ。agy は使わない。Keychain の鍵を使い、Max プランの API クレジットから引かれる。--dry-run でも呼ぶ）")
     a.set_defaults(fn=cmd_repair)
     a = sub.add_parser("propose", help="data/proposals の案を draft PR にする（作業用 clone から。merge はオーナー）")
     a.add_argument("--dry-run", action="store_true", help="PR にする予定の案を表示するだけ")
