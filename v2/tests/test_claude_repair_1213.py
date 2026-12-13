@@ -139,7 +139,7 @@ def test_cli_claude_flag_uses_claude_only(tmp_path, proposals, agy_must_not_run,
     monkeypatch.setattr("collector.state.load_state", lambda: {"sources": {}})
     asked: list[str] = []
     monkeypatch.setattr(claude_fallback, "make_ask", lambda: _claude(asked))
-    cli.main(["repair", "x_test", "--force", "--dry-run", "--claude"])
+    cli.main(["repair", "x_test", "--force", "--dry-run", "--show", "--claude"])  # --show: 成功した日も返ったレシピを出す
     out = capsys.readouterr().out
     assert asked == ["x_test"]
     assert "Claude API が返したレシピ" in out and USAGE_NOTE in out

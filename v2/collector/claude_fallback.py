@@ -1,4 +1,5 @@
-"""agy が答えられなかった日だけ、Claude API にレシピ案を書かせる（2026-12-11 運営者の決定。W006）。
+"""Claude API にレシピ案を書かせる（W006）。夜の AI 修復は Claude API だけを使う（2026-12-13 運営者の決定）。
+12/11 に「agy が答えられなかった日だけ」の予備として足したので、名前は claude_fallback のまま。
 
 - 運営者の API クレジットの中で使い、oneco の分は月 MONTHLY_CAP_USD までに抑える。
 - モデルは MODEL に固定し、effort も EFFORT に固定する。安全の判定で断られたときだけ、API 側で FALLBACK_MODEL が
@@ -6,11 +7,11 @@
 - 使った額は data/claude_usage.json に月ごとに残す。呼ぶ前に「この 1 回の最悪の額」を予約として書き込み（書けなければ呼ばない）、
   答えが返ったら実際の額に置き換える。途中で切れた回・記録を直せなかった回は、最悪の額のまま残す（多めに数える側）。
   読み・書きは flock で 1 つずつ（夜の収集と手で流した repair が重なっても足し算が消えない）。
-- 本物を呼ぶのは、呼び出し元が claude_ask を渡したときだけ: 夜の収集（run.py）は ONECO_CLAUDE_FALLBACK=1 のとき、
-  手で流す `collector repair` は --claude を付けたとき。鍵は呼ぶ直前に macOS の Keychain（oneco-anthropic-api-key）から読み、
-  環境変数には置かない（agy などの子プロセスに渡らない）。
+- 本物を呼ぶのは、呼び出し元が claude_ask を渡したときだけ: 夜の収集（run.py。ONECO_AI_REPAIR=1 で AI 修復が動く日）と、
+  --claude を付けて手で流す `collector repair`。鍵は呼ぶ直前に macOS の Keychain（oneco-anthropic-api-key）から読み、
+  環境変数には置かない（子プロセスに渡らない）。
 - 入力（自治体ページの本文）は信頼できない。指示の扱いは ai_repair.SYSTEM_PROMPT と <untrusted_html> の囲みのとおりで、
-  返ってきた案は agy の案と同じ検査（schema・試しの実行・採用条件）を通ったものだけが data/proposals/ に残る。
+  返ってきた案は検査（schema・試しの実行・採用条件）を通ったものだけが data/proposals/ に残る。
 """
 
 from __future__ import annotations
@@ -19,7 +20,6 @@ import fcntl
 import json
 import logging
 import math
-import os
 import subprocess
 import uuid
 from collections.abc import Callable, Iterator
@@ -90,8 +90,9 @@ def make_ask() -> Ask:
 
 
 def default_ask() -> Ask | None:
-    """夜の収集用。ONECO_CLAUDE_FALLBACK=1 のときだけ make_ask()、それ以外は None（呼ばない）。"""
-    return make_ask() if os.environ.get("ONECO_CLAUDE_FALLBACK", "") == "1" else None
+    """夜の収集が repair に渡す AI。いつも Claude API（make_ask。2026-12-13 から agy は使わない）。
+    試験では conftest が None に差し替える（本物の API に届かないように）。"""
+    return make_ask()
 
 
 def _anthropic_client(**kw: Any) -> Any:

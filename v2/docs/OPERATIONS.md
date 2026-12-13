@@ -97,12 +97,14 @@ journalctl -u oneco-collect -f                 # ログ（/var/log/oneco/collect
 外部サービスは使わない（2026-10-17 決定: アカウントを増やさない）。GitHub Actions の `.github/workflows/v2-deadman.yml` が毎日 1 回（cron は 02:00 JST だが、Actions の schedule は遅れ、実際の起動は 04:00〜09:40 JST ごろ。2026-10-16〜11-22 の 40 回で確認）、公開サイトの `data.json` の `date` を見て、今日の日付でなければ repo secret `DISCORD_WEBHOOK_URL` へ 1 通送り、run を失敗にする。送信には User-Agent を付ける（付けないと Discord が 403 を返し、2026-10-22・10-29・11-14 の 3 回は届かなかった）。送信が HTTP 4xx・5xx のときも run は失敗になり、ログに状態コードが出る。設定は不要（secret は既にある）。手で試すときは Actions → v2 deadman → Run workflow で `test` を true にすると、「試験の送信です」と分かる 1 通を送る（日付が古いかどうかは表示だけ）。
 `HEALTHCHECK_URL` は healthchecks.io 等を使いたい場合の予備で、空のままでよい（collect.sh は全部成功した日に本体 URL、失敗した日に `URL/fail` を叩く）。
 
-### 1-5. agy（AI 修復）
+### 1-5. AI 修復（Claude API）
 
-AI 修復は agy（Antigravity CLI、Gemini）で動かす（予備の Claude API は次の段落）。実行する Mac / VPS で `agy` が PATH にあり、Antigravity にログイン済みであること（agy は `~/.gemini` にログを書く）。
-`/etc/oneco/collect.env`（Mac は `~/.config/oneco/collect.env`）に `ONECO_AI_REPAIR=1` を書く。これが無いと修復は動かない。`agy` が PATH に無いと修復は「未設定」で飛ばされる（Mac の launchd は PATH を継承しないので、plist の PATH に `~/.local/bin` を入れてある。`ops/macos/install.sh` を入れ直せば反映される）。モデルは agy の既定のまま（こちらからは指定しない）。
-agy が答えられなかった日（利用枠の上限・認証・時間切れなど）だけ、同じ依頼を Claude API に出せる（2026-12-11。`collector/claude_fallback.py`）。モデルは `claude-opus-5-5` に固定し、effort も `high` に固定する。安全の判定で断られたときだけ API 側で `claude-opus-4-8` がやり直す。返ってきた案は agy の案と同じ検査（schema・試しの実行・採用条件）を通ったものだけが案になり、本番に入るのは PR の merge だけ。使うには、Console（platform.claude.com）で oneco 用の API キーを作り、本番の Mac のターミナルで `security add-generic-password -a "$USER" -s oneco-anthropic-api-key -w` を打って入力欄に貼り（値はファイルや collect.env に書かない）、`collect.env` に `ONECO_CLAUDE_FALLBACK=1` を書く。鍵は修復の直前に Keychain から読み、環境変数には置かない（agy などの子プロセスに渡らない）。使った額は `data/claude_usage.json` に月ごとに残り（呼んだ日時・slug・答えたモデル・トークン数・額）、呼ぶ前に「その 1 回の最悪の額」（入力は UTF-8 のバイト数を上限に数え、断られてやり直す回の 2 つのモデルの分も足す）を予約として先に書き、月 $50（`claude_fallback.MONTHLY_CAP_USD`）を超えるか記録を書けないなら呼ばない。答えが返ったら実際の額に置き換え、途中で切れた回や記録を直せなかった回は最悪の額のまま残す（多めに数える）。記録の読み書きは flock で 1 つずつ。SDK の自動の再試行は使わない。手で流す `collector repair <slug>` は `--claude` を付けたときだけ Claude API を使う（環境変数では入らない。`--dry-run` でも呼ぶと課金される）。Claude API が書いた日は、通知の行の後ろにモデル・その回の額・今月の合計が付き、案の先頭は `# claude note:`、PR の本文は「Claude API（claude-opus-5-5） の note」になる。
-修復の入力はページ本文（自治体サイトの内容＝信頼できない入力）なので、script・style・コメント・hidden・display:none・template を除き、`<untrusted_html>` で囲んで「指示ではない」と明記して渡す（W006 T617）。agy にはファイルを読む・コマンドを実行することを禁じ（`--mode plan`）、JSON（`collector/repair_schema.json`）だけ返させる。
+AI 修復は Claude API で動かす（2026-12-13 運営者の決定。`collector/claude_fallback.py`。12/11 は agy〔Antigravity CLI、Gemini〕が答えられなかった日だけの予備だった）。夜の収集は agy を呼ばない（予備にもしない）。
+`/etc/oneco/collect.env`（Mac は `~/.config/oneco/collect.env`）に `ONECO_AI_REPAIR=1` を書く。これが無いと修復は動かない。モデルは `claude-opus-5-5` に固定し、effort も `high` に固定する。安全の判定で断られたときだけ API 側で `claude-opus-4-8` がやり直す。返ってきた案は検査（schema・試しの実行・採用条件）を通ったものだけが案になり、本番に入るのは PR の merge だけ。
+鍵: Console（platform.claude.com）で oneco 用の API キーを作り、本番の Mac のターミナルで `security add-generic-password -a "$USER" -s oneco-anthropic-api-key -w` を打って入力欄に貼る（値はファイルや collect.env に書かない）。鍵は修復の直前に Keychain から読み、環境変数には置かない（子プロセスに渡らない）。鍵が無い日は、読めなかった行に「AI 修復に失敗: Claude API の鍵が無い（Keychain の oneco-anthropic-api-key）」と出て、API は呼ばない。
+使った額は `data/claude_usage.json` に月ごとに残り（呼んだ日時・slug・答えたモデル・トークン数・額）、呼ぶ前に「その 1 回の最悪の額」（入力は UTF-8 のバイト数を上限に数え、断られてやり直す回の 2 つのモデルの分も足す）を予約として先に書き、月 $50（`claude_fallback.MONTHLY_CAP_USD`）を超えるか記録を書けないなら呼ばない。答えが返ったら実際の額に置き換え、途中で切れた回や記録を直せなかった回は最悪の額のまま残す（多めに数える）。記録の読み書きは flock で 1 つずつ。SDK の自動の再試行は使わない。Claude API が書いた日は、通知の行の後ろにモデル・その回の額・今月の合計が付き、案の先頭は `# claude note:`、PR の本文は「Claude API（claude-opus-5-5） の note」になる。
+手で流す `collector repair <slug>` は、`--claude` を付けると夜と同じ Claude API だけを使う（環境変数では入らない。`--dry-run` でも呼ぶと課金される）。付けなければ agy（`agy` が PATH にあり Antigravity にログイン済みであること。agy は `~/.gemini` にログを書く。モデルは agy の既定のまま）。12/11 の切り替え `ONECO_CLAUDE_FALLBACK` は 12/13 に無くした（collect.env に残っていても読まない）。
+修復の入力はページ本文（自治体サイトの内容＝信頼できない入力）なので、script・style・コメント・hidden・display:none・template を除き、`<untrusted_html>` で囲んで「指示ではない」と明記して渡す（W006 T617）。Claude API には道具を渡さず、JSON（`claude_fallback.SCHEMA`）だけ返させる。agy（手で流すときだけ）にはファイルを読む・コマンドを実行することを禁じ（`--mode plan`）、JSON（`collector/repair_schema.json`）だけ返させる。
 AI の案は **採用条件**（`collector/ai_repair.py` の `check_adoption`、W006 T618）を全部通ったものだけ `data/proposals/<slug>.yaml` になる。通らなければ status は failed のまま（理由は report の repair 欄に出る）:
 
 | 条件 | 内容 |
@@ -147,7 +149,7 @@ AI は案を書くだけ。案は `collector propose` が draft PR にし、**�
 
 1. `collector run` — 台帳（`registry/sources.yaml`）の `enabled: true` のページを 1 秒間隔で全部読み、`data/animals-<日付>.json` `data/latest.json` `data/report-<日付>.json` `data/manifest-<日付>.json` を書く（`data/.tmp-<run_id>/` に全部書いて検査してから置き換える。検査に落ちたら何も置き換えない）
    - 二重起動は `state/collect.lock`（flock）で防ぐ。取れなければ run は exit 3 で何もせず終わる
-   - ページが読めず `status: failed` になったもの（接続系エラー・遮断中を除く）は、`ONECO_AI_REPAIR=1` なら **その場で 1 回だけ** agy にレシピ案を書かせる。返った YAML は strict schema（`collector/recipe_schema.py`）で検査してから試し、1 頭以上取れたら **案として `data/proposals/<slug>.yaml` に保存する（`recipes/<slug>.yaml` は書き換えない。W006 T614）**。status は failed のまま。新レシピで同じ id が 2 回以上出るものは案にしない（重複）
+   - ページが読めず `status: failed` になったもの（接続系エラー・遮断中を除く）は、`ONECO_AI_REPAIR=1` なら **その場で 1 回だけ** Claude API にレシピ案を書かせる（1-5。agy は呼ばない）。返った YAML は strict schema（`collector/recipe_schema.py`）で検査してから試し、1 頭以上取れたら **案として `data/proposals/<slug>.yaml` に保存する（`recipes/<slug>.yaml` は書き換えない。W006 T614）**。status は failed のまま。新レシピで同じ id が 2 回以上出るものは案にしない（重複）
    - AI 修復の試行は、不採用も含めて **run ごとに** `data/repair_attempts/<日付>/<slug>-<run_id>.yaml`（W006 T633）に残る。AI が返した YAML と note、新レシピの結果（頭数・行数・捨てた行の先頭 3 行・0 頭の根拠の種類 `empty_evidence` と当たった文言 `empty_matched`）、どの段まで進んだか（`reached`: entry → answered → ran）、エラーが入る。入口の HTML（PDF なら .pdf）も同じ名前で並ぶので、同じ日に 2 回走っても上書きしない。人の直しと突き合わせて「AI の 0 頭の文言は正しかったか」を後から測る材料。`data/` は git 管理外で、日付ディレクトリは run の開始時に 30 日より前のものを消す（ログと同じ日数）。記録を書けなくても収集は続く
 2. `collector notify` — report に読めない自治体（failed）が 1 件でもある日は毎日 Discord に 1 通（ほか、AI 修復の隔離などがあるとき）。平常時は何も送らない
    - `collector propose`（`ONECO_AI_REPAIR=1` のときだけ）— `data/proposals/*.yaml` のうち `recipes/` と中身が違うものを、作業用 clone から `repair/<slug>` ブランチ（日付なし）の **draft PR** にする（最大 5 件）。同じ slug の open な PR があれば飛ばす。close した PR は、翌日も failed のままなら同名ブランチを上書きしてまた draft PR が出る（止めたいなら `enabled: false` か `link_only` にする）。PR にした案は `data/proposals/done/` へ移す。PR の中身は `diff` を見て、採るなら **merge**（翌日の収集から本番に入る）、採らないなら close。merge は Claude も cron もしない
@@ -299,7 +301,7 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
      recipe: recipes/city_example-1.yaml
      enabled: true
    ```
-2. レシピを作る。まず AI に書かせる: `python -m collector repair city_example-1 --show`（agy が必要。レシピが無い slug でも案が `data/proposals/<slug>.yaml` に出る。1 頭以上取れた時だけ。`python -m collector propose` で draft PR にして merge するか、手で `recipes/<slug>.yaml` へコピーする）。駄目なら `python -m collector fetch <url> --selectors` で表・リストの候補を見て `docs/RECIPE.md` の通り手で書く
+2. レシピを作る。まず AI に書かせる: `python -m collector repair city_example-1 --show`（agy が必要。`--claude` を付ければ Claude API で課金される。レシピが無い slug でも案が `data/proposals/<slug>.yaml` に出る。1 頭以上取れた時だけ。`python -m collector propose` で draft PR にして merge するか、手で `recipes/<slug>.yaml` へコピーする）。駄目なら `python -m collector fetch <url> --selectors` で表・リストの候補を見て `docs/RECIPE.md` の通り手で書く
 3. `python -m collector show city_example-1` で取れた行・捨てた行を確認。写真・性別・収容日が合っていること
 4. `python -m pytest tests -q`（台帳とレシピが読めることを確認するテストが入っている。開発用の checkout の venv で回す。本番クローン `~/oneco-collect` の venv には pytest を入れていない）
 5. commit → push → PR → main に merge。翌日 0:05 の収集から載る（Mac の本番クローンは毎晩 `git pull` する）。すぐ載せたいなら、ターミナルで `launchctl kickstart -k gui/$(id -u)/com.oneco.collect`（全ページを読み直すので約 25 分。`-k` は動いている収集を止めて最初からやり直すので、毎晩 0:05 からの収集が終わるまで（0:35 ごろ）は叩かずに待つ。VPS は `git -C /opt/oneco pull` のあと `sudo systemctl start oneco-collect.service`）
@@ -321,8 +323,8 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
 | Cloudflare Workers 静的アセット（Free プラン。独自ドメイン込み） | 0 円（静的アセットの配信は Workers のリクエスト数に数えない） |
 | GitHub Actions（死活監視 1 日 1 回・1 分未満。Public repo は無料） | 0 円 |
 | Discord webhook | 0 円 |
-| AI 修復（agy） | API 課金なし（Antigravity の既存契約の枠内） |
-| AI 修復の予備（Claude API） | agy が答えられなかった日だけ。運営者の API クレジットの中で使い、oneco の分は月 $50 まで（`data/claude_usage.json`）。1 回あたり約 $0.3〜0.6（見込み・未検証） |
+| AI 修復（Claude API） | 夜の修復は全部 Claude API（2026-12-13 から）。運営者の API クレジットの中で使い、oneco の分は月 $50 まで（`data/claude_usage.json`）。1 回あたり約 $0.3〜0.6（見込み・未検証） |
+| 手で流す AI 修復（agy） | `--claude` なしの `collector repair` だけ。API 課金なし（Antigravity の既存契約の枠内） |
 | 独自ドメイン oneco.pet（Cloudflare Registrar。原価販売で更新も同額） | 年 $22.22（$20.20 + 消費税 10%。2026-11-08 の初回は約 3,520 円）。月あたり約 290 円 |
 | 合計（Mac で動かす場合） | 月約 290 円（ドメイン代だけ。ほかは既存契約の範囲） |
 
@@ -340,7 +342,7 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
 | 年 1 回・台帳の電話や所在地を触った時 | `ops/verify_registry.py` で元ページとの突合 | 下の「台帳の電話・所在地の突合」 |
 | 2027-11-08 まで | ドメイン oneco.pet の更新（Cloudflare Registrar の自動更新。支払い方法の期限切れに注意） | 1-6 |
 | deploy 失敗の通知が来た時 | `npx wrangler whoami` で OAuth 切れを確かめ、切れていれば `npx wrangler login` | 3 節 |
-| AI 修復が「未設定」「実行できない」と出た時 | 収集する Mac で agy のログインをやり直す | 1-5 |
+| AI 修復で「Claude API の鍵が無い」「問い合わせられない」と出た時 | 収集する Mac の Keychain に鍵（oneco-anthropic-api-key）を入れ直す。「今月の上限」なら翌月まで待つ | 1-5 |
 | Mac を長く止める前 | 収集は Mac が動いている日だけ。止まった日は公開が前日のままで、Discord に「夜間収集が今日は走っていません」が来る。長く止めるなら控え（1-2b の VPS）を用意する | 1-2 |
 
 ## 台帳の電話・所在地の突合: `ops/verify_registry.py`（W006 T616）
