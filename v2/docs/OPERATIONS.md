@@ -32,7 +32,7 @@ vi ~/.config/oneco/collect.env        # ONECO_PAGES_PROJECT（Worker 名）・DI
 launchctl kickstart -k gui/$(id -u)/com.oneco.collect && tail -f ~/oneco-collect/v2/logs/launchd.log   # 1 回手で動かして確認
 ```
 
-- 毎日 0:05 JST に `ops/macos/collect-launchd.sh` が動く: `git pull --ff-only origin main`（失敗したら前回のコードで続行）→ `ops/collect.sh`（run → notify → build → deploy）。**main に merge すれば翌日の収集から反映される**。Mac が寝ていて逃した日は起きたときに 1 回動く
+- 毎日 0:05 JST に `ops/macos/collect-launchd.sh` が動く: `git pull --ff-only origin main`（失敗したら前回のコードで続行）→ `ops/collect.sh`（run → notify → build → deploy）。**main に merge すれば翌日の収集から反映される**。Mac が寝ていて逃した日は起きたときに 1 回動く。`collect.sh` は動いている間だけ `caffeinate -i -s` でスリープを止める（蓋を閉じた夜に、収集の途中でスリープへ戻って公開が朝になるのを防ぐ。`-s` は AC 電源のときだけ効く）
 - ログは `~/oneco-collect/v2/logs/collect-<日付>.log`（collect.sh）と `launchd.log`（起動まわり）。`launchctl print gui/$(id -u)/com.oneco.collect` で状態と last exit code
 - `data/`（日次 JSON）と `site/dist/` は本番クローン側に溜まる。開発用 checkout の `data/` は手元の試し読み用で、公開には使われない
 - 場所を変えるなら `ONECO_RUN_DIR=... bash v2/ops/macos/install.sh`（保護フォルダの下は拒否される）。解除は `bash v2/ops/macos/install.sh --remove`（クローンと collect.env は残る）
