@@ -3822,17 +3822,18 @@ sources:
   phone: 03-3302-3507
   address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
   contact_scope: operator
-  url: https://shuyojoho.metro.tokyo.lg.jp/
+  url: https://www.hokeniryo.metro.tokyo.lg.jp/shisetsu/jigyosyo/douso
   verified_at: '2026-10-15'
   verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/"
   verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/"
-  note: "県のまとめページ。個体の収容先（保健所）は別のことがある"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある 2026-12-11 東京都動物愛護相談センターから、センターのホームページと「ワンニャンとうきょう」の資料は個人的かつ非営利的な目的に限り複製・使用できる、oneco への写真の掲載は不特定多数が見られるので個人的な利用に当たらず、写真の転載は遠慮してほしい、リンクはトップページなら原則自由で、収容されている動物は動物愛護相談センターのページ（保健医療局）をリンク先にしてほしいと返事（T630・T655）。写真は外す（方針 10）。文字は返事が触れていないが、理由は文字にも当たりうるので、聞き直し、返事が来るまでは文字も外してリンクだけにする（link_only・photo no。方針 11）。url は指定の動物愛護相談センターのページにした。文字が可と言われたら、url を一覧のページ（https://shuyojoho.metro.tokyo.lg.jp/）に戻してrecipe に戻す（レシピは残す）。電話・所在地の確かめた日とページは一覧のページのまま（リンクのみの間は表示しない）。"
   kind: sheltered
   species: dog
-  mode: recipe
+  mode: link_only
   recipe: recipes/shuyojoho_tokyo-1.yaml
   enabled: true
   link_site: 東京都公式ホームページ
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/shuyojoho_tokyo.py
     requires_js: false
@@ -3846,17 +3847,18 @@ sources:
   phone: 03-3302-3507
   address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
   contact_scope: operator
-  url: https://shuyojoho.metro.tokyo.lg.jp/cat
+  url: https://www.hokeniryo.metro.tokyo.lg.jp/shisetsu/jigyosyo/douso
   verified_at: '2026-10-15'
   verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/cat"
   verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/cat"
-  note: "県のまとめページ。個体の収容先（保健所）は別のことがある"
+  note: "県のまとめページ。個体の収容先（保健所）は別のことがある 2026-12-11 東京都動物愛護相談センターから、センターのホームページと「ワンニャンとうきょう」の資料は個人的かつ非営利的な目的に限り複製・使用できる、oneco への写真の掲載は不特定多数が見られるので個人的な利用に当たらず、写真の転載は遠慮してほしい、リンクはトップページなら原則自由で、収容されている動物は動物愛護相談センターのページ（保健医療局）をリンク先にしてほしいと返事（T630・T655）。写真は外す（方針 10）。文字は返事が触れていないが、理由は文字にも当たりうるので、聞き直し、返事が来るまでは文字も外してリンクだけにする（link_only・photo no。方針 11）。url は指定の動物愛護相談センターのページにした。文字が可と言われたら、url を一覧のページ（https://shuyojoho.metro.tokyo.lg.jp/cat）に戻してrecipe に戻す（レシピは残す）。電話・所在地の確かめた日とページは一覧のページのまま（リンクのみの間は表示しない）。"
   kind: sheltered
   species: mixed    # 2026-10-05: 「猫・その他」タブ。種別はレシピで動物名から決める
-  mode: recipe
+  mode: link_only
   recipe: recipes/shuyojoho_tokyo-2.yaml
   enabled: true
   link_site: 東京都公式ホームページ
+  photo: "no"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/shuyojoho_tokyo.py
     requires_js: false
@@ -3870,18 +3872,18 @@ sources:
   phone: 03-3302-3507
   address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
   contact_scope: operator
-  url: https://shuyojoho.metro.tokyo.lg.jp/generals
+  url: https://wannyan.metro.tokyo.lg.jp/
   verified_at: '2026-11-29'
   verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/generals"
   verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/generals"
   kind: adoption
   species: dog
-  mode: recipe
+  mode: link_only
   recipe: recipes/tokyo_jouto-1.yaml
-  photo: pending
+  photo: "no"
   enabled: true
   link_site: 東京都公式ホームページ
-  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（犬のタブ）。里親募集の掲載元が 1 つも無かった東京都に足した（2026-11-29 POLICY.md 方針 13。収容動物情報の shuyojoho_tokyo-1・2 と同じサイトでパスが違い、管理番号の系列も別）。2026-11-29 の犬は 0 頭（「現在、犬の譲渡動物情報はありません。」。2026-10 より前の版は「現在、譲渡動物情報はありません。」）。この文は Wayback の犬タブ 9 版のうち 0 頭の 8 版にだけ出て、犬のいた 2024-04-21 の版には出ない。八王子市・町田市のページは収容した動物を都の多摩支所へ移すと案内するだけで、市の一覧は無い。個体ページの問い合わせ先の見出し（本所・多摩支所）は location に出す。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）"
+  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（犬のタブ）。里親募集の掲載元が 1 つも無かった東京都に足した（2026-11-29 POLICY.md 方針 13。収容動物情報の shuyojoho_tokyo-1・2 と同じサイトでパスが違い、管理番号の系列も別）。2026-11-29 の犬は 0 頭（「現在、犬の譲渡動物情報はありません。」。2026-10 より前の版は「現在、譲渡動物情報はありません。」）。この文は Wayback の犬タブ 9 版のうち 0 頭の 8 版にだけ出て、犬のいた 2024-04-21 の版には出ない。八王子市・町田市のページは収容した動物を都の多摩支所へ移すと案内するだけで、市の一覧は無い。個体ページの問い合わせ先の見出し（本所・多摩支所）は location に出す。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1） 2026-12-11 東京都動物愛護相談センターから、センターのホームページと「ワンニャンとうきょう」の資料は個人的かつ非営利的な目的に限り複製・使用できる、oneco への写真の掲載は不特定多数が見られるので個人的な利用に当たらず、写真の転載は遠慮してほしい、リンクはトップページなら原則自由で、譲渡対象の動物は「ワンニャンとうきょう」のトップをリンク先にしてほしいと返事（T630・T655）。写真は外す（方針 10）。文字は返事が触れていないが、理由は文字にも当たりうるので、聞き直し、返事が来るまでは文字も外してリンクだけにする（link_only・photo no。方針 11）。url は指定のワンニャンとうきょうのトップにした。文字が可と言われたら、url を一覧のページ（https://shuyojoho.metro.tokyo.lg.jp/generals）に戻してrecipe に戻す（レシピは残す）。電話・所在地の確かめた日とページは一覧のページのまま（リンクのみの間は表示しない）。"
 - slug: tokyo_jouto-2
   name: 東京都動物愛護相談センター（譲渡動物情報・猫・その他）
   municipality: 東京都
@@ -3889,18 +3891,18 @@ sources:
   phone: 03-3302-3507
   address: 〒156-0056 東京都世田谷区八幡山二丁目9番地11号（東京都動物愛護相談センター）
   contact_scope: operator
-  url: https://shuyojoho.metro.tokyo.lg.jp/generals/cat
+  url: https://wannyan.metro.tokyo.lg.jp/
   verified_at: '2026-11-29'
   verified_phone_url: "https://shuyojoho.metro.tokyo.lg.jp/generals/cat"
   verified_address_url: "https://shuyojoho.metro.tokyo.lg.jp/generals/cat"
   kind: adoption
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/tokyo_jouto-2.yaml
-  photo: pending
+  photo: "no"
   enabled: true
   link_site: 東京都公式ホームページ
-  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（猫・その他のタブ）。作りは犬のタブ（tokyo_jouto-1）と同じ。2026-11-29 は猫 8 頭（本所 2・多摩支所 6）。「猫・その他」なので個体ページの動物名で種別を決め、犬猫以外は「その他」で載せる（shuyojoho_tokyo-2 と同じ）。0 頭の日の書き方は未確認（Wayback の猫タブ 9 版はどれも猫のいる日）で empty_text は書かない。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1）"
+  note: "東京都動物愛護相談センター「ワンニャンとうきょう」の譲渡動物情報（猫・その他のタブ）。作りは犬のタブ（tokyo_jouto-1）と同じ。2026-11-29 は猫 8 頭（本所 2・多摩支所 6）。「猫・その他」なので個体ページの動物名で種別を決め、犬猫以外は「その他」で載せる（shuyojoho_tokyo-2 と同じ）。0 頭の日の書き方は未確認（Wayback の猫タブ 9 版はどれも猫のいる日）で empty_text は書かない。写真は規約・自治体の返事とも確認できていないので photo: pending（方針 1） 2026-12-11 東京都動物愛護相談センターから、センターのホームページと「ワンニャンとうきょう」の資料は個人的かつ非営利的な目的に限り複製・使用できる、oneco への写真の掲載は不特定多数が見られるので個人的な利用に当たらず、写真の転載は遠慮してほしい、リンクはトップページなら原則自由で、譲渡対象の動物は「ワンニャンとうきょう」のトップをリンク先にしてほしいと返事（T630・T655）。写真は外す（方針 10）。文字は返事が触れていないが、理由は文字にも当たりうるので、聞き直し、返事が来るまでは文字も外してリンクだけにする（link_only・photo no。方針 11）。url は指定のワンニャンとうきょうのトップにした。文字が可と言われたら、url を一覧のページ（https://shuyojoho.metro.tokyo.lg.jp/generals/cat）に戻してrecipe に戻す（レシピは残す）。電話・所在地の確かめた日とページは一覧のページのまま（リンクのみの間は表示しない）。"
 - slug: city_utsunomiya
   name: 宇都宮市（迷子犬・負傷猫）
   municipality: 宇都宮市
