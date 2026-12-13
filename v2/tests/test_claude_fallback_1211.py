@@ -1,8 +1,9 @@
-"""agy が答えられなかったときだけ、Claude API でレシピ案を書かせる（2026-12-11 の決定。W006）。
+"""Claude API でレシピ案を書かせる（2026-12-11 の決定。W006）。12/11 は agy が答えられなかったときだけの予備だった。
+2026-12-13 の決定で、夜の AI 修復は Claude API だけになった（agy は呼ばない。test_claude_repair_1213.py）。
 
 - モデルは claude-opus-5-5 に固定し、effort も high に固定する。安全の判定で断られたときだけ、API 側で claude-opus-4-8 がやり直す。
 - 使った額は data/claude_usage.json に月ごとに記録し、月 $50 に届く呼び出しはしない（運営者の API クレジットの中で使う）。
-- 本番（collect.env の ONECO_CLAUDE_FALLBACK=1 と Keychain の鍵）でだけ動く。試験は本物の API を呼ばない（client を差し替える）。
+- 本番（collect.env の ONECO_AI_REPAIR=1 と Keychain の鍵）でだけ動く。試験は本物の API を呼ばない（client を差し替える）。
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ PAGE = """<html><body><h2>保護犬情報</h2>
 OLD_RECIPE = "# 古い（サイト改修前）\nrows: \"ul.animals > li\"\nfields:\n  sex: {label: \"性別\"}\n"
 NEW_RECIPE = "# 1 頭 = table.list の tr\nrows: \"table.list tr\"\nfields:\n  sex: \"td:nth-of-type(2)\"\n  shelter_date: \"td:nth-of-type(3)\"\n"
 NOW = datetime(2026, 12, 12, 0, 10)
+KEYCHAIN_KEY = claude_fallback.keychain_key  # conftest が試験ごとに差し替える前の本物（import の時点で取っておく）
 
 
 def _source(tmp_path: Path) -> Source:
@@ -273,15 +275,8 @@ def test_answer_without_text_is_an_error(tmp_path):
         _ask(FakeClient(_message(None)), tmp_path)
 
 
-def test_default_ask_only_when_enabled(monkeypatch):
-    monkeypatch.delenv("ONECO_CLAUDE_FALLBACK", raising=False)
-    assert claude_fallback.default_ask() is None
-    monkeypatch.setenv("ONECO_CLAUDE_FALLBACK", "1")
-    assert callable(claude_fallback.default_ask())
-    assert callable(claude_fallback.make_ask())
-
-
 def test_key_is_read_from_keychain(monkeypatch):
+    monkeypatch.setattr(claude_fallback, "keychain_key", KEYCHAIN_KEY)
     seen = {}
 
     def fake_run(cmd, **kw):
@@ -301,7 +296,7 @@ def _failing_agy(prompt: str, schema: Path, timeout: int) -> dict:
     raise RepairError("agy が失敗: status='ERROR'")
 
 
-def test_agy_failure_falls_back_to_claude(tmp_path, proposals, monkeypatch):
+def test_claude_answer_becomes_a_proposal_with_claude_notes(tmp_path, proposals, monkeypatch):
     monkeypatch.setattr(ai_repair.shutil, "which", lambda name: "/usr/local/bin/agy")
     asked: list[tuple[str, str, str]] = []
 
@@ -321,26 +316,7 @@ def test_agy_failure_falls_back_to_claude(tmp_path, proposals, monkeypatch):
     assert "# claude note: 表の行を 1 頭とした" in text and "# agy note" not in text
     assert "# claude model: claude-opus-5-5" in text
     assert attempt["llm"] == "claude" and attempt["reached"] == "ran"
-    assert "agy が失敗" in attempt["agy_error"]
-
-
-def test_agy_success_does_not_call_claude(tmp_path, proposals, monkeypatch):
-    monkeypatch.setattr(ai_repair.shutil, "which", lambda name: "/usr/local/bin/agy")
-    r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}),
-               ask=lambda p, s, t: {"recipe_yaml": NEW_RECIPE, "note": "n"},
-               claude_ask=lambda system, user, label: pytest.fail("agy が答えたので呼ばない"))
-    assert r.status == "ok" and r.llm == "agy" and r.llm_note == ""
-
-
-def test_both_failures_are_reported(tmp_path, proposals, monkeypatch):
-    monkeypatch.setattr(ai_repair.shutil, "which", lambda name: "/usr/local/bin/agy")
-
-    def failing_claude(system: str, user: str, label: str) -> dict:
-        raise RepairError("Claude API の今月の上限（$50）に届く")
-
-    r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}), ask=_failing_agy, claude_ask=failing_claude)
-    assert r.status == "failed"
-    assert "agy が失敗" in (r.error or "") and "上限（$50）" in (r.error or "")
+    assert "agy_error" not in attempt   # 2026-12-13 から agy は呼ばない
 
 
 def test_claude_is_used_when_agy_is_missing(tmp_path, proposals, monkeypatch):
@@ -353,7 +329,6 @@ def test_claude_is_used_when_agy_is_missing(tmp_path, proposals, monkeypatch):
 
 def test_repair_never_looks_for_the_real_claude_itself(tmp_path, proposals, monkeypatch):
     """repair() は渡された claude_ask だけを使い、本物の Claude API（Keychain の鍵）を自分では探さない。"""
-    monkeypatch.setenv("ONECO_CLAUDE_FALLBACK", "1")
     monkeypatch.setattr(claude_fallback, "default_ask", lambda: pytest.fail("本物の Claude API を探してはいけない"))
     monkeypatch.setattr(ai_repair.shutil, "which", lambda name: "/usr/local/bin/agy")
     r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}), ask=_failing_agy)
@@ -361,7 +336,6 @@ def test_repair_never_looks_for_the_real_claude_itself(tmp_path, proposals, monk
 
 
 def test_no_agy_and_no_claude_is_no_key(tmp_path, monkeypatch):
-    monkeypatch.delenv("ONECO_CLAUDE_FALLBACK", raising=False)
     monkeypatch.setattr(ai_repair.shutil, "which", lambda name: None)
     r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}))
     assert r.status == "no_key"
@@ -388,30 +362,10 @@ def test_run_note_shows_claude_usage():
     assert run._llm_suffix(SimpleNamespace(llm="agy", llm_note="")) == ""
 
 
-def test_run_passes_claude_only_from_the_env(tmp_path, proposals, monkeypatch):
-    """夜の収集は ONECO_CLAUDE_FALLBACK=1（default_ask）のときだけ Claude API を repair に渡す。"""
-    from collector.run import run
-
-    monkeypatch.setattr(ai_repair.shutil, "which", lambda name: "/usr/local/bin/agy")
-    monkeypatch.setattr(ai_repair, "ask_agy", _failing_agy)
-    called: list[str] = []
-
-    def fake_claude(system: str, user: str, label: str) -> dict:
-        called.append(label)
-        return {"recipe_yaml": NEW_RECIPE, "note": "n", "_model": "claude-opus-5-5",
-                "_usage_note": "Claude API（claude-opus-5-5）で書いた（$0.10・今月 $0.10 / $50）"}
-
-    monkeypatch.setattr(claude_fallback, "default_ask", lambda: fake_claude)
-    out = run([_source(tmp_path)], "2026-12-12", out_dir=tmp_path / "data", fetcher=FakeFetcher({URL: PAGE}), enabled=True)
-    assert called == ["x_test"]
-    assert "Claude API（claude-opus-5-5）で書いた（$0.10・今月 $0.10 / $50）" in out["sources"][0]["repair"]
-
-
 def test_cli_repair_uses_claude_only_with_the_flag(tmp_path, monkeypatch, capsys):
-    """手で流す collector repair は、環境変数があっても --claude を付けたときだけ Claude API を使う。"""
+    """手で流す collector repair は、--claude を付けたときだけ Claude API を使う（付けなければ agy）。"""
     from collector import __main__ as cli
 
-    monkeypatch.setenv("ONECO_CLAUDE_FALLBACK", "1")
     src = _source(tmp_path)
     monkeypatch.setattr(cli, "load_sources", lambda: [src])
     monkeypatch.setattr(cli, "Fetcher", lambda **kw: FakeFetcher({URL: PAGE}))
