@@ -856,7 +856,6 @@ def _repair(
         llm = meta["llm"] = "claude"
         try:
             answer = claude_ask(SYSTEM_PROMPT, user, slug)
-            raw_yaml = _recipe_yaml(answer, "Claude API")
         except claude_fallback.PaidRepairError as e:
             # 答えは返った（課金された）が案にならなかった。同じ失敗で直らなかった試行に数え（夜の収集の隔離）、額を通知に出す
             meta["llm_note"] = e.usage_note
@@ -870,6 +869,13 @@ def _repair(
             return RepairResult(slug, "failed", error=f"Claude API に問い合わせられない: {type(e).__name__}: {e}")
         meta["llm_note"] = str(answer.get("_usage_note") or "")
         meta["llm_model"] = str(answer.get("_model") or claude_fallback.MODEL)
+        try:
+            raw_yaml = _recipe_yaml(answer, "Claude API")
+        except RepairError as e:
+            # recipe_yaml が無い・空の答え（「直せない」など）も課金された回なので、数えて額を出す（12/13 reviewer 2 回目）
+            if attempt is not None:
+                attempt["reached"] = "answered"
+            return RepairResult(slug, "failed", error=str(e))
     else:
         llm = meta["llm"] = "agy"
         if agy is None:  # 上で no_key を返しているので来ない（型のため）
