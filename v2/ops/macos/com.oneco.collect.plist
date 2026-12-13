@@ -32,7 +32,7 @@
     <string>__V2_DIR__/logs</string>
     <key>TZ</key>
     <string>Asia/Tokyo</string>
-    <!-- npx（wrangler）と node が要る。Homebrew の場所を先頭に。__HOME__/.local/bin は agy（AI 修復。ONECO_AI_REPAIR=1 のとき）の場所 -->
+    <!-- npx（wrangler）と node が要る。Homebrew の場所を先頭に。__HOME__/.local/bin は agy の場所（2026-12-13 から夜の AI 修復は Claude API で、agy は呼ばない） -->
     <key>PATH</key>
     <string>/opt/homebrew/bin:/usr/local/bin:__HOME__/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>

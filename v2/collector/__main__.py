@@ -153,7 +153,7 @@ def cmd_promote(args: argparse.Namespace) -> int:
 
 
 def cmd_repair(args: argparse.Namespace) -> int:
-    """読めなくなった slug のレシピ案を agy に書かせる。0=保存した 1=失敗 2=agy 無し/slug 無し"""
+    """読めなくなった slug のレシピ案を AI に書かせる（--claude なら Claude API だけ、無ければ agy）。0=保存した 1=失敗 2=AI 無し/slug 無し"""
     from .ai_repair import repair
     from .run import collect_one
 
@@ -243,14 +243,14 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("promote", help="animals-<date>.json を latest.json に戻す（回線断などで据え置かれた日を確認のうえ公開）")
     a.add_argument("--date", required=True, help="YYYY-MM-DD")
     a.set_defaults(fn=cmd_promote)
-    a = sub.add_parser("repair", help="読めなくなった slug のレシピ案を agy に書かせて data/proposals/ に保存する（PATH に agy が必要）")
+    a = sub.add_parser("repair", help="読めなくなった slug のレシピ案を AI に書かせて data/proposals/ に保存する（--claude なら Claude API、無ければ agy）")
     a.add_argument("slug", help="台帳の slug（完全一致）")
     a.add_argument("--dry-run", action="store_true", help="レシピを作って試すだけで保存しない")
     a.add_argument("--force", action="store_true", help="今読めていても書き直す")
     a.add_argument("--show", action="store_true", help="成功時も返ったレシピを表示")
     a.add_argument("--no-robots", action="store_true")
     a.add_argument("--claude", action="store_true",
-                   help="agy が答えられなかったら Claude API にも頼む（Keychain の鍵を使い、月の上限の中で課金される。--dry-run でも呼ぶ）")
+                   help="AI を Claude API にする（夜の修復と同じ。agy は使わない。Keychain の鍵を使い、月の上限の中で課金される。--dry-run でも呼ぶ）")
     a.set_defaults(fn=cmd_repair)
     a = sub.add_parser("propose", help="data/proposals の案を draft PR にする（作業用 clone から。merge はオーナー）")
     a.add_argument("--dry-run", action="store_true", help="PR にする予定の案を表示するだけ")

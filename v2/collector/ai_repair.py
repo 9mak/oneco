@@ -6,9 +6,10 @@ agy に渡す → 返った YAML を strict schema で検査（recipe_schema）�
 
 ページ本文は自治体サイトの内容で、信頼できない入力。<untrusted_html> で囲み、中の指示には従わせない。
 
-LLM は agy（Antigravity CLI、Gemini）。モデルは agy の既定のまま。agy が答えられなかった日だけ（利用枠の上限・認証・時間切れなど）、
-Claude API（claude_fallback.py。モデルは claude-opus-5-5 に固定・月の上限つき）に同じ依頼を出す（2026-12-11 運営者の決定）。
-agy も Claude API も使えなければ status "no_key"。
+LLM は Claude API（claude_fallback.py。モデルは claude-opus-5-5 に固定・月の上限つき）。夜の収集（run.py）と --claude を付けた
+`collector repair` は Claude API だけを使い、agy は呼ばない（2026-12-13 運営者の決定。12/11 は agy が答えられなかった日だけの予備だった）。
+claude_ask を渡されないとき（--claude なしで手で流す `collector repair`）だけ agy（Antigravity CLI、Gemini。モデルは agy の既定のまま）。
+使える AI が無ければ status "no_key"。
 案は collector propose が draft PR にし、オーナーが merge したときだけ本番に入る。
 """
 
@@ -85,7 +86,7 @@ class RepairResult:
     saved: bool = False  # 案（data/proposals/<slug>.yaml）を保存した。本番レシピは書き換えない
     proposal_path: Path | None = None
     note: str = ""  # agy（か Claude API）の note（PR 本文に載せる）
-    llm: str = "agy"  # 案を書いた AI。agy が答えられなかった日だけ "claude"
+    llm: str = "agy"  # 案を書いた AI。Claude API なら "claude"（夜の修復は 2026-12-13 から全部 Claude API）
     llm_note: str = ""  # Claude API を使った日の 1 行（モデル・額・今月の合計と上限）。通知に出す
 
 
@@ -788,8 +789,8 @@ def repair(
     claude_ask: claude_fallback.Ask | None = None,
 ) -> RepairResult:
     """1 回だけ AI にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する（本体は _repair）。
-    AI は agy。agy が答えられなかったときだけ、渡された claude_ask（Claude API）に同じ依頼を出す。claude_ask を渡すのは
-    夜の収集（run.py。ONECO_CLAUDE_FALLBACK=1 のとき）と、--claude を付けた `collector repair` だけ。渡さなければ呼ばない。"""
+    claude_ask（Claude API）を渡されたら Claude API だけを使い、agy は探さない・呼ばない・失敗しても agy でやり直さない。
+    claude_ask を渡すのは夜の収集（run.py）と、--claude を付けた `collector repair`。渡されなければ agy（2026-12-13）。"""
     meta: dict[str, str] = {}
     r = _repair(source, fetcher, error, ask, save, run_date, proposals_dir, last_ok_dir, last_ok_count, attempt,
                 claude_ask, meta)
@@ -812,12 +813,13 @@ def _repair(
     claude_ask: claude_fallback.Ask | None = None,
     meta: dict[str, str] | None = None,
 ) -> RepairResult:
-    """1 回だけ agy にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する。
+    """1 回だけ AI（Claude API か agy）にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する。
     recipes/<slug>.yaml は書かない。save=False なら案も書かない（試すだけ）。
-    attempt を渡すと、試行の詳細（入口・agy の答え・新レシピの結果・どの段まで進んだか）をそこへ書く（T633。判定には使わない）。"""
+    attempt を渡すと、試行の詳細（入口・AI の答え・新レシピの結果・どの段まで進んだか）をそこへ書く（T633。判定には使わない）。"""
     slug = source.slug
     meta = meta if meta is not None else {}
-    agy = ask if ask is not None else (ask_agy if shutil.which("agy") else None)
+    # Claude API を渡されたら agy は探さない（2026-12-13）
+    agy = None if claude_ask is not None else (ask if ask is not None else (ask_agy if shutil.which("agy") else None))
     if agy is None and claude_ask is None:
         return RepairResult(slug, "no_key", error="agy が無い（PATH に agy が必要）")
     if source.mode != "recipe":
@@ -849,30 +851,40 @@ def _repair(
     )
     user = build_user_prompt(source, original, doc, body, error)
 
-    # 3. agy（system 引数が無いので 1 本に結合）。agy が答えられなかったときだけ Claude API（system と user を分けて渡す）
-    llm = "agy"
-    try:
-        if agy is None:
-            raise RepairError("agy が無い（PATH に agy が必要）")
-        answer = agy(SYSTEM_PROMPT + "\n\n" + user, REPAIR_SCHEMA, AGY_TIMEOUT_S)
-        raw_yaml = _recipe_yaml(answer, "agy")
-    except RepairError as e:
-        if claude_ask is None:
-            return RepairResult(slug, "failed", error=str(e))
-        if attempt is not None:
-            attempt["agy_error"] = str(e)
+    # 3. AI。Claude API（system と user を分けて渡す）を渡されたらそれだけ。無ければ agy（system 引数が無いので 1 本に結合）
+    if claude_ask is not None:
+        llm = meta["llm"] = "claude"
         try:
             answer = claude_ask(SYSTEM_PROMPT, user, slug)
-            raw_yaml = _recipe_yaml(answer, "Claude API")
-        except RepairError as e2:
-            return RepairResult(slug, "failed", error=f"{e}。Claude API でも書けない: {e2}")
-        except Exception as e2:
+        except claude_fallback.PaidRepairError as e:
+            # 答えは返った（課金された）が案にならなかった。同じ失敗で直らなかった試行に数え（夜の収集の隔離）、額を通知に出す
+            meta["llm_note"] = e.usage_note
+            if attempt is not None:
+                attempt["reached"] = "answered"
+            return RepairResult(slug, "failed", error=str(e))
+        except RepairError as e:
+            return RepairResult(slug, "failed", error=str(e))
+        except Exception as e:
             log.exception("%s: Claude API への問い合わせで例外", slug)
-            return RepairResult(slug, "failed", error=f"{e}。Claude API でも書けない: {type(e2).__name__}: {e2}")
-        llm = "claude"
+            return RepairResult(slug, "failed", error=f"Claude API に問い合わせられない: {type(e).__name__}: {e}")
         meta["llm_note"] = str(answer.get("_usage_note") or "")
         meta["llm_model"] = str(answer.get("_model") or claude_fallback.MODEL)
-    meta["llm"] = llm
+        try:
+            raw_yaml = _recipe_yaml(answer, "Claude API")
+        except RepairError as e:
+            # recipe_yaml が無い・空の答え（「直せない」など）も課金された回なので、数えて額を出す（12/13 reviewer 2 回目）
+            if attempt is not None:
+                attempt["reached"] = "answered"
+            return RepairResult(slug, "failed", error=str(e))
+    else:
+        llm = meta["llm"] = "agy"
+        if agy is None:  # 上で no_key を返しているので来ない（型のため）
+            return RepairResult(slug, "no_key", error="agy が無い（PATH に agy が必要）")
+        try:
+            answer = agy(SYSTEM_PROMPT + "\n\n" + user, REPAIR_SCHEMA, AGY_TIMEOUT_S)
+            raw_yaml = _recipe_yaml(answer, "agy")
+        except RepairError as e:
+            return RepairResult(slug, "failed", error=str(e))
     note = answer.get("note") if isinstance(answer.get("note"), str) else ""
     recipe_text = extract_yaml(raw_yaml)
     if attempt is not None:

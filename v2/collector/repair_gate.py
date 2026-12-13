@@ -207,7 +207,7 @@ def record_attempt(
     ctx: str,
     counted: bool,
 ) -> bool:
-    """呼んだ後に記録する。counted=False（agy が答えなかった）は日付だけ残し、試した回数に数えない。
+    """呼んだ後に記録する。counted=False（AI が答えなかった・案を書けた）は日付だけ残し、試した回数に数えない。
     戻り値は「この呼び出しで新たに隔離した」か。"""
     st = state.setdefault("sources", {}).setdefault(slug, {})
     r = st.get("repair") or {}

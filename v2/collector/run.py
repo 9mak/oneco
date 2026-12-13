@@ -145,7 +145,7 @@ def _all_children_gone(trace: list[str], error: FetchError) -> bool:
 
 
 def ai_repair_enabled() -> bool:
-    """環境変数 ONECO_AI_REPAIR=1 のときだけ、読めなかったページのレシピ案を agy に書かせる（案は data/proposals/ に置くだけ。本番は PR の merge で入る）。"""
+    """環境変数 ONECO_AI_REPAIR=1 のときだけ、読めなかったページのレシピ案を AI（Claude API）に書かせる（案は data/proposals/ に置くだけ。本番は PR の merge で入る）。"""
     return os.environ.get("ONECO_AI_REPAIR", "") == "1"
 
 
@@ -172,7 +172,7 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
     from . import claude_fallback
     from .ai_repair import repair
 
-    claude_ask = claude_fallback.default_ask()   # ONECO_CLAUDE_FALLBACK=1 のときだけ。agy が答えられなかった slug にだけ使う
+    claude_ask = claude_fallback.default_ask()   # 夜の AI 修復は Claude API だけ（2026-12-13。agy は呼ばない）
     ctx = repair_gate.context_hash()
     repair_gate.refresh_hosts(
         state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
@@ -212,7 +212,7 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
         if r.status == "no_key":
             return   # 以降のページでも同じなので試さない
         if sha is not None:
-            # 案を書けた日・agy が答えなかった日は「同じ失敗で直らなかった」試行に数えない
+            # 案を書けた日・AI が答えなかった日（鍵が無い・上限・通信の失敗など）は「同じ失敗で直らなかった」試行に数えない
             counted = r.status != "ok" and attempt.get("reached") in ("answered", "ran")
             if repair_gate.record_attempt(state, s.slug, date, kind, http_status, sha, ctx, counted):
                 row["quarantine_started"] = True
@@ -220,7 +220,7 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
 
 
 def _llm_suffix(r: Any) -> str:
-    """Claude API が書いた日は、通知の行の後ろにモデルと額の 1 行を付ける（agy の日は付けない）。"""
+    """Claude API が書いた日は、通知の行の後ろにモデルと額の 1 行を付ける（agy で手で流した日は付けない）。"""
     note = getattr(r, "llm_note", "") if getattr(r, "llm", "agy") == "claude" else ""
     return f"。{note}" if note else ""
 
