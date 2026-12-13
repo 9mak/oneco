@@ -156,13 +156,16 @@ def test_toyota_table_gone_without_a_zero_sentence_is_not_zero(toyota):
     assert c.status == "failed" and _res(c).animals == []
 
 
-def test_toyota_same_shelter_date_gives_the_same_id_so_the_second_animal_is_dropped(toyota):
-    """制約（エンジンの make_id の作り。レシピでは直せない）: 管理番号も写真も無い行の ID は収容日で決まる。status は ok のまま dropped にだけ出る。"""
+def test_toyota_same_shelter_date_keeps_both_animals(toyota):
+    """管理番号も写真も無い行の ID は収容日で決まるので、同じ日に収容した 2 頭目が「同じ ID」で消えていた（制約として固定していた）。
+    2026-12-13 からエンジンが、ぶつかった行だけ場所・種類・毛色・性別なども足した ID にする（豊中市。先の子の ID は変えない）。"""
+    first = _res(toyota(_pdf(TOYOTA_TODAY))).animals[0]["id"]
     pdf = _pdf(TOYOTA_TODAY)
     pdf["pdf_tables"][0].append(["", "10月20日", "吉原町", "柴", "茶", "メス", "中", ""])
     c = toyota(pdf)
-    assert c.status == "ok" and len(_res(c).animals) == 1
-    assert [d.reason for d in _res(c).dropped] == ["同じ ID の行が既にある"]
+    assert c.status == "ok" and len(_res(c).animals) == 2 and _res(c).dropped == []
+    ids = [a["id"] for a in _res(c).animals]
+    assert ids[0] == first and len(set(ids)) == 2
 
 
 # --- 広島県 迷い犬（pref_hiroshima-1） --------------------------------------------------------------------------------

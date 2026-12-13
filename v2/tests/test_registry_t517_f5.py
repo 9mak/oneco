@@ -104,7 +104,12 @@ def test_toyonaka_constant_note_no_longer_hides_a_broken_page():
 
 
 def test_toyonaka_animal_day_still_reads():
-    html = (f'<html><body>{_TOYONAKA_NOTE}<div class="img-area"><img src="a.jpg"><p>管理番号 A1 性別 オス 収容日 2026年10月3日 犬種 雑種 毛色 茶</p></div></body></html>')
+    # 2026-12-11 に初めて子が載った日の実際の作り（img-area の見出し＋直後の t-box2 の表）に合わせた。
+    # 以前の版は、子のいる日の作りを推定した HTML（img-area の中に「管理番号 … 収容日 …」）だった（test_w006_toyonaka_1213.py）
+    html = ('<html><body><div id="main-nosub">' + _TOYONAKA_NOTE
+            + '<div class="img-area"><p class="img-center"><img src="a.jpg"><br><span>10月3日に収容した犬</span></p></div>'
+            '<div class="t-box2"><table><tr><td>収容場所</td><td>豊中市中桜塚5丁目</td></tr><tr><td>種類</td><td>雑種</td></tr>'
+            '<tr><td>性別</td><td>オス</td></tr><tr><td>毛色</td><td>茶</td></tr></table></div></div></body></html>')
     _, res = _run("spec_city_toyonaka", {TOYONAKA: html})
     assert [a["species"] for a in res.animals] == ["dog"] and not res.empty_confirmed
 
