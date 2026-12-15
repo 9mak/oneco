@@ -29,7 +29,8 @@ from collector.run import Collected, collect_one
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
 # 松本市 -4 は 2026-11-24 の決定（POLICY.md 方針 41）で台帳がリンクのみ・写真なしになった。レシピは残してあり、読めることはここで確かめ続ける
-_LINK_ONLY_NOW = {"city_matsumoto-4"}
+# 福岡県動物愛護センターの保健所収容犬（zaidan_fukuoka_douai-1）も、2026-12-14 の福岡県の返事でリンクのみ（test_registry_w006_replies_1215.py）
+_LINK_ONLY_NOW = {"city_matsumoto-4", "zaidan_fukuoka_douai-1"}
 SOURCES = {
     s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
     for s in load_sources(ROOT / "registry" / "sources.yaml")

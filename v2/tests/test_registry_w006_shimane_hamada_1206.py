@@ -43,7 +43,8 @@ def _koji(pages: dict[str, str]) -> Collected:
 def test_registered_with_kind_mode_photo_and_contacts() -> None:
     want = {
         # 公示のページには衛生指導課の番号が無く、ページ下の案内欄の「浜田保健所 電話：0855-29-5537（代表）」だけ
-        "pref_shimane-16": (KOJI, "sheltered", "recipe", "pending", "0855-29-5537"),
+        # 写真は 2026-12-14 の島根県の返事で ok（test_registry_w006_replies_1215.py）
+        "pref_shimane-16": (KOJI, "sheltered", "recipe", "ok", "0855-29-5537"),
     }
     for slug, (url, kind, mode, photo, phone) in want.items():
         s = SOURCES[slug]

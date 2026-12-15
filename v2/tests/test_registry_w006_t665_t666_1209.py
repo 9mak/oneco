@@ -102,7 +102,9 @@ def test_maigo_pages_are_lost_recipes_with_photos_held(slug: str) -> None:
     s = SOURCES[slug]
     assert (s.name, s.municipality, s.prefecture) == (f"{FUKUOKA}（{label}）", FUKUOKA, "福岡県")
     assert s.url == f"{BASE}/personal-animals/maigo/{species}"
-    assert (s.kind, s.species, s.mode, s.enabled, s.photo) == ("lost", species, "recipe", True, "pending")
+    # 2026-12-09 は recipe・photo pending で足した。2026-12-14 の福岡県の返事（写真と文字情報の掲載は不可）で
+    # link_only・photo no になった（test_registry_w006_replies_1215.py）。レシピは残す
+    assert (s.kind, s.species, s.mode, s.enabled, s.photo) == ("lost", species, "link_only", True, "no")
     assert (s.phone, s.address) == ("092-944-1281", "〒811-3135 福岡県古賀市小竹131-2")
     assert s.recipe_path.exists()
 

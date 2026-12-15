@@ -104,7 +104,9 @@ def test_every_slug_in_this_change_exists() -> None:
 @pytest.mark.parametrize("slug", list(OK))
 def test_pages_with_a_yes_show_photos(slug: str) -> None:
     s = SOURCES[slug]
-    assert (s.mode, s.enabled, s.photo) == ("recipe", True, "ok")
+    # 秋田県の代わりのページ（pref_akita-2・3）は、ワンニャピアあきたの再開で 2026-12-15 に enabled: false にした
+    # （test_registry_w006_akita_reopen_1215.py）。写真の可はそのまま
+    assert (s.mode, s.enabled, s.photo) == ("recipe", not slug.startswith("pref_akita-"), "ok")
     assert OK[slug] in NOTES[slug]
 
 

@@ -37,7 +37,8 @@ def _fixture(name: str) -> str:
 def test_new_sources_are_adoption_recipes_with_photos_held(slug: str) -> None:
     s = SOURCES[slug]
     # photo は 2026-11-26 の秋田県動物愛護センターの可の返事で ok になった（test_registry_w006_t655_replies_1129）
-    assert (s.mode, s.enabled, s.kind, s.photo) == ("recipe", True, "adoption", "ok")
+    # enabled は、ワンニャピアあきたの再開で 2026-12-15 に false にした（test_registry_w006_akita_reopen_1215）
+    assert (s.mode, s.kind, s.photo) == ("recipe", "adoption", "ok")
     assert s.url == URL[slug]
     assert s.phone == "018-827-5051"
     assert s.address == "〒010-1211 秋田県秋田市雄和椿川字奥椿岱1番地"

@@ -52,10 +52,11 @@ def _hits(html: str) -> list[object]:
 
 def test_shelter_section_is_its_own_sheltered_slug_on_the_same_page() -> None:
     s = SOURCES["pref_shimane-19"]
+    # 写真は 2026-12-14 の島根県の返事で ok（test_registry_w006_replies_1215.py）
     assert (s.kind, s.mode, s.photo, s.enabled, s.species) == (
         "sheltered",
         "recipe",
-        "pending",
+        "ok",
         True,
         "mixed",
     )

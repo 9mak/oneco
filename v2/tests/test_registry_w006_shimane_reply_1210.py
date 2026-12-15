@@ -72,7 +72,9 @@ def test_adoption_photo_is_ok_and_note_records_the_reply(slug: str) -> None:
 
 def test_the_whole_shimane_photo_map() -> None:
     assert len(SHIMANE) == 23
-    assert {s: SOURCES[s].photo for s in SHIMANE} == PHOTO_AFTER
+    # 2026-12-14・15 の返事で ok にした行（test_registry_w006_replies_1215.py）を除けば、12/10 の後のまま
+    later = {f"pref_shimane-{n}" for n in (3, 8, 9, 10, 11, 12, 16, 19)}
+    assert {s: SOURCES[s].photo for s in SHIMANE if s not in later} == {s: p for s, p in PHOTO_AFTER.items() if s not in later}
 
 
 def test_link_labels_stay_the_prefecture_label() -> None:
@@ -104,8 +106,5 @@ def test_fixture_photo_survives_the_site_build(slug: str, tmp_path: Path) -> Non
     assert "写真は自治体の確認が取れるまで出していません" not in html
     assert re.findall(r'<span class="src-link"><a [^>]*>([^<]*)</a></span>', html) == [LABEL]
 
-
-@pytest.mark.parametrize("slug", ["pref_shimane-3", "pref_shimane-8", "pref_shimane-16", "pref_shimane-19"])
-def test_pages_outside_the_reply_still_hide_photos(slug: str) -> None:
-    # 松江の譲渡（-3）は松江保健所の返事待ち。雲南・浜田・益田の迷子・収容のページ（-8・-16・-19）はお伺いの対象外
-    assert SOURCES[slug].photo == "pending"
+# 12/10 の返事の外にあった -3・-8・-16・-19 の「写真は出さないまま」の試験は、2026-12-14・15 の返事で ok になったので外した
+# （松江の譲渡は 12/15 の松江保健所の返事、迷子・収容は 12/14 の島根県の返事。test_registry_w006_replies_1215.py）

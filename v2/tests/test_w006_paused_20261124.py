@@ -17,7 +17,8 @@ from collector.run import Collected, collect_one
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
 # 2026-11-26 の自治体の返事で、台帳がリンクのみ・写真なしになった（T630・T655）。レシピは残してあり、読めることはここで確かめ続ける
-_LINK_ONLY_NOW = {"pref_iwate_oshu"}
+# 福岡県動物愛護センターの団体譲渡猫（zaidan_fukuoka_douai-8）も、2026-12-14 の福岡県の返事でリンクのみ（test_registry_w006_replies_1215.py）
+_LINK_ONLY_NOW = {"pref_iwate_oshu", "zaidan_fukuoka_douai-8"}
 SOURCES = {
     s.slug: (dataclasses.replace(s, mode="recipe") if s.slug in _LINK_ONLY_NOW else s)
     for s in load_sources(ROOT / "registry" / "sources.yaml")

@@ -58,14 +58,9 @@ def _collect(slug: str, html: str, extra: dict[str, str] | None = None) -> Colle
 def test_new_sources_are_adoption_recipes_with_photos_held(slug: str) -> None:
     s = SOURCES[slug]
     # 出雲（-5）は 2026-12-08 の返事で photo: ok（test_registry_w006_shimane_reply_1208.py）。雲南（-4）・浜田（-6）・益田（-7）は
-    # 2026-12-10 の返事で ok（test_registry_w006_shimane_reply_1210.py）。松江（-3）は返事待ちで pending
-    assert (s.mode, s.enabled, s.kind, s.species, s.photo) == (
-        "recipe",
-        True,
-        "adoption",
-        "mixed",
-        "pending" if slug == "pref_shimane-3" else "ok",
-    )
+    # 2026-12-10 の返事で ok（test_registry_w006_shimane_reply_1210.py）。松江（-3）は 2026-12-15 の返事で ok
+    # （test_registry_w006_replies_1215.py）
+    assert (s.mode, s.enabled, s.kind, s.species, s.photo) == ("recipe", True, "adoption", "mixed", "ok")
     assert s.url == URL[slug]
     assert (s.phone, s.address) == CONTACT[slug]
     assert s.verified_phone_url == URL[slug] and s.verified_address_url == URL[slug]
