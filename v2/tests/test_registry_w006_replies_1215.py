@@ -59,6 +59,8 @@ def test_fukuoka_center_pages_are_link_only_without_photos(slug: str) -> None:
     assert s.url.startswith("https://www.zaidan-fukuoka-douai.or.jp/")
     assert s.recipe_path.exists()
     assert collect_one(s, _NoFetch()).status == "link_only"
+    # 返事を待っていたころの「pending」は残さない（返事済みか返事待ちか、読み手が迷わないように）
+    assert "pending" not in NOTES[slug]
     added = _added(slug, "2026-12-14")
     for word in ("写真と文字情報", "不可", "リンク", "方針 10", "link_only・photo no"):
         assert word in added
