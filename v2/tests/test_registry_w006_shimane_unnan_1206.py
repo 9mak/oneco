@@ -39,12 +39,13 @@ def _hits(html: str) -> list[object]:
 
 def test_registered_as_a_sheltered_recipe_with_photos_held() -> None:
     s = SOURCES[SLUG]
+    # 写真は 2026-12-14 の島根県の返事で ok（test_registry_w006_replies_1215.py）
     assert (s.mode, s.enabled, s.kind, s.species, s.photo) == (
         "recipe",
         True,
         "sheltered",
         "mixed",
-        "pending",
+        "ok",
     )
     assert (s.url, s.municipality, s.prefecture) == (URL, "島根県 雲南保健所", "島根県")
     # 電話はこのページの「電話番号:0854-42-9515」（譲渡のページ pref_shimane-4 の 0854-42-9667 とは別）、所在地はページ下の案内欄

@@ -105,6 +105,8 @@ def test_earlier_notes_are_kept(slug: str) -> None:
 
 
 def test_ishikawa_prefecture_is_not_touched() -> None:
-    """石川県（pref_ishikawa）は別の自治体。今回の返事は金沢市だけで、石川県からの返事はまだ無い。"""
-    s = SOURCES["pref_ishikawa"]
-    assert s.mode == "recipe" and DATE not in NOTES["pref_ishikawa"]
+    """石川県（pref_ishikawa）は別の自治体。今回の返事は金沢市だけで、石川県には触れていない。
+
+    石川県（いしかわ動物愛護センター）の返事は 2026-12-14 に来て、リンクのみになった（test_registry_w006_replies_1215.py）。
+    """
+    assert DATE not in NOTES["pref_ishikawa"]

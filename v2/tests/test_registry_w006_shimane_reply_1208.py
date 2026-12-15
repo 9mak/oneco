@@ -13,7 +13,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
 from collector.fetch import FakeFetcher
 from collector.registry import load_sources
@@ -62,8 +61,9 @@ def test_izumo_adoption_photo_is_ok_and_note_records_the_reply() -> None:
 
 
 def test_the_other_shimane_photos_are_unchanged() -> None:
-    # 雲南（-4）・浜田（-6）・益田（-7）は 2026-12-10 の返事で ok にした（test_registry_w006_shimane_reply_1210.py）
-    later = {"pref_shimane-4", "pref_shimane-6", "pref_shimane-7"}
+    # 雲南（-4）・浜田（-6）・益田（-7）は 2026-12-10 の返事で ok にした（test_registry_w006_shimane_reply_1210.py）。
+    # 松江の譲渡（-3）と各保健所の迷子・収容（-8〜-12・-16・-19）は 2026-12-14・15 の返事で ok（test_registry_w006_replies_1215.py）
+    later = {"pref_shimane-4", "pref_shimane-6", "pref_shimane-7", *{f"pref_shimane-{n}" for n in (3, 8, 9, 10, 11, 12, 16, 19)}}
     want = {s: p for s, p in PHOTO_BEFORE.items() if s not in later}
     assert {s: SOURCES[s].photo for s in SHIMANE if s != "pref_shimane-5" and s not in later} == want
 
@@ -99,7 +99,5 @@ def test_izumo_fixture_gives_a_photo_and_it_survives_the_site_build(tmp_path: Pa
     assert "写真は自治体の確認が取れるまで出していません" not in html
     assert re.findall(r'<span class="src-link"><a [^>]*>([^<]*)</a></span>', html) == [LABEL]
 
-
-@pytest.mark.parametrize("slug", ["pref_shimane-3", "pref_shimane-9"])
-def test_pending_shimane_rows_still_hide_photos(slug: str) -> None:
-    assert SOURCES[slug].photo == "pending"
+# 12/8 の返事の外にあった -3・-9 の「写真は出さないまま」の試験は、2026-12-14・15 の返事で両方 ok になったので外した
+# （島根県の全部の行の photo は test_registry_w006_replies_1215.py が確かめる）

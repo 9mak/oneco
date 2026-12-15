@@ -45,11 +45,12 @@ URL = {
     "pref_shimane-12": LOST,
     "pref_shimane-13": HANDOVER,
 }
+# 写真は 2026-12-14 の島根県の返事で -9〜-12 が ok（test_registry_w006_replies_1215.py）
 KIND = {
-    "pref_shimane-9": ("sheltered", "recipe", "pending"),
-    "pref_shimane-10": ("sheltered", "recipe", "pending"),
-    "pref_shimane-11": ("lost", "recipe", "pending"),
-    "pref_shimane-12": ("lost", "recipe", "pending"),
+    "pref_shimane-9": ("sheltered", "recipe", "ok"),
+    "pref_shimane-10": ("sheltered", "recipe", "ok"),
+    "pref_shimane-11": ("lost", "recipe", "ok"),
+    "pref_shimane-12": ("lost", "recipe", "ok"),
     "pref_shimane-13": ("adoption", "link_only", "no"),
 }
 PHONE = "0853-21-8788"
