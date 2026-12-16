@@ -89,7 +89,7 @@ class Result:
     ambiguous_empty: bool = False        # 全行除外だが肯定的な証拠が無く、0 頭とも読み取り失敗とも言い切れない（W006 T605）
     ambiguous_reason: str | None = None
     contacts_masked: int = 0             # 個人の携帯・メールを置き換えた件数（mask_contacts。report に残す）
-    detail_ids: set[str] = field(default_factory=set)   # 個体ページ URL（detail）だけを根拠に動物とみなした行も含め、detail を持つ動物の id（採用条件 a が参照）
+    detail_ids: set[str] = field(default_factory=set)   # 個体ページ URL（detail か、辿った個体ページ〔_own_page〕）だけを根拠に動物とみなした行も含め、個体ページを持つ動物の id（採用条件 a が参照）
 
 
 def resolve_species(source: Source, recipe: Recipe, row: Row, fields: dict[str, str | None]) -> str | None:
@@ -162,6 +162,16 @@ def _empty_or_closed(row: Row, f: dict[str, str | None], img_abs: str | None) ->
     if heading and _CLOSED_LISTING.search(heading):
         return True
     return not img_abs and sum(bool(f.get(k)) for k in _DESCRIPTIVE) < 2
+
+
+def _own_page(row: Row, f: dict[str, str | None]) -> bool:
+    """follow・follow_all で辿った文書を丸ごと 1 行（rows: body。個体ページ 1 枚 = 1 頭）で読んだ行で、種類・毛色・性別などが
+    2 つ以上読めている。その文書を個体ページ（detail）とみなす（熊本市 迷子猫 2026-12-16: 写真が無く保護日が「12月上旬」の子を
+    「写真も管理番号も収容日も個体ページも無い」で捨てていた）。項目の読めない文書（お知らせ・メニューのページ）、入口の文書、
+    文書の一部を行にしたもの（1 枚に何頭も並ぶ・まとめた行の複製）は個体ページにしない。"""
+    d = row.doc
+    return (d.parent_url is not None and d.soup is not None and row.el is not None and row.el is d.soup.body
+            and sum(bool(f.get(k)) for k in _DESCRIPTIVE) >= 2)
 
 
 # 写真・管理番号・個体ページの無い子の ID が「名前＋収容日」でぶつかったときに足す項目（2026-12-13。豊中市のレビュー M1）
@@ -474,6 +484,8 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
             # （ID は写真の URL から作る。出さなくなっても変わらない）、収集の結果に載せる image_url だけを落とす
             withheld = bool(img_abs and recipe.image_if_text and not any(w in row.text() for w in recipe.image_if_text))
             dv = f.pop("detail", None)   # 個体ページの URL（相対可）。写真の無い子でも個体ページがあれば動物とみなす
+            if dv is None and _own_page(row, f):
+                dv = doc.url
             has_key = looks_like_mgmt(f.get("management_no")) or looks_like_date(f.get("shelter_date")) or bool(dv)
             if not img_abs and not has_key:
                 res.dropped.append(Dropped("写真も管理番号も収容日も個体ページも無い", row.text()[:80]))

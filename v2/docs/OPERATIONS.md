@@ -109,7 +109,7 @@ AI の案は **採用条件**（`collector/ai_repair.py` の `check_adoption`、
 
 | 条件 | 内容 |
 | --- | --- |
-| a 必須項目 | `extract.build` が載せる値に揃える。species は dog/cat（`allow_other` のレシピは other も）で、None は警告（「species 未確定 N 件」。台帳が mixed のとき）。根拠は写真・管理番号・収容日・個体ページ URL（`detail`）のどれか。満たさない動物が 1 件でもあれば不合格 |
+| a 必須項目 | `extract.build` が載せる値に揃える。species は dog/cat（`allow_other` のレシピは other も）で、None は警告（「species 未確定 N 件」。台帳が mixed のとき）。根拠は写真・管理番号・収容日・個体ページ URL（`detail` か、辿った 1 頭 1 枚の文書。RECIPE.md「動物とみなす条件」）のどれか。満たさない動物が 1 件でもあれば不合格 |
 | b 重複 | 同じ id が出ない |
 | c 行数の一致 | レシピが拾った行 = 動物 + 捨てた行。かつ「写真も管理番号も収容日も個体ページも無い」「種別が決まらず…中身の無い行」で捨てた行が拾った行の半分を超えない（雛形・広告・無関係な行を拾っている兆候） |
 | d 直近正常日での回帰 | run の ok 経路が `data/last_ok/<slug>/` に入口 HTML と辿った文書（PDF はバイト列のまま）をその日の頭数（`index.json` の `count`）と一緒に 1 世代だけ保存する（1 文書 2MB・1 世代 10MB・60 文書を超える、または render を使った run は保存せず前世代を残す。置換は `.old-<slug>` へ退避してから行い、run の開始時に `.tmp-*`・`.old-*` の残骸を片付ける）。新レシピをこの保存 HTML に当て、頭数が基準（保存した `count`、無ければ `state/sources.json` の `last_ok_count`）± max(2 頭、50%)（両端を含む・下限 0）に入ること。保存か基準が無い slug は飛ばし、ヘッダに「回帰未確認」と書く |
