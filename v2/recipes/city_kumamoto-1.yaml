@@ -1,20 +1,22 @@
-# 2026-12-02 熊本市の返事（12/1）: センターが収容している動物は写真を含めて載せてよい。一般の方が保護している動物は写真を控えてほしい。
-#   記事の本文の「センターで保護しています」がある子だけ写真を出す（image_if_text。許すものを数える。文が無い・言い方が変わった・「市民の方が保護しています」の子は出さない側）。
-#   出さない子も ID は写真の URL から作るので変わらない。収集の結果に image_url は残さない（photo_withheld）。
-# 熊本市（迷子犬一覧） https://www.city.kumamoto.jp/doubutuaigo/list03612.html
-# 一覧ページの div.kijiArea > ul.kijilist > li.loadbox の記事リンクを個別ページ（kijiNNNNNNNN）へ辿る。1 頭 = 1 記事。
-# 個別ページは table.templateForOneImages に写真、table.__wys_table（保護場所/種類/毛色/性別/推定年齢/首輪/体格）に属性。
-# 保護日時はテーブルに無く本文「保護日時：yyyy年m月d日…」から regex で取る。
-# 現在 0 件で「いません」等の案内文は無い（記事が 0 件だと div.kijiArea ごとページから消える。
-# 同一テンプレートの猫版 city_kumamoto-2 は同じセレクタで正常に記事を拾えているため、
-# セレクタ自体の不具合ではなくサイト側が実際に空。真の 0 件と読み込み失敗を区別する文言が
-# 無いため、このページ固有の見出し文言（h1.classTitle）を「正しいページが読めた」確認に使う）。
+# proposal: run の日付 2026-12-20・元の失敗理由 HTTP 404: https://www.city.kumamoto.jp/doubutuaigo/kiji00373906/index.html・取れた頭数 3・採用条件は次の行（人が差分を見て recipes/ へ反映する。今日の HTML は <slug>.today.html）
+# 採用条件: 合格 a 必須項目・b 重複・c 行数・d 回帰（保存 HTML で 4 頭・前回 4 頭）・v1 見出し語・v2 日付・v3 現行の指定を保つ・v4 旧新比較（保存ページ 1 件）
+# claude note: 一覧に消えた記事（kiji00373906）へのリンクが残っており、HTTP 404 で slug 全体が失敗していました。そこで follow_all に skip_errors: true を足し、404・410 の子だけ捨てて残りの記事（今日は 3 本）を読むようにしました。入口の一覧には縮小写真・保護日・場所しか無く、記事が 1 件の日は script で記事へ飛ぶ作りなので、一覧を直接読む形にはせず、既存の個別記事の読み方（script_url・image_if_text・項目・empty_absent）と写真由来の ID はそのまま残し、コメントは先頭に 1 頭の単位を書いて UR
+# claude model: claude-opus-5-5
+# 1 頭 = 熊本市（迷子犬一覧）の一覧 div.kijiArea ul.kijilist li.loadbox の記事リンク（div.title a）を follow_all で辿った個別記事ページ 1 枚（rows: body）。
+# 記事が 1 件の日は一覧を出さず script の location.href で記事へ飛ぶので、その記事 1 枚が 1 頭（script_url）。
 steps:
   - follow_all: "div.kijiArea ul.kijilist li.loadbox div.title a@href"
     # 記事が 1 件の日は一覧を出さず script の location.href で記事へ飛ばす（猫 city_kumamoto-2 で 2026-11-12 に確認。同じ CMS）
     script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"
+    # 2026-12 修復: 一覧に消えた記事（kiji00373906・11/18 保護）へのリンクが残り、HTTP 404 で slug 全体が失敗した。
+    # 404・410 の子だけ捨てて続ける（サーバーエラーの日・辿った子が全部失敗した日は従来どおり失敗）。
+    skip_errors: true
 rows: "body"
+# 2026-12-02 熊本市の返事（12/1）: センターが収容している動物は写真を含めて載せてよい。一般の方が保護している動物は写真を控えてほしい。
+#   記事の本文の「センターで保護しています」がある子だけ写真を出す（image_if_text。許すものを数える。文が無い・言い方が変わった・「市民の方が保護しています」の子は出さない側）。
+#   出さない子も ID は写真の URL から作るので変わらない。収集の結果に image_url は残さない（photo_withheld）。
 image_if_text: ["センターで保護しています"]
+# 個別ページは table.templateForOneImages に写真、table.__wys_table（保護場所/種類/毛色/性別/推定年齢/首輪/体格）に属性。
 image: "table.templateForOneImages img@src"
 fields:
   breed: {label: "種類"}
@@ -23,7 +25,10 @@ fields:
   age: {label: "推定年齢"}
   size: {label: "体格"}
   location: {label: "保護場所"}
+  # 保護日時はテーブルに無く本文「保護日時：yyyy年m月d日…」から regex で取る
   shelter_date: {regex: "保護日(?:時)?[:：]\\s*(\\S+)"}   # 「保護日：2026年10月19日」（2026-11-07 監査 C。city_kumamoto-2 と同じ）
+# 0 件の日は「いません」等の案内文が出ない（記事が 0 件だと div.kijiArea ごとページから消える）。真の 0 件と読み込み失敗を区別する
+# 文言が無いため、このページ固有の見出し文言（h1.classTitle）を「正しいページが読めた」確認に使う。
 # 2026-11-06 T631: 見出し「迷子犬を保護しています」はサイト共通のメニューと子ページにも毎日出る（一覧の 13 か所に出る）ので empty_text にはできない。
 # 猫版 city_kumamoto-2（2026-10-31）と同じく、0 頭の日は div.kijiArea（「全N件」と記事の並び）ごと消える作りを empty_absent で見る。
 # page = 本文（#cont_body）の div.wideMenu の中の h1.classTitle「迷子犬を保護しています」（0 頭の日も子のいる日も出る枠）、
