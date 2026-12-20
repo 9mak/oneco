@@ -13,6 +13,10 @@ steps:
   - follow_all: "div.kijiArea ul.kijilist li.loadbox div.title a@href"
     # 記事が 1 件の日は一覧を出さず script の location.href で記事へ飛ばす（猫 city_kumamoto-2 で 2026-11-12 に確認。同じ CMS）
     script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"
+    # 2026-12-20: 一覧（全 4 件）に、消えた記事 kiji00373906（11/18 保護）へのリンクが残り、12/20 の収集が HTTP 404 で failed になった
+    #   （残りの 3 記事は読める）。404・410 の子だけ捨てて残りの子を読む。捨てた子は report.json の skipped に残る。
+    #   子が全部消えた日とサーバーエラーの日は、今までどおり failed（test_w006_fix_20261220.py）
+    skip_errors: true
 rows: "body"
 image_if_text: ["センターで保護しています"]
 image: "table.templateForOneImages img@src"
