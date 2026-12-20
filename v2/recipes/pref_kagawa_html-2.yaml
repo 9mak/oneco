@@ -26,6 +26,11 @@ fields:
 species:
   from: field
   map: {"犬": dog, "猫": cat}
+# 2026-12-20: 一覧の見出しの下が「現在、情報はありません。」になり、12/20 の収集で failed になった（子はいない。この掲載元で初めて見た 0 頭の日）。
+#   下の empty_absent は、いつも出ている遺棄・虐待防止の画像（/images/374/ikigyakutai.png）にも none が当たるので、0 頭の日に効かない。
+#   子のいる日（11/17・12/18 の実ページと Wayback の 3 版）には出ない文なので足した（POLICY.md 方針 52。test_w006_empty_20261220.py）。
+#   「現在、掲載情報はありません」（子のいる日にも出る）とは別の文で、そちらは根拠にしない。
+empty_text: ["現在、情報はありません"]
 empty_absent:
   page: "h2:-soup-contains('保護している迷い犬・迷い猫の情報一覧')"
   none: "h5:-soup-contains('個体管理番号'), img[src*='/images/374/']"
