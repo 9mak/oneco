@@ -7,12 +7,15 @@
   捨てた子は trace（report.json の skipped）に残る。
   辿った子が全部消えた日と、子がサーバーエラー（5xx）の日は、今までどおり failed で通知される。
   夜の AI 修復が書いた案も、同じ指定（skip_errors）を足すものだった。
+  記事が 1 件の日（一覧を出さず script の location.href で記事へ飛ぶ作り）に、その 1 件が消えていた日も failed のまま（0 頭にしない）。
+  この日の入口は、12/20 の一覧から一覧の枠を外して script を足した合成のページで確かめる。
 fixture は script・style を落とした 12/20 の実ページ（一覧と、読める 3 記事）。電話・メールは市のセンターのもの。
 """
 
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from collector.fetch import FakeFetcher
 from collector.registry import load_sources
 from collector.run import Collected, collect_one
@@ -92,3 +95,35 @@ def test_no_gone_child_reads_all_listed_dogs():
     c = _collect(pages, {})
     assert c.status == "ok", c.error
     assert sorted(a["source_url"] for a in c.result.animals) == sorted(_url(n) for n in (*LIVE, GONE))
+
+
+# 記事が 1 件の日に script が指す記事の URL（猫 city_kumamoto-2 の 12/16 の実ページと同じ形。id は記事番号の下 5 桁）
+DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=74098&class_set_id=23&class_id=3612"
+
+
+def _single_article_day() -> str:
+    """記事が 1 件の日の入口（合成）: 12/20 の一覧から一覧の枠（div.kijiArea）を外し、記事へ飛ばす script を足す。"""
+    soup = BeautifulSoup(_fx("w006_city_kumamoto-1_list_20261220.html"), "lxml")
+    area = soup.select_one("div.kijiArea")
+    assert area is not None
+    area.decompose()
+    script = soup.new_tag("script")
+    script.string = f"location.href='{DETAIL}'"
+    soup.body.append(script)
+    return str(soup)
+
+
+def test_single_article_day_reads_the_article_through_the_script_url():
+    pages: dict[str, str | bytes] = {SOURCES[SLUG].url: _single_article_day(),
+                                     DETAIL: _fx("w006_city_kumamoto-1_kiji00374098_20261220.html")}
+    c = collect_one(SOURCES[SLUG], FakeFetcher(pages, {DETAIL: _url("374098")}))
+    assert c.status == "ok", c.error
+    assert [a["source_url"] for a in c.result.animals] == [_url("374098")]
+
+
+@pytest.mark.parametrize("code", [404, 410])
+def test_single_article_day_with_the_article_gone_fails_and_is_not_zero(code: int):
+    """記事が 1 件の日に、その 1 件が消えていたら failed（辿った子が全部消えた日。0 頭と確定しない）。"""
+    c = _collect({SOURCES[SLUG].url: _single_article_day()}, {DETAIL: code})
+    assert c.status == "failed"
+    assert f"HTTP {code}" in (c.error or "")
