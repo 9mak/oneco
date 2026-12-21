@@ -151,7 +151,7 @@ def test_live_dog_whose_paragraph_mentions_the_word_is_read(note: str) -> None:
 @pytest.mark.parametrize("heading", ["№260099", "Ｎｏ．260099"])
 @pytest.mark.parametrize("body", [DETAILS, "<p>種類：雑種</p>"])
 def test_heading_with_another_form_of_no_next_to_returned_dogs_is_not_zero(heading: str, body: str) -> None:
-    """「No」を全角や記号で書いた見出しがある日は、残りが全員返還済みでも 0 頭にしない（字をそろえると「No」なので、子として読める）。"""
+    """「No」を全角や記号で書いた見出しがある日は、残りが全員返還済みでも 0 頭にしない（字をそろえると「No」になる。写真か保護日があれば子として読み、どちらも無ければ failed）。"""
     c = _collect(_swap(_fx(ALL_RETURNED), FIRST_H2, f"<h2>{heading}</h2>{body}" + FIRST_H2, 1))
     assert c.status != "empty", (heading, c.result.empty_evidence if c.result else None)
 
