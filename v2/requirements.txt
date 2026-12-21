@@ -10,3 +10,5 @@ pdfplumber==0.11.10
 playwright==1.63.0
 # AI 修復（Claude API。collector/claude_fallback.py。2026-12-11 に予備として足し、12-13 から夜の修復は全部これ）
 anthropic==1.11.0
+# 掲載元の証明書を OS の証明書ストアで確かめる（collector/fetch.py の ssl_context。2026-12-22。中間証明書を返さないサーバーのため）
+truststore==0.10.4

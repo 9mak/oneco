@@ -42,7 +42,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install httpx beautifulsoup4 lxml pyyaml pdfplumber
+        run: pip install httpx beautifulsoup4 lxml pyyaml pdfplumber truststore
 
       # 失敗しても続ける。失敗した日は notify が Discord に知らせ、build/deploy は走らない（data が無い）
       - name: Collect
