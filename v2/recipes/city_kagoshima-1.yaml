@@ -9,9 +9,10 @@ unique_management_no: true
 rows: "#tmp_contents > h2"
 row_until: "h2"
 row_filter:
-  text_has_any: ["No"]
-  field_lacks: {status: ["戻りました"]}
+  field_required: {h2_text: ["No"]}
+  field_lacks: {h2_text: ["戻りました"]}
 fields:
+  h2_text: {selector: "h2"}   # 除外判定用（animals には出ない）
   management_no: {selector: "h2", regex: "No\\.?\\s*(\\d+)"}
   shelter_date: {label: "保護日", regex: "(令和\\s*\\d+\\s*年\\s*\\d+\\s*月\\s*\\d+\\s*日)"}
   location: {label: "保護場所"}
@@ -20,12 +21,12 @@ fields:
   size: {label: "体格"}
   age: {label: "推定年齢"}
   note: {regex: "(首輪[^:：\\s]*[:：]\\s*\\S+)"}
-  status: {regex: "(戻りました)"}   # 除外判定用（animals には出ない）
 # 2026-12-21: 載っている子が全員返還済みの日（12/18〜。No.260082・No.261522 の 2 頭）は、text_lacks が行を数える前に落とすので
 #   「行 0・捨てた 0」になり、0 頭の根拠が無く failed だった。全員返還済みの日は、0 頭を示す文がページに出ない（下の empty_text は残す）。
-#   返還済みの行を、数える除外（row_filter.field_lacks）で落とすように変えた。落とす語は前と同じ「戻りました」（行の全文から status に取る）。
-#   読んだ行が全部これで落ちた日は、エンジンの「全行除外」の決まり（本文の入れ物 #tmp_contents がある）で 0 頭と確定する（docs/RECIPE.md）。
-#   印の無い子は今までどおり子として読むので、子のいる日には成立しない。行が 1 つも読めない日（見出しの作りが変わった日）は failed のまま。
+#   返還済みの行を、数える除外（field_lacks）で落とすように変えた。読んだ行が全部これで落ちた日は、エンジンの「全行除外」の決まり
+#   （本文の入れ物 #tmp_contents がある）で 0 頭と確定する（docs/RECIPE.md）。除外が 0 頭の根拠になるので、いる子を数えないこと:
+#     - 返還済みの印は、見出し（h2）だけで見る。段落に「戻りました」がある子（一度戻って再び保護された等）は、載っている子として読む。
+#     - 「No」の無い見出しは動物にしないが、除外にも数えない（field_required）。1 つでもあれば、残りが全員返還済みでも 0 頭にしない（failed）。
 empty_text:
   - "現在、保護犬はいません"
   - "保護している犬はいません"
