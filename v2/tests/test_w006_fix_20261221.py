@@ -7,6 +7,9 @@
 直し: 返還済みの行を、数える除外（row_filter.field_lacks）で落とす。落とす語は前と同じ「戻りました」。
 読んだ行が全部これで落ちた日は、エンジンの「全行除外」の決まり（docs/RECIPE.md。本文の入れ物があること）で 0 頭と確定する。
 この掲載元だけの 0 頭の根拠は足さない。子のいる日に読める子は変えない。
+除外が 0 頭の根拠になるので、いる子を除外に数えないこと:
+  - 返還済みの印は、見出し（h2）だけで見る。段落に「戻りました」がある子は、載っている子として読む。
+  - 「No」の無い見出しは動物にしないが、除外にも数えない（field_required）。1 つでもあれば、残りが全員返還済みでも 0 頭にしない。
 
 fixture は script・style を落とした実ページ: 12/21 の全員返還済みの日と、12/17 の収集が保存した「6 頭のうち 5 頭が返還済みで、子が 1 頭」の日。
 11/7 の子のいる日は既存の fixture（w006a_city_kagoshima-1_20261107.html）。それ以外の日は、実ページから作った合成。
@@ -29,11 +32,13 @@ SLUG = "city_kagoshima-1"
 ALL_RETURNED = "w006_city_kagoshima-1_all_returned_20261221.html"
 ONE_LIVE = "w006_city_kagoshima-1_one_live_20261217.html"
 NOV7 = "w006a_city_kagoshima-1_20261107.html"
-RETURNED = "除外語（status: 戻りました）"                                   # 返還済みの行を落とした理由（数える除外）
+RETURNED = "除外語（h2_text: 戻りました）"                                  # 返還済みの行を落とした理由（数える除外）
 ALL_EXCLUDED = "all_excluded+container"                                   # エンジンの「全行除外」の決まりで確定した 0 頭
 FIRST_H2 = "<h2>No.260082"                                                # 1 頭目（返還済み）の見出しの頭
 AFTER_BODY = '<div id="tmp_inquiry">'                                     # 本文（#tmp_contents）のすぐ後ろ
 MARKED_1 = 'No.260082<span class="txt_green">（飼い主のもとへ戻りました）</span>'
+PHOTO = '<img alt="260099" src="/kenkofukushi/hokenjo/seiei-jueki/kurashi/dobutsu/kainushi/joho/images/260099.jpg"/>'
+DETAILS = f"<p>{PHOTO}保護日：令和8年12月19日（土曜日）</p><p>保護場所：宇宿町</p><p>種類：雑種</p><p>性別：雄</p>"   # 新しい子の段落（合成）
 
 
 def _fx(name: str) -> str:
@@ -90,7 +95,7 @@ def test_days_with_a_live_dog_are_read_as_before_and_are_not_zero(name: str, wan
     assert c.result is not None
     assert [a["management_no"] for a in c.result.animals] == want
     assert _reasons(c).count(RETURNED) == returned                    # 返還済みの子は、数えたうえで落ちる
-    assert all("status" not in a for a in c.result.animals)           # 除外判定用の項目は、子に出ない
+    assert all("h2_text" not in a for a in c.result.animals)          # 除外判定用の項目は、子に出ない
 
 
 def test_five_returned_dogs_with_blank_lines_at_the_end_confirm_zero() -> None:
@@ -128,6 +133,27 @@ def test_returned_mark_written_as_on_oct5_is_still_returned() -> None:
     c = _collect(html)
     assert c.status == "empty", (c.status, c.error)
     assert c.result is not None and c.result.empty_evidence == ALL_EXCLUDED
+
+
+# --- 返還済みの子が残ったまま、新しい子が載った日（合成）: 0 頭にしない ------------------------------------------------------
+@pytest.mark.parametrize("note", [
+    "<p>その他：一度飼い主のもとへ戻りましたが、再び保護されました。</p>",
+    "<p>※「飼い主のもとへ戻りました」の表示がある犬は、返還済みです。</p>",
+])
+def test_live_dog_whose_paragraph_mentions_the_word_is_read(note: str) -> None:
+    """見出しに印の無い子は、段落に「戻りました」があっても、載っている子として読む。"""
+    c = _collect(_swap(_fx(ALL_RETURNED), FIRST_H2, f"<h2>No.260099</h2>{DETAILS}{note}" + FIRST_H2, 1))
+    assert c.status == "ok", (c.status, c.result.empty_evidence if c.result else None)
+    assert c.result is not None
+    assert [a["management_no"] for a in c.result.animals] == ["260099"]
+
+
+@pytest.mark.parametrize("heading", ["NO.260099", "№260099", "Ｎｏ．260099", "保護犬 260099", "260099", "お知らせ"])
+@pytest.mark.parametrize("body", [DETAILS, "<p>種類：雑種</p>"])
+def test_heading_written_in_another_way_next_to_returned_dogs_is_not_zero(heading: str, body: str) -> None:
+    """「No」の書き方が違う見出しがある日は、残りが全員返還済みでも 0 頭にしない（子かどうかを人が見る）。"""
+    c = _collect(_swap(_fx(ALL_RETURNED), FIRST_H2, f"<h2>{heading}</h2>{body}" + FIRST_H2, 1))
+    assert c.status != "empty", (heading, c.result.empty_evidence if c.result else None)
 
 
 # --- 行が読めない日は 0 頭にしない（合成） ----------------------------------------------------------------------------------
