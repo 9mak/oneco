@@ -1530,8 +1530,8 @@ def strip_internal_notes(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: Path | None = None) -> dict[str, int]:
-    """data（animals JSON の中身）から out/ を生成。data_path があれば data.json はそのファイルのコピー。
-    写真を出さない掲載元（台帳 photo が ok 以外）があるときは image_url を落とした data を書く。"""
+    """data（animals JSON の中身）から out/ を生成。data_path があり、公開で外すものが無いときだけ、data.json はそのファイルのコピー。
+    外すもの: 写真を出さない掲載元（台帳 photo が ok 以外）の image_url、リンクのみの掲載元の電話・所在地、収集の記録の文（repair・error）。"""
     cfg = {**DEFAULT_CFG, **cfg}
     prepare_out(out)
     # 掲載元には写真があるが、確認が取れるまで・不可で止めている子（枠に「写真は自治体のページでご確認ください」と出す）

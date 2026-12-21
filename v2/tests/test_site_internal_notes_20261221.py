@@ -16,10 +16,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = {"site_name": "oneco", "base_url": "https://oneco.pages.dev", "affiliate": []}
-REPAIR = "AI 修復に失敗: 新レシピでも 0 頭（行 0・捨てた 0）。Claude API（claude-opus-5-5）で書いた（$0.92・今月 $12.15）"
+REPAIR = "AI 修復に失敗: 新レシピでも 0 頭（行 0・捨てた 0）。Claude API（claude-opus-5-5）で書いた（$0.10・今月 $1.00）"
 PROPOSED = "AI がレシピ案を書いた（2 頭・/Users/me/v2/data/proposals/s3.yaml）"
 ERROR = "TimeoutError: BrowserType.launch: Timeout 180000ms exceeded.\nCall log:\n  - <launching> /Users/me/Library/Caches/ms-playwright/chrome"
-INTERNAL = ("修復", "レシピ案", "claude-opus", "$0.92", "/Users/me", "TimeoutError", "Call log")
+INTERNAL = ("修復", "レシピ案", "claude-opus", "$0.10", "/Users/me", "TimeoutError", "Call log")
 
 
 def _load_build() -> ModuleType:
