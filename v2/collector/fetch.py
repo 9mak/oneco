@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import random
 import re
+import ssl
 import time
 import urllib.robotparser
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+import truststore
 from bs4 import UnicodeDammit
 
 from .errors import ErrorInfo, classify_exception, host_of
@@ -209,10 +211,24 @@ def _raise_if_unreadable(page: Page, phase: str = "fetch") -> None:
         raise FetchError(f"取得不能: {r[1]}: {page.url}", r[0])
 
 
+def ssl_context() -> ssl.SSLContext:
+    """掲載元へつなぐときの証明書の確かめ。OS の証明書ストアを使う（macOS は Security.framework。Linux は OS の CA）。
+
+    certifi の束は、サーバーが中間証明書を返さないと確かめられない（秋田県のページが 2026-12-18 から毎晩これで読めなかった）。
+    OS のストアは中間証明書を補う。期限切れ・自己署名・知らない認証局・ホスト名の違いは、どちらでも落ちる。
+    1 つの context を複数のスレッドで同時に使わない: truststore 0.10.4 は握手のあいだだけ確かめを緩めて戻す作りで、
+    同時に使うと緩めたまま戻らないことがある（2026-12-22 に実測）。Client ごとに作り、その Client も 1 つのスレッドで使う。
+    """
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+
 class Fetcher:
+    """1 つの Fetcher を複数のスレッドで同時に使わない（ssl_context の注意）。"""
+
     def __init__(self, delay: float = 1.0, timeout: httpx.Timeout | float = DEFAULT_TIMEOUT,
                  respect_robots: bool = True) -> None:
-        self.client = httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True)
+        self.client = httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True,
+                                   verify=ssl_context())
         self.delay = delay
         self.respect_robots = respect_robots
         self._last: dict[str, float] = {}

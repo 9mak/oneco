@@ -18,12 +18,16 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from collector.fetch import ssl_context  # noqa: E402
+
 UA = "Mozilla/5.0 (compatible; oneco-linkcheck/1.0; +https://github.com/9mak/oneco)"
 
 
 def status(url: str) -> tuple[str, int | str]:
     try:
-        with httpx.Client(follow_redirects=True, timeout=20, headers={"User-Agent": UA}) as c:
+        with httpx.Client(follow_redirects=True, timeout=20, headers={"User-Agent": UA}, verify=ssl_context()) as c:
             r = c.get(url)
             return url, r.status_code
     except Exception as e:
