@@ -9,7 +9,7 @@
 この掲載元だけの 0 頭の根拠は足さない。子のいる日に読める子は変えない。
 除外が 0 頭の根拠になるので、いる子を除外に数えないこと:
   - 返還済みの印は、見出し（h2）だけで見る。段落に「戻りました」がある子は、載っている子として読む。
-  - 「No」の無い見出しは動物にしないが、除外にも数えない（field_required）。1 つでもあれば、残りが全員返還済みでも 0 頭にしない。
+  - 「No」も「戻りました」も無い見出しは、動物にせず、除外にも数えない（field_required）。1 つでもあれば、残りが全員返還済みでも 0 頭にしない。
 
 fixture は script・style を落とした実ページ: 12/21 の全員返還済みの日と、12/17 の収集が保存した「6 頭のうち 5 頭が返還済みで、子が 1 頭」の日。
 11/7 の子のいる日は既存の fixture（w006a_city_kagoshima-1_20261107.html）。それ以外の日は、実ページから作った合成。
@@ -148,12 +148,20 @@ def test_live_dog_whose_paragraph_mentions_the_word_is_read(note: str) -> None:
     assert [a["management_no"] for a in c.result.animals] == ["260099"]
 
 
-@pytest.mark.parametrize("heading", ["NO.260099", "№260099", "Ｎｏ．260099", "保護犬 260099", "260099", "お知らせ"])
+@pytest.mark.parametrize("heading", ["№260099", "Ｎｏ．260099"])
 @pytest.mark.parametrize("body", [DETAILS, "<p>種類：雑種</p>"])
-def test_heading_written_in_another_way_next_to_returned_dogs_is_not_zero(heading: str, body: str) -> None:
-    """「No」の書き方が違う見出しがある日は、残りが全員返還済みでも 0 頭にしない（子かどうかを人が見る）。"""
+def test_heading_with_another_form_of_no_next_to_returned_dogs_is_not_zero(heading: str, body: str) -> None:
+    """「No」を全角や記号で書いた見出しがある日は、残りが全員返還済みでも 0 頭にしない（字をそろえると「No」なので、子として読める）。"""
     c = _collect(_swap(_fx(ALL_RETURNED), FIRST_H2, f"<h2>{heading}</h2>{body}" + FIRST_H2, 1))
     assert c.status != "empty", (heading, c.result.empty_evidence if c.result else None)
+
+
+@pytest.mark.parametrize("heading", ["NO.260099", "保護犬 260099", "260099", "お知らせ"])
+@pytest.mark.parametrize("body", [DETAILS, "<p>種類：雑種</p>"])
+def test_heading_without_no_next_to_returned_dogs_is_neither_a_dog_nor_zero(heading: str, body: str) -> None:
+    """「No」の無い見出しは、写真や保護日が付いていても動物にしない。残りが全員返還済みでも 0 頭にもしない（failed。子かどうかを人が見る）。"""
+    c = _collect(_swap(_fx(ALL_RETURNED), FIRST_H2, f"<h2>{heading}</h2>{body}" + FIRST_H2, 1))
+    assert c.status == "failed", (heading, c.status, c.result.empty_evidence if c.result else None)
 
 
 # --- 行が読めない日は 0 頭にしない（合成） ----------------------------------------------------------------------------------
