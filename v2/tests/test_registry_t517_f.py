@@ -2,7 +2,7 @@
 
 ⑤-1 広島県（迷い犬・迷い猫）: 管理番号 h2 → 写真 p → 属性 p の並びで、属性 p が行。写真 p は行と同じ p なので image に stop_at: row が要る
 ⑤-2 一関・大船渡: 迷子と譲渡を slug で分け、kind を正しくする
-⑤-3 兵庫県動物愛護センター: 支所ごと（hogo1〜5.html）に slug を分け、url を各ページに固定する
+⑤-3 兵庫県動物愛護センター: 支所ごと（hogo1〜5.html）のレシピ（2026-12-21 から台帳はトップページへのリンク 1 行。レシピは残してある）
 ⑨   旭川市あにまある: 「その他の動物」の一覧（探しています = lost、保護しています = sheltered）
 """
 
@@ -181,13 +181,26 @@ def test_ofunato_stray_not_confirmed_empty_when_structure_breaks():
 
 
 # --- ⑤-3 兵庫県動物愛護センター -----------------------------------------------------------
+# 2026-12-21: センターの返事（トップページ以外へのリンクは遠慮してほしい）で、台帳はトップページへのリンクだけの 1 行になった
+# （test_registry_w006_replies_1221_hyogo.py）。レシピは文字が可になったときのために残してあるので、以前の台帳の url で掲載元を組み立てて試す。
 HYOGO = {
-    "hyogo_douai": ("hogo1.html", "センター", "06-6432-4599"),
-    "hyogo_douai-2": ("hogo2.html", "三木", "0794-84-3050"),
-    "hyogo_douai-3": ("hogo3.html", "龍野", "0791-63-5146"),
-    "hyogo_douai-4": ("hogo4.html", "但馬", "079-666-8071"),
-    "hyogo_douai-5": ("hogo5.html", "淡路", "0799-62-5811"),
+    "hyogo_douai": "hogo1.html",     # センター（本所）
+    "hyogo_douai-2": "hogo2.html",   # 三木支所
+    "hyogo_douai-3": "hogo3.html",   # 龍野支所
+    "hyogo_douai-4": "hogo4.html",   # 但馬支所
+    "hyogo_douai-5": "hogo5.html",   # 淡路支所
 }
+
+
+def _run_hyogo(slug: str, html: str) -> Result:
+    url = f"https://hyogo-douai.sakura.ne.jp/{HYOGO[slug]}"
+    src = Source(slug=slug, name="兵庫県動物愛護センター", municipality="兵庫県動物愛護センター", prefecture="兵庫県", url=url,
+                 kind="sheltered", species="mixed", mode="recipe", recipe=f"recipes/{slug}.yaml")
+    recipe = Recipe.load(src.recipe_path)
+    recipe.encoding = None
+    assert not recipe.steps, slug                          # 一覧からの follow_all はもう使わない（url が各ページに固定）
+    ex = Executor(FakeFetcher({url: html}), recipe)
+    return build(src, recipe, ex.resolve(url), ex.visited)
 
 
 def _hyogo_page(table: str = "", note: str = "") -> str:
@@ -203,31 +216,16 @@ HYOGO_TABLE = """<table><tr><th>種類</th><td>雑種</td></tr><tr><th>性別</t
 <tr><th>収容場所</th><td>○○市</td></tr><tr><td colspan="2"><img src="/img/dog1.jpg"></td></tr></table>"""
 
 
-def test_hyogo_is_split_per_branch_with_fixed_urls():
-    sources = {s.slug: s for s in load_sources()}
-    for slug, (page, branch, phone) in HYOGO.items():
-        s = sources[slug]
-        assert s.url == f"https://hyogo-douai.sakura.ne.jp/{page}", slug
-        assert s.kind == "sheltered" and s.species == "mixed" and s.prefecture == "兵庫県", slug
-        assert s.phone == phone, slug
-        if slug != "hyogo_douai":
-            assert branch in s.municipality and branch in s.name, slug
-        _, recipe = _load(slug)
-        assert not recipe.steps, slug                      # 一覧からの follow_all はもう使わない（url が各ページに固定）
-
-
 def test_hyogo_each_branch_reads_its_own_page_and_species_from_heading():
-    for slug, (page, _, _) in HYOGO.items():
-        url = f"https://hyogo-douai.sakura.ne.jp/{page}"
-        src, res = _run(slug, {url: _hyogo_page(HYOGO_TABLE)})
+    for slug in HYOGO:
+        res = _run_hyogo(slug, _hyogo_page(HYOGO_TABLE))
         assert [(a["species"], a["breed"], a["shelter_date"]) for a in res.animals] == [("dog", "雑種", "令和8年10月5日")], slug
         assert res.animals[0]["source"] == slug and res.animals[0]["kind"] == "sheltered"
 
 
 def test_hyogo_empty_page_is_zero_not_failed():
-    for slug, (page, _, _) in HYOGO.items():
-        url = f"https://hyogo-douai.sakura.ne.jp/{page}"
-        _, res = _run(slug, {url: _hyogo_page()})
+    for slug in HYOGO:
+        res = _run_hyogo(slug, _hyogo_page())
         assert res.animals == [] and res.empty_confirmed is True, slug
 
 
