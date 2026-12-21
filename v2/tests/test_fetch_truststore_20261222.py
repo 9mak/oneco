@@ -130,3 +130,26 @@ def test_truststore_is_pinned_for_production_and_ci() -> None:
     ci = (V2.parent / ".github" / "workflows" / "v2-ci.yml").read_text(encoding="utf-8")
     line = next(ln for ln in ci.splitlines() if "pip install -c v2/requirements.txt" in ln)
     assert "truststore" in line.split(), "CI は名指しで入れる（-c は版の固定だけで、入れる物は増えない）"
+
+
+def test_backup_workflow_installs_truststore() -> None:
+    """GitHub Actions 版の予備（ops/github-daily.yml）も、写して動かしたときに import で落ちないようにする。"""
+    yml = (V2 / "ops" / "github-daily.yml").read_text(encoding="utf-8")
+    line = next(ln for ln in yml.splitlines() if "pip install" in ln)
+    assert "truststore" in line.split()
+
+
+def test_no_http_client_without_the_os_store() -> None:
+    """掲載元へつなぐ素の httpx.Client を増やさない。増やすなら verify=ssl_context() を渡す（Client ごとに作る）。"""
+    bad = []
+    for d in ("collector", "ops", "site"):
+        for p in sorted((V2 / d).glob("*.py")):
+            src = p.read_text(encoding="utf-8")
+            for m in re.finditer(r"httpx\.Client\(", src):
+                depth, i = 1, m.end()
+                while depth and i < len(src):
+                    depth += {"(": 1, ")": -1}.get(src[i], 0)
+                    i += 1
+                if "verify=ssl_context()" not in src[m.end():i]:
+                    bad.append(f"{d}/{p.name}:{src.count(chr(10), 0, m.start()) + 1}")
+    assert bad == []
