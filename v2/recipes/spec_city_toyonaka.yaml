@@ -17,7 +17,9 @@ row_filter:
   text_has_any: ["収容場所", "に収容した"]
 image: {selector: "img@src", exclude: ["no_image", "no_info"]}
 fields:
-  shelter_date: {regex: "(\\d+月\\d+日)に収容した"}
+  # 12/21 の子は見出しが「令和8年12月21に収容した猫」で、元号の年が付き「日」が無かった（収容日が取れず ID を作れずに捨てていた。2026-12-22）。
+  # 元号の年と「日」は任意にする。「令和8年12月21」はサイトで 2026年12月21日 と読める。
+  shelter_date: {regex: "((?:(?:令和|平成)\\d+年)?\\d+月\\d+日?)に収容した"}
   location: {label: "収容場所"}
   breed: {label: "種類"}
   color: {label: "毛色"}
