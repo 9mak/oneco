@@ -44,7 +44,7 @@ def _nag2_pages() -> dict[str, str]:
 
 
 def test_mask_contacts_replaces_mobile_and_email_but_keeps_the_rest():
-    text = "・TEL:090-9998-6582 ・メール:someone.x@gmail.com ★InstagramのDMからでもOK!"
+    text = "・TEL:090-0000-0000 ・メール:someone.x@gmail.com ★InstagramのDMからでもOK!"
     out, n = mask_contacts(text)
     assert out == f"・TEL:{CONTACT_REDACTED} ・メール:{CONTACT_REDACTED} ★InstagramのDMからでもOK!"
     assert n == 2
