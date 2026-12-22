@@ -6732,7 +6732,8 @@ sources:
   recipe: recipes/pref_wakayama_hashimoto.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
@@ -6753,7 +6754,8 @@ sources:
   recipe: recipes/pref_wakayama_iwade.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
@@ -6774,7 +6776,8 @@ sources:
   recipe: recipes/pref_wakayama_kainan.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
@@ -6795,7 +6798,8 @@ sources:
   recipe: recipes/pref_wakayama_yuasa.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）。電話は有田振興局代表番号（保健所専用番号の明記なし）
+  note: ハブ pref_wakayama から分割（2026-09-29）。電話は有田振興局代表番号（保健所専用番号の明記なし）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
@@ -6816,7 +6820,8 @@ sources:
   recipe: recipes/pref_wakayama_gobo.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
@@ -6837,7 +6842,8 @@ sources:
   recipe: recipes/pref_wakayama_tanabe.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
@@ -6858,7 +6864,8 @@ sources:
   recipe: recipes/pref_wakayama_shingu.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
@@ -6879,7 +6886,8 @@ sources:
   recipe: recipes/pref_wakayama_shingu_kushimoto.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、読めない日も前日分を出さないので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
