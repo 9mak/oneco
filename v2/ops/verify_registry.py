@@ -27,6 +27,7 @@ from urllib.parse import urldefrag, urljoin, urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from collector.fetch import ssl_context  # noqa: E402
 from collector.registry import REGISTRY_PATH, Source, load_sources, select  # noqa: E402
 
 UA = "Mozilla/5.0 (compatible; oneco-linkcheck/1.0; +https://github.com/9mak/oneco)"
@@ -368,13 +369,19 @@ def make_http_fetch() -> Fetch:
     from bs4 import UnicodeDammit
 
     throttle = _Throttle(HOST_INTERVAL)
-    client = httpx.Client(follow_redirects=True, timeout=TIMEOUT, headers={"User-Agent": UA})
+    local = threading.local()   # Client と証明書の context はスレッドごとに持つ（collector.fetch.ssl_context の注意）
+
+    def client() -> httpx.Client:
+        if not hasattr(local, "client"):
+            local.client = httpx.Client(follow_redirects=True, timeout=TIMEOUT, headers={"User-Agent": UA},
+                                        verify=ssl_context())
+        return local.client
 
     def fetch(url: str) -> Fetched:
         host = urlsplit(url).netloc
         lock = throttle.wait(host)
         try:
-            resp = client.get(url)
+            resp = client().get(url)
         except Exception as e:
             return Fetched(url, None, f"{type(e).__name__}: {str(e)[:120]}")
         finally:

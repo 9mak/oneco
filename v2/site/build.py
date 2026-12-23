@@ -1504,9 +1504,34 @@ def strip_link_only_contacts(data: dict[str, Any]) -> dict[str, Any]:
     return {**data, "sources": out} if changed else data
 
 
+# 収集の記録の文。repair（AI 修復の結果）には利用額・モデル名・レシピ案の手元のパスが、error（読めなかった理由）には
+# ブラウザの起動記録のパスが入ることがある。運用の通知のための文で、通知は report-<日付>.json から読む
+INTERNAL_NOTE_KEYS = ("repair", "error")
+
+
+def strip_internal_notes(data: dict[str, Any]) -> dict[str, Any]:
+    """公開する data.json の掲載元の行から、収集の記録の文を外す（2026-12-21）。読めなかったことは status で分かる。
+
+    収集の側でなくここで外すのは、latest.json を前日のまま使う日（回線断）や、過去の日へ戻す日（ops/rollback.sh）にも効かせるため。
+    外すものが無ければ data をそのまま返す（呼び出し側は元のファイルをコピーできる）。
+    """
+    srcs = data.get("sources")
+    if not isinstance(srcs, list):
+        return data
+    out: list[Any] = []
+    changed = False
+    for s in srcs:
+        if isinstance(s, dict) and any(s.get(k) is not None for k in INTERNAL_NOTE_KEYS):
+            out.append({**s, **dict.fromkeys(INTERNAL_NOTE_KEYS)})
+            changed = True
+        else:
+            out.append(s)
+    return {**data, "sources": out} if changed else data
+
+
 def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: Path | None = None) -> dict[str, int]:
-    """data（animals JSON の中身）から out/ を生成。data_path があれば data.json はそのファイルのコピー。
-    写真を出さない掲載元（台帳 photo が ok 以外）があるときは image_url を落とした data を書く。"""
+    """data（animals JSON の中身）から out/ を生成。data_path があり、公開で外すものが無いときだけ、data.json はそのファイルのコピー。
+    外すもの: 写真を出さない掲載元（台帳 photo が ok 以外）の image_url、リンクのみの掲載元の電話・所在地、収集の記録の文（repair・error）。"""
     cfg = {**DEFAULT_CFG, **cfg}
     prepare_out(out)
     # 掲載元には写真があるが、確認が取れるまで・不可で止めている子（枠に「写真は自治体のページでご確認ください」と出す）
@@ -1562,7 +1587,7 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
     write(out, "style.css", CSS.strip() + "\n")
     if STATIC_DIR.is_dir():
         shutil.copytree(STATIC_DIR, out, dirs_exist_ok=True)
-    public = strip_link_only_contacts(data)
+    public = strip_internal_notes(strip_link_only_contacts(data))
     if data_path is not None and public is data:
         shutil.copyfile(data_path, out / "data.json")
     else:
