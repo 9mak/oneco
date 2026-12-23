@@ -545,16 +545,17 @@ sources:
   prefecture: 兵庫県
   phone: 06-6432-4599
   address: null
-  url: https://hyogo-douai.sakura.ne.jp/hogo1.html
+  url: https://hyogo-douai.sakura.ne.jp/
   verified_at: '2026-10-15'
   verified_phone_url: "https://hyogo-douai.sakura.ne.jp/hogo1.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/hyogo_douai.yaml
+  photo: "no"
   enabled: true
   link_site: 兵庫県動物愛護センター
-  note: 支所ごとに分割（2026-10-05 T517）。センター（本所）= hogo1。以前は一覧 shuuyou.html から全支所を辿っていた。電話は各ページの「お問い合わせはこちら」（2026-10-05）
+  note: "支所ごとに分割（2026-10-05 T517）。センター（本所）= hogo1。以前は一覧 shuuyou.html から全支所を辿っていた。電話は各ページの「お問い合わせはこちら」（2026-10-05） 2026-12-21 兵庫県動物愛護センターから、リンク先はトップページにしてほしい、トップページ以外へのリンクは遠慮してほしい、センターと三木・龍野・但馬・淡路の支所の収容動物情報へのリンクは外してほしいと返事（T655）。url をトップページにして、リンクだけにする（センターと支所の 5 行は 1 行 = 1 ページの形のまま残す。東京都の収容動物情報と譲渡動物情報の 4 行と同じ形）。写真は載せない（photo no。POLICY.md 方針 10）。文字の掲載は返事が触れていないので、聞き直して返事が来るまで載せない（link_only。方針 11）。レシピは残す。文字が可になったら、url を hogo1.html（https://hyogo-douai.sakura.ne.jp/hogo1.html）に戻して recipe にする。戻すときも、サイトに出すリンクはトップページだけにする（今の作りでは、台帳の url と子の掲載ページがそのままリンクになるので、url を戻すだけだと断られたリンクも戻る）。"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/hyogo_douai.py
     requires_js: false
@@ -567,64 +568,68 @@ sources:
   prefecture: 兵庫県
   phone: 0794-84-3050
   address: null
-  url: https://hyogo-douai.sakura.ne.jp/hogo2.html
+  url: https://hyogo-douai.sakura.ne.jp/
   verified_at: '2026-10-15'
   verified_phone_url: "https://hyogo-douai.sakura.ne.jp/hogo2.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/hyogo_douai-2.yaml
+  photo: "no"
   enabled: true
   link_site: 兵庫県動物愛護センター
-  note: hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo2 の「お問い合わせはこちら」
+  note: "hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo2 の「お問い合わせはこちら」 2026-12-21 兵庫県動物愛護センターから、リンク先はトップページにしてほしい、トップページ以外へのリンクは遠慮してほしい、センターと三木・龍野・但馬・淡路の支所の収容動物情報へのリンクは外してほしいと返事（T655）。url をトップページにして、リンクだけにする（センターと支所の 5 行は 1 行 = 1 ページの形のまま残す。東京都の収容動物情報と譲渡動物情報の 4 行と同じ形）。写真は載せない（photo no。POLICY.md 方針 10）。文字の掲載は返事が触れていないので、聞き直して返事が来るまで載せない（link_only。方針 11）。レシピは残す。文字が可になったら、url を hogo2.html（https://hyogo-douai.sakura.ne.jp/hogo2.html）に戻して recipe にする。戻すときも、サイトに出すリンクはトップページだけにする（今の作りでは、台帳の url と子の掲載ページがそのままリンクになるので、url を戻すだけだと断られたリンクも戻る）。"
 - slug: hyogo_douai-3
   name: 兵庫県動物愛護センター 龍野支所（収容動物）
   municipality: 兵庫県動物愛護センター龍野支所
   prefecture: 兵庫県
   phone: 0791-63-5146
   address: null
-  url: https://hyogo-douai.sakura.ne.jp/hogo3.html
+  url: https://hyogo-douai.sakura.ne.jp/
   verified_at: '2026-10-15'
   verified_phone_url: "https://hyogo-douai.sakura.ne.jp/hogo3.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/hyogo_douai-3.yaml
+  photo: "no"
   enabled: true
   link_site: 兵庫県動物愛護センター
-  note: hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo3 の「お問い合わせはこちら」
+  note: "hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo3 の「お問い合わせはこちら」 2026-12-21 兵庫県動物愛護センターから、リンク先はトップページにしてほしい、トップページ以外へのリンクは遠慮してほしい、センターと三木・龍野・但馬・淡路の支所の収容動物情報へのリンクは外してほしいと返事（T655）。url をトップページにして、リンクだけにする（センターと支所の 5 行は 1 行 = 1 ページの形のまま残す。東京都の収容動物情報と譲渡動物情報の 4 行と同じ形）。写真は載せない（photo no。POLICY.md 方針 10）。文字の掲載は返事が触れていないので、聞き直して返事が来るまで載せない（link_only。方針 11）。レシピは残す。文字が可になったら、url を hogo3.html（https://hyogo-douai.sakura.ne.jp/hogo3.html）に戻して recipe にする。戻すときも、サイトに出すリンクはトップページだけにする（今の作りでは、台帳の url と子の掲載ページがそのままリンクになるので、url を戻すだけだと断られたリンクも戻る）。"
 - slug: hyogo_douai-4
   name: 兵庫県動物愛護センター 但馬支所（収容動物）
   municipality: 兵庫県動物愛護センター但馬支所
   prefecture: 兵庫県
   phone: 079-666-8071
   address: null
-  url: https://hyogo-douai.sakura.ne.jp/hogo4.html
+  url: https://hyogo-douai.sakura.ne.jp/
   verified_at: '2026-10-15'
   verified_phone_url: "https://hyogo-douai.sakura.ne.jp/hogo4.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/hyogo_douai-4.yaml
+  photo: "no"
   enabled: true
   link_site: 兵庫県動物愛護センター
-  note: hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo4 の「お問い合わせはこちら」
+  note: "hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo4 の「お問い合わせはこちら」 2026-12-21 兵庫県動物愛護センターから、リンク先はトップページにしてほしい、トップページ以外へのリンクは遠慮してほしい、センターと三木・龍野・但馬・淡路の支所の収容動物情報へのリンクは外してほしいと返事（T655）。url をトップページにして、リンクだけにする（センターと支所の 5 行は 1 行 = 1 ページの形のまま残す。東京都の収容動物情報と譲渡動物情報の 4 行と同じ形）。写真は載せない（photo no。POLICY.md 方針 10）。文字の掲載は返事が触れていないので、聞き直して返事が来るまで載せない（link_only。方針 11）。レシピは残す。文字が可になったら、url を hogo4.html（https://hyogo-douai.sakura.ne.jp/hogo4.html）に戻して recipe にする。戻すときも、サイトに出すリンクはトップページだけにする（今の作りでは、台帳の url と子の掲載ページがそのままリンクになるので、url を戻すだけだと断られたリンクも戻る）。"
 - slug: hyogo_douai-5
   name: 兵庫県動物愛護センター 淡路支所（収容動物）
   municipality: 兵庫県動物愛護センター淡路支所
   prefecture: 兵庫県
   phone: 0799-62-5811
   address: null
-  url: https://hyogo-douai.sakura.ne.jp/hogo5.html
+  url: https://hyogo-douai.sakura.ne.jp/
   verified_at: '2026-10-15'
   verified_phone_url: "https://hyogo-douai.sakura.ne.jp/hogo5.html"
   kind: sheltered
   species: mixed
-  mode: recipe
+  mode: link_only
   recipe: recipes/hyogo_douai-5.yaml
+  photo: "no"
   enabled: true
   link_site: 兵庫県動物愛護センター
-  note: hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo5 の「お問い合わせはこちら」
+  note: "hyogo_douai の支所分割（2026-10-05 T517）。電話は hogo5 の「お問い合わせはこちら」 2026-12-21 兵庫県動物愛護センターから、リンク先はトップページにしてほしい、トップページ以外へのリンクは遠慮してほしい、センターと三木・龍野・但馬・淡路の支所の収容動物情報へのリンクは外してほしいと返事（T655）。url をトップページにして、リンクだけにする（センターと支所の 5 行は 1 行 = 1 ページの形のまま残す。東京都の収容動物情報と譲渡動物情報の 4 行と同じ形）。写真は載せない（photo no。POLICY.md 方針 10）。文字の掲載は返事が触れていないので、聞き直して返事が来るまで載せない（link_only。方針 11）。レシピは残す。文字が可になったら、url を hogo5.html（https://hyogo-douai.sakura.ne.jp/hogo5.html）に戻して recipe にする。戻すときも、サイトに出すリンクはトップページだけにする（今の作りでは、台帳の url と子の掲載ページがそのままリンクになるので、url を戻すだけだと断られたリンクも戻る）。"
 - slug: city_sapporo-1
   name: 札幌市（迷子犬）
   municipality: 札幌市
