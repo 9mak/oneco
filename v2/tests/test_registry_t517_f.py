@@ -216,6 +216,30 @@ HYOGO_TABLE = """<table><tr><th>種類</th><td>雑種</td></tr><tr><th>性別</t
 <tr><th>収容場所</th><td>○○市</td></tr><tr><td colspan="2"><img src="/img/dog1.jpg"></td></tr></table>"""
 
 
+BRANCH = {
+    "hyogo_douai": ("センター", "06-6432-4599"),
+    "hyogo_douai-2": ("三木", "0794-84-3050"),
+    "hyogo_douai-3": ("龍野", "0791-63-5146"),
+    "hyogo_douai-4": ("但馬", "079-666-8071"),
+    "hyogo_douai-5": ("淡路", "0799-62-5811"),
+}
+
+
+def test_hyogo_is_split_per_branch_and_links_only_to_the_top_page():
+    sources = {s.slug: s for s in load_sources()}
+    for slug, page in HYOGO.items():
+        branch, phone = BRANCH[slug]
+        s = sources[slug]
+        assert s.url == "https://hyogo-douai.sakura.ne.jp/", slug              # 2026-12-21 からトップページへのリンクのみ
+        assert s.verified_phone_url == f"https://hyogo-douai.sakura.ne.jp/{page}", slug
+        assert s.kind == "sheltered" and s.species == "mixed" and s.prefecture == "兵庫県", slug
+        assert s.phone == phone, slug
+        if slug != "hyogo_douai":
+            assert branch in s.municipality and branch in s.name, slug
+        _, recipe = _load(slug)
+        assert not recipe.steps, slug                      # 一覧からの follow_all はもう使わない（url が各ページに固定）
+
+
 def test_hyogo_each_branch_reads_its_own_page_and_species_from_heading():
     for slug in HYOGO:
         res = _run_hyogo(slug, _hyogo_page(HYOGO_TABLE))

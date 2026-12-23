@@ -81,7 +81,7 @@ def test_each_row_keeps_its_name_link_site_and_recipe(slug: str) -> None:
     s = SOURCES[slug]
     assert PAGE[slug][1] in s.name and s.name.endswith("（収容動物）")
     assert s.link_site == "兵庫県動物愛護センター"
-    assert s.recipe_path.exists()  # 文字が可と言われたら recipe に戻す
+    assert s.recipe == f"recipes/{slug}.yaml" and s.recipe_path.exists()  # 文字が可と言われたら recipe に戻す
 
 
 def test_site_links_to_the_top_page_and_never_to_the_animal_pages(tmp_path: Path) -> None:
@@ -92,6 +92,7 @@ def test_site_links_to_the_top_page_and_never_to_the_animal_pages(tmp_path: Path
     _load_build().build_site(data, {"google_form_url": "", "site_url": ""}, tmp_path)
     page = (tmp_path / "sources" / "index.html").read_text(encoding="utf-8")
     assert page.count(f'href="{TOP}"') >= len(HYOGO)
+    assert [slug for slug in HYOGO if SOURCES[slug].name not in page] == []  # 5 行とも情報源の一覧に残る
     leaked = [p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")
               if p.suffix in (".html", ".json", ".xml") and "sakura.ne.jp/hogo" in p.read_text(encoding="utf-8")]
     assert leaked == []
