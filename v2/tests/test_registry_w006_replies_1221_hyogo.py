@@ -3,12 +3,12 @@
 返事の要旨: リンク先はトップページにしてほしい。トップページ以外へのリンクは遠慮してほしい。センターと 4 つの支所の
 収容動物情報へのリンクは外してほしい。
 
-→ センターと支所の 5 行（hyogo_douai・-2〜-5。hogo1〜hogo5.html）を 1 行にまとめ、トップページへのリンクだけにする。
-  - リンクを外す: 台帳の url はトップページだけにする。-2〜-5 は台帳から外す（enabled: false だと、情報源の一覧に
-    「停止中」の行と元のページへのリンクが残るため。みやぎわんにゃん家族むすびと同じ形）。
-  - 写真は載せない（photo no）。文字の掲載は返事が触れていないので、聞き直して返事が来るまで載せない
-    （link_only。POLICY.md 方針 10・11）。
-  - レシピは残す（文字が可と言われたら、各支所のページを読む行に戻す。サイトに出すリンクは、そのときもトップページだけ）。
+→ センターと支所の 5 行（hyogo_douai・-2〜-5。hogo1〜hogo5.html）は 1 行 = 1 ページの形のまま残し、各行の url を
+  トップページにして、リンクだけにする（東京都の 2026-12-11 の返事と同じ形。test_registry_w006_replies_1211_tokyo.py）。
+  - 写真は載せない（photo no。POLICY.md 方針 10）。文字の掲載は返事が触れていないので、聞き直して返事が来るまで載せない
+    （link_only。方針 11）。
+  - レシピは残す。文字が可と言われたら、note に残した各ページ（hogoN.html）を url に戻して recipe にする。サイトに出す
+    リンクは、そのときもトップページだけ。
 
 公開リポジトリなので、note に担当者の名前やメールの原文は書かない（要旨だけ）。
 """
@@ -21,6 +21,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import pytest
 import yaml
 from collector.discover import norm
 from collector.discover_pages import _recipe_texts, _recipe_urls
@@ -29,10 +30,20 @@ from collector.run import collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "registry" / "sources.yaml"
-HYOGO = [s for s in load_sources(REGISTRY) if s.slug.startswith("hyogo_douai")]
+SOURCES = {s.slug: s for s in load_sources(REGISTRY)}
+RAW = yaml.safe_load(REGISTRY.read_text(encoding="utf-8"))["sources"]
+NOTES = {d["slug"]: d.get("note") or "" for d in RAW}
+DATE = "2026-12-21"
 TOP = "https://hyogo-douai.sakura.ne.jp/"
-ANIMAL_PAGES = [f"{TOP}hogo{n}.html" for n in range(1, 6)]
-RECIPES = ["hyogo_douai", "hyogo_douai-2", "hyogo_douai-3", "hyogo_douai-4", "hyogo_douai-5"]
+# 行ごとの、収容動物情報のページ（文字が可と言われて recipe に戻すときの url）と、名前に入る支所名
+PAGE = {
+    "hyogo_douai": ("hogo1.html", "兵庫県動物愛護センター（"),
+    "hyogo_douai-2": ("hogo2.html", "三木支所"),
+    "hyogo_douai-3": ("hogo3.html", "龍野支所"),
+    "hyogo_douai-4": ("hogo4.html", "但馬支所"),
+    "hyogo_douai-5": ("hogo5.html", "淡路支所"),
+}
+HYOGO = list(PAGE)
 
 
 class _NoFetch:
@@ -48,37 +59,60 @@ def _load_build() -> ModuleType:
     return m
 
 
-def test_hyogo_is_one_row_that_only_links_to_the_top_page() -> None:
-    assert [s.slug for s in HYOGO] == ["hyogo_douai"]
-    s = HYOGO[0]
+def _added(slug: str) -> str:
+    """note のうち、今回の返事の日付から後ろ（今回足した文）。"""
+    n = NOTES[slug]
+    return n[n.index(DATE) :]
+
+
+def test_hyogo_keeps_the_five_rows_in_order() -> None:
+    assert [slug for slug in SOURCES if slug.startswith("hyogo_douai")] == HYOGO
+
+
+@pytest.mark.parametrize("slug", HYOGO)
+def test_each_row_only_links_to_the_top_page(slug: str) -> None:
+    s = SOURCES[slug]
     assert (s.url, s.mode, s.photo, s.enabled) == (TOP, "link_only", "no", True)
     assert collect_one(s, _NoFetch()).status == "link_only"
 
 
+@pytest.mark.parametrize("slug", HYOGO)
+def test_each_row_keeps_its_name_link_site_and_recipe(slug: str) -> None:
+    s = SOURCES[slug]
+    assert PAGE[slug][1] in s.name and s.name.endswith("（収容動物）")
+    assert s.link_site == "兵庫県動物愛護センター"
+    assert s.recipe_path.exists()  # 文字が可と言われたら recipe に戻す
+
+
 def test_site_links_to_the_top_page_and_never_to_the_animal_pages(tmp_path: Path) -> None:
     """情報源の一覧にも、公開する data.json にも、収容動物情報のページの URL が出ない。"""
-    rows = [{k: v for k, v in dataclasses.asdict(s).items() if k != "legacy"} | {"status": "link_only", "count": 0} for s in HYOGO]
-    data = {"date": "2026-12-22", "generated_at": "2026-12-22T00:20:00+09:00", "count": 0, "animals": [], "sources": rows}
+    rows = [{k: v for k, v in dataclasses.asdict(SOURCES[slug]).items() if k != "legacy"} | {"status": "link_only", "count": 0}
+            for slug in HYOGO]
+    data = {"date": "2026-12-23", "generated_at": "2026-12-23T00:20:00+09:00", "count": 0, "animals": [], "sources": rows}
     _load_build().build_site(data, {"google_form_url": "", "site_url": ""}, tmp_path)
     page = (tmp_path / "sources" / "index.html").read_text(encoding="utf-8")
-    assert f'href="{TOP}"' in page
+    assert page.count(f'href="{TOP}"') >= len(HYOGO)
     leaked = [p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")
               if p.suffix in (".html", ".json", ".xml") and "sakura.ne.jp/hogo" in p.read_text(encoding="utf-8")]
     assert leaked == []
 
 
-def test_recipes_stay_for_the_day_text_is_allowed() -> None:
-    assert [r for r in RECIPES if not (ROOT / "recipes" / f"{r}.yaml").exists()] == []
-
-
 def test_animal_pages_are_not_offered_again_by_page_discovery() -> None:
     """月に 1 回の掲載漏れの点検（discover --pages）が、外したページを「足りないページ」として出し直さない。"""
     known = _recipe_urls(_recipe_texts(ROOT / "recipes"))
-    assert [u for u in ANIMAL_PAGES if norm(u) not in known] == []
+    assert [p for p, _ in PAGE.values() if norm(f"{TOP}{p}") not in known] == []
 
 
-def test_note_records_the_reply_and_what_to_do_when_text_is_allowed() -> None:
-    raw = {d["slug"]: d for d in yaml.safe_load(REGISTRY.read_text(encoding="utf-8"))["sources"]}
-    note = raw["hyogo_douai"]["note"]
-    added = note[note.index("2026-12-21"):]
-    assert "返事" in added and "トップページ" in added and "聞き直" in added and "hogo1" in added
+@pytest.mark.parametrize("slug", HYOGO)
+def test_note_records_the_reply_the_policies_and_how_to_go_back(slug: str) -> None:
+    assert NOTES[slug].count(DATE) == 1
+    added = _added(slug)
+    assert "兵庫県動物愛護センター" in added and "返事" in added and "トップページ" in added and "T655" in added
+    assert "方針 10" in added and "方針 11" in added
+    assert "聞き直" in added and "戻す" in added
+    assert PAGE[slug][0] in added  # recipe に戻すときの url
+    assert "@" not in added and "様" not in added and "さん" not in added
+
+
+def test_only_the_five_hyogo_rows_carry_this_answer() -> None:
+    assert sorted(slug for slug, note in NOTES.items() if DATE in note) == sorted(HYOGO)
