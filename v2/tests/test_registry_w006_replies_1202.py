@@ -3,7 +3,8 @@
 リンクのみ（写真も文字も載せない。レシピは許諾が変わったときのために残す）:
   西宮市 2 ページ（各収容動物の情報は載せず、ホームページへのリンクだけ）。
   宮城県の 9 ページ（保健所・センターのページへのリンクは可。写真は直接参照も転載も不可。文章やデータの転載も控える）。
-  みやぎわんにゃん家族むすび（動物の個別ページへの直接リンクは控え、トップページへのリンクだけ。2 行を 1 行にまとめる）。
+  みやぎわんにゃん家族むすび（動物の個別ページへの直接リンクは控え、トップページへのリンクだけ。2026-12-02 に 2 行を 1 行に
+  まとめたが、2026-12-23 に 2 行に戻した。test_registry_w006_miyagi_musubi_rows_1223.py）。
 宮城県の 9 ページのリンクの語は「宮城県公式ホームページへ」（台帳の link_label。【決定 W2】）。
 仙台市 3 ページ: 写真 ok・CC BY 4.0・出典「仙台市」（#183 と同じ）。名前と municipality はこの PR では変えなかった（【決定 W1】保留）。
 【決定 W1】は 2026-12-06 に案 A に決まった（POLICY.md 方針 64。名前の試験は test_registry_w006_sendai_name_1206.py）。
@@ -35,6 +36,7 @@ TOP = "https://wannyan-musubi.pref.miyagi.jp/"
 NISHINOMIYA = ["nishi_nishinomiya-1", "nishi_nishinomiya-2"]
 MIYAGI = [f"pref_miyagi-{i}" for i in range(1, 10)]
 SENDAI = ["city_sendai-1", "city_sendai-2", "city_sendai-3"]
+MUSUBI = ["wannyan_musubi_miyagi-1", "wannyan_musubi_miyagi-2"]
 
 
 class _NoFetch:
@@ -77,22 +79,22 @@ def test_miyagi_rows_say_the_prefecture_site(slug: str) -> None:
     assert SOURCES[slug].link_label == LABEL
 
 
-def test_wannyan_musubi_is_one_top_page_link_row() -> None:
-    wm = [s for slug, s in SOURCES.items() if slug.startswith("wannyan_musubi_miyagi")]
-    assert [s.slug for s in wm] == ["wannyan_musubi_miyagi-1"]   # 残らない方は台帳から外す（enabled: false だと「停止中」の行が残る）
-    s = wm[0]
+# 2026-12-02 に 2 行を 1 行にまとめたが、2026-12-23 に 1 行 = 1 ページの 2 行に戻した
+# （行の数・名前・species・戻すときの url は test_registry_w006_miyagi_musubi_rows_1223.py）
+@pytest.mark.parametrize("slug", MUSUBI)
+def test_wannyan_musubi_rows_only_link_to_the_top_page(slug: str) -> None:
+    s = SOURCES[slug]
     assert (s.mode, s.enabled, s.photo, s.url) == ("link_only", True, "no", TOP)
-    assert s.link_label is None   # 県公式ホームページ（www.pref.miyagi.jp）ではないので「自治体のページ」のまま
+    assert s.link_label is None   # 県公式ホームページ（www.pref.miyagi.jp）ではないので link_label は付けない（語は link_site）
     assert s.recipe_path.exists()
     assert DATE in NOTES[s.slug]
     assert collect_one(s, _NoFetch()).status == "link_only"
 
 
-def test_wannyan_musubi_dropped_row_is_not_referenced_in_the_registry_or_discover_list() -> None:
-    assert "wannyan_musubi_miyagi-2" not in SOURCES
+def test_wannyan_musubi_discover_list_names_both_rows() -> None:
     known = yaml.safe_load((ROOT / "registry" / "discover_known.yaml").read_text(encoding="utf-8"))
     row = known["domains"]["wannyan-musubi.pref.miyagi.jp"]
-    assert row["slugs"] == ["wannyan_musubi_miyagi-1"]
+    assert row["slugs"] == MUSUBI
 
 
 @pytest.mark.parametrize("slug", SENDAI)
@@ -112,7 +114,7 @@ def test_sendai_names_and_municipality_follow_the_decision_of_1206() -> None:
     assert (SOURCES["city_sendai-4"].mode, SOURCES["city_sendai-4"].photo) == ("link_only", "no")
 
 
-@pytest.mark.parametrize("slug", [*NISHINOMIYA, *MIYAGI, "wannyan_musubi_miyagi-1", *SENDAI])
+@pytest.mark.parametrize("slug", [*NISHINOMIYA, *MIYAGI, *MUSUBI, *SENDAI])
 def test_notes_have_no_personal_names_or_mail_text(slug: str) -> None:
     added = NOTES[slug][NOTES[slug].index(DATE):]
     assert "@" not in added and "様" not in added and "さん" not in added
