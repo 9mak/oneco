@@ -220,8 +220,9 @@ def test_miyagi6_today_and_slash_dates_and_zero_day_with_fullwidth_comma():
 
 
 # --- みやぎわんにゃん家族むすび（wannyan_musubi_miyagi-1・2） ----------------------------------------
-# 2026-12-02: 県の返事（個別ページへの直接リンクは控え、トップページへ）で台帳は -1 のトップページへのリンクのみ 1 行になり、
-# -2 は台帳から外れた。レシピは許諾が変わったときのために残してあるので、以前の台帳の値（url・species）の掲載元を組み立てて試す。
+# 2026-12-02: 県の返事（個別ページへの直接リンクは控え、トップページへ）で、台帳はトップページへのリンクのみになった（12/2 に
+# 1 行にまとめ、12/23 に -1・-2 の 2 行に戻した）。レシピは許諾が変わったときのために残してあるので、以前の台帳の値（url・species）の
+# 掲載元を組み立てて試す。
 _WANNYAN = {
     "wannyan_musubi_miyagi-1": ("https://wannyan-musubi.pref.miyagi.jp/animal?category=0&has_management_no=1", "cat"),
     "wannyan_musubi_miyagi-2": ("https://wannyan-musubi.pref.miyagi.jp/animal?category=1&has_management_no=1", "dog"),
