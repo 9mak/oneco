@@ -5,6 +5,9 @@ POLICY 方針 13（同じ自治体の別ページの掲載漏れが無いこと�
 - list03635 不明犬 / list03636 不明猫 / list03637 不明動物（犬・猫以外）。親の list03634 は 3 ページの合算なので台帳に足さない。
 - 保護中のページと同じ CMS（一覧 div.kijiArea → 記事 kijiNNNNNNNN）。記事の作りは違い、「不明情報」の表（table.__wys_table）が 1 頭分。1 つの記事に 2 頭いる日がある（11/26 の記事）。
 - fixture は 2026-11-29 に取得した実ページ（script・style を落とした）。不明犬・不明動物は 0 頭の日、不明猫は 4 記事（5 頭）の日。
+- 2026-12-24 熊本市の返事（写真・文字・リンクとも載せないでほしい）で、3 行は台帳から外した（方針 10。
+  test_registry_w006_kumamoto_replies_1224.py）。レシピのファイルは、掲載漏れの点検（discover --pages）が外したページを
+  出し直さないように残すので、レシピの試験はこのファイルの中で行を作って続ける。
 """
 
 from pathlib import Path
@@ -14,7 +17,7 @@ from collector.discover import load_known_pages, norm
 from collector.extract import empty_hits
 from collector.fetch import FakeFetcher
 from collector.recipe import Doc, Recipe
-from collector.registry import load_sources
+from collector.registry import Source, load_sources
 from collector.run import Collected, collect_one
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +26,14 @@ SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
 
 DOG, CAT, OTHER = "city_kumamoto-3", "city_kumamoto-4", "city_kumamoto-5"
 BASE = "https://www.city.kumamoto.jp/doubutuaigo/"
+# 台帳から外した 3 行（2026-12-24）。レシピの試験のために、外す前の台帳の行と同じ形で作る（写真は出さない）
+LOST = {
+    slug: Source(slug=slug, name=name, municipality="熊本市", prefecture="熊本県", url=f"{BASE}list{list_id}.html",
+                 kind="lost", species=species, mode="recipe", recipe=f"recipes/{slug}.yaml", photo="no")
+    for slug, list_id, species, name in ((DOG, "03635", "dog", "熊本市（飼い主が探している犬）"),
+                                         (CAT, "03636", "cat", "熊本市（飼い主が探している猫）"),
+                                         (OTHER, "03637", "mixed", "熊本市（飼い主が探しているその他の動物）"))
+}
 KIJI = {n: f"{BASE}kiji00{n}/index.html" for n in ("374004", "373934", "373917", "373887")}
 
 
@@ -31,39 +42,31 @@ def _fx(name: str) -> str:
 
 
 def _cat_pages() -> dict[str, str]:
-    pages = {SOURCES[CAT].url: _fx("w006_city_kumamoto-4_list_20261129.html")}
+    pages = {LOST[CAT].url: _fx("w006_city_kumamoto-4_list_20261129.html")}
     for n, url in KIJI.items():
         pages[url] = _fx(f"w006_city_kumamoto-4_kiji00{n}_20261129.html")
     return pages
 
 
 def _collect(slug: str, pages: dict[str, str], **kw) -> Collected:
-    return collect_one(SOURCES[slug], FakeFetcher(pages, **kw))
+    return collect_one(LOST[slug], FakeFetcher(pages, **kw))
 
 
-def test_registry_three_lost_pages_of_kumamoto_city():
-    for slug, list_id, species in ((DOG, "03635", "dog"), (CAT, "03636", "cat"), (OTHER, "03637", "mixed")):
-        s = SOURCES[slug]
-        assert s.url == f"{BASE}list{list_id}.html"
-        assert (s.kind, s.species, s.mode, s.enabled) == ("lost", species, "recipe", True)
-        assert (s.municipality, s.prefecture) == ("熊本市", "熊本県")
-        # 電話・所在地は掲載元のページ（3 ページのフッター）に書いてあるものだけ（方針 17）
-        assert s.phone == "096-380-2153" and s.address == "〒861-8045 熊本市東区小山2丁目11-1"
-        # 熊本市からの可の返事も規約の可も無いので、確認が取れるまで写真を出さない（方針 1・5）
-        assert s.photo == "pending"
-        assert s.recipe_path.exists()
+def test_registry_no_longer_has_the_three_lost_pages_of_kumamoto_city():
+    # 2026-12-24 熊本市の返事で外した（方針 10）。行を戻すには、市の了承が要る
+    assert [slug for slug in (DOG, CAT, OTHER) if slug in SOURCES] == []
+    assert all(LOST[slug].recipe_path.exists() for slug in (DOG, CAT, OTHER))
 
 
-def test_the_three_pages_do_not_overlap_with_other_kumamoto_sources():
-    urls = [SOURCES[s].url for s in (DOG, CAT, OTHER)]
-    assert len(set(urls)) == 3
-    others = [s.url for slug, s in SOURCES.items() if slug not in (DOG, CAT, OTHER)]
-    assert not set(urls) & set(others)
+def test_the_three_pages_are_not_read_by_any_other_kumamoto_source():
+    urls = {norm(LOST[s].url) for s in (DOG, CAT, OTHER)}
+    assert len(urls) == 3
+    assert not urls & {norm(s.url) for s in SOURCES.values()}
     # 保護中の迷子（-1・-2）は別の一覧（list03612・list03615）。記事の URL も重ならない（探している子は記事の本文が「猫を探しています」）
     assert SOURCES["city_kumamoto-1"].url.endswith("list03612.html") and SOURCES["city_kumamoto-2"].url.endswith("list03615.html")
-    # 親の list03634 は 3 ページの合算なので台帳に足さず、確認済みの一覧に載せる（discover --pages が毎月拾わないように）
+    # 親の list03634 は 3 ページの合算。確認済みの一覧で excluded にして、discover --pages が毎月拾わないようにする
     known = load_known_pages()[norm(f"{BASE}list03634.html")]
-    assert known.status == "covered" and set(known.slugs) == {DOG, CAT, OTHER}
+    assert known.status == "excluded" and known.slugs == []
 
 
 def test_cat_page_reads_five_cats_from_four_articles_including_two_in_one_article():
@@ -95,7 +98,7 @@ def test_cat_single_article_day_follows_the_script_redirect():
     detail = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=73813&class_set_id=23&class_id=3615"
     redirect = _fx("w006_city_kumamoto-2_list_redirect_20261113.html")
     assert detail in redirect
-    pages = {SOURCES[CAT].url: redirect, detail: _fx("w006_city_kumamoto-4_kiji00374004_20261129.html")}
+    pages = {LOST[CAT].url: redirect, detail: _fx("w006_city_kumamoto-4_kiji00374004_20261129.html")}
     c = _collect(CAT, pages, redirects={detail: KIJI["374004"]})
     assert c.status == "ok", c.error
     assert sorted(a["color"] for a in c.result.animals) == ["キジ", "茶トラ"]
@@ -103,13 +106,13 @@ def test_cat_single_article_day_follows_the_script_redirect():
 
 def test_dog_and_other_zero_days_are_zero_only_when_the_frame_is_there():
     for slug, name in ((DOG, "w006_city_kumamoto-3_zero_20261129.html"), (OTHER, "w006_city_kumamoto-5_zero_20261129.html")):
-        c = _collect(slug, {SOURCES[slug].url: _fx(name)})
+        c = _collect(slug, {LOST[slug].url: _fx(name)})
         assert c.status == "empty" and c.result.animals == [] and c.result.empty_confirmed, slug
         # 枠の見出しが変わった日（ブロック画面・作り替え）は 0 頭にしない
-        recipe = Recipe.load(SOURCES[slug].recipe_path)
+        recipe = Recipe.load(LOST[slug].recipe_path)
         html = _fx(name).replace("classTitle", "classTitleX")
-        assert not empty_hits(recipe, [Doc(url=SOURCES[slug].url, html=html, soup=BeautifulSoup(html, "lxml"))]), slug
-        assert _collect(slug, {SOURCES[slug].url: html}).status == "failed", slug
+        assert not empty_hits(recipe, [Doc(url=LOST[slug].url, html=html, soup=BeautifulSoup(html, "lxml"))]), slug
+        assert _collect(slug, {LOST[slug].url: html}).status == "failed", slug
 
 
 def test_dog_page_reads_breed_and_species_from_the_registry():
@@ -117,7 +120,7 @@ def test_dog_page_reads_breed_and_species_from_the_registry():
     article = _fx("w006_city_kumamoto-4_kiji00373934_20261129.html").replace("<p>猫</p>", "<p>柴犬</p>")
     assert "柴犬" in article
     listing = _fx("w006_city_kumamoto-4_list_20261129.html").replace("不明猫", "不明犬")
-    url = SOURCES[DOG].url
+    url = LOST[DOG].url
     c = _collect(DOG, {url: listing, **dict.fromkeys(KIJI.values(), article)})
     assert c.status == "ok", c.error
     assert {a["species"] for a in c.result.animals} == {"dog"} and {a["breed"] for a in c.result.animals} == {"柴犬"}
@@ -127,7 +130,7 @@ def test_other_animal_page_takes_the_species_from_the_kind_column():
     # 不明動物（犬・猫以外）の日は 1 頭もいない（2026-11-29）。作りは同じなので、不明猫の記事の「種類」を書き換えて合成する
     article = _fx("w006_city_kumamoto-4_kiji00373934_20261129.html").replace("<p>猫</p>", "<p>うさぎ</p>")
     listing = _fx("w006_city_kumamoto-4_list_20261129.html").replace("不明猫", "不明動物（犬・猫以外）")
-    url = SOURCES[OTHER].url
+    url = LOST[OTHER].url
     c = _collect(OTHER, {url: listing, **dict.fromkeys(KIJI.values(), article)})
     assert c.status == "ok", c.error
     assert {a["species"] for a in c.result.animals} == {"other"} and {a["breed"] for a in c.result.animals} == {"うさぎ"}
