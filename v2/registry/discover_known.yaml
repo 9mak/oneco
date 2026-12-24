@@ -100,7 +100,10 @@ pages:
   nyantomo.jp/%e9%87%8c%e8%a6%aa%e3%81%ab%e3%81%aa%e3%82%8a%e3%81%9f%e3%81%84-2: {status: excluded, note: "ニャン友ねっとわーく北海道「里親になりたい」。NPO のサイトの案内ページ。団体自身のサイトなので載せない（POLICY.md 方針 9。2026-11-18 試運転）"}
   city.takasaki.gunma.jp/docs/2014011900189: {status: covered, slugs: [city_takasaki-4], note: "高崎市「一般の方が保護している動物一覧（猫、その他）」の旧 URL（ページID 3988）。page/3988.html から読んでいる（2026-11-18 試運転）"}
   city.kumamoto.jp/doubutuaigo/list03629.html: {status: covered, slugs: [city_kumamoto-6, city_kumamoto-7], note: "熊本市「愛護センターからの譲渡」。全 44 件だが、センターの譲渡犬・譲渡猫の検索結果（SearchList.aspx?kbn=jdog 63 件・jcat 26 件）にいる子が抜けていて、「譲渡後（あの子は今）」の記事 12 件も混ざる。台帳は検索結果の 2 ページ（city_kumamoto-6 譲渡犬・-7 譲渡猫）を読む（2026-12-02 T643）"}
-  city.kumamoto.jp/doubutuaigo/list03634.html: {status: covered, slugs: [city_kumamoto-3, city_kumamoto-4, city_kumamoto-5], note: "熊本市「飼い主さんが探しています」。不明犬・不明猫・不明動物（犬・猫以外）の 3 ページの合算（2026-11-29 は不明猫の 4 件と同じ）で、3 ページを台帳に足した（2026-11-29）"}
+  city.kumamoto.jp/doubutuaigo/list03634.html: {status: excluded, note: "熊本市「飼い主さんが探しています」。不明犬・不明猫・不明動物（犬・猫以外）の 3 ページ（list03635〜list03637）の合算。3 ページは 2026-11-29 に台帳に足した（city_kumamoto-3〜-5）が、2026-12-24 に熊本市から、写真だけでなく文字の情報や市のページへのリンクも含めて載せないでほしい、今載っている情報も取り下げてほしいと返事があり、台帳から外した（方針 10）。載せ直すには市の了承が要る"}
+  city.kumamoto.jp/doubutuaigo/list03635.html: {status: excluded, note: "熊本市「飼い主さんが探しています」の不明犬（元の city_kumamoto-3）。2026-12-24 に熊本市から、写真だけでなく文字の情報や市のページへのリンクも含めて載せないでほしい、今載っている情報も取り下げてほしいと返事があり、台帳から外した（方針 10）。載せ直すには市の了承が要る。レシピのファイルは残している"}
+  city.kumamoto.jp/doubutuaigo/list03636.html: {status: excluded, note: "熊本市「飼い主さんが探しています」の不明猫（元の city_kumamoto-4）。2026-12-24 に熊本市から、写真だけでなく文字の情報や市のページへのリンクも含めて載せないでほしい、今載っている情報も取り下げてほしいと返事があり、台帳から外した（方針 10）。載せ直すには市の了承が要る。レシピのファイルは残している"}
+  city.kumamoto.jp/doubutuaigo/list03637.html: {status: excluded, note: "熊本市「飼い主さんが探しています」の不明動物（犬・猫以外）（元の city_kumamoto-5）。2026-12-24 に熊本市から、写真だけでなく文字の情報や市のページへのリンクも含めて載せないでほしい、今載っている情報も取り下げてほしいと返事があり、台帳から外した（方針 10）。載せ直すには市の了承が要る。レシピのファイルは残している"}
   nyantomo.jp/2023/08/29/noraneko-satooya: {status: excluded, note: "ニャン友ねっとわーく北海道の記事（譲渡の条件）。動物の一覧ではない（2026-11-18 試運転）"}
   city.kawagoe.saitama.jp/kurashi/s-kankyo/1002982/1002989/1022867.html: {status: excluded, note: "川越市「飼い主のいない猫との付き合い方」。啓発のページで動物の一覧ではない（2026-11-18 試運転）"}
   animal-net.pref.nagasaki.jp/hogoform: {status: excluded, note: "ながさき犬猫ネット「保護している動物登録フォーム」。登録フォーム（2026-11-18 試運転）"}

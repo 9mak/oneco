@@ -45,8 +45,9 @@ def test_registry_entries():
         s = SOURCES[slug]
         assert s.url == url and s.mode == "recipe" and s.enabled
         assert s.kind == "sheltered" and s.species == species and s.prefecture == "熊本県"
-        # 2026-11-13 の熊本県の返事は依頼した 8 ページ（type_id:1・2）についてで、type_id:3 は依頼に入れていなかったので改めて聞くまで出さない
-        assert s.photo == "pending"
+        # 2026-11-13 の熊本県の返事は依頼した 8 ページ（type_id:1・2）についてで、type_id:3 は依頼に入れていなかったので改めて聞いた。
+        # 2026-12-24 に熊本県から、この 2 ページも写真を表示してよいと返事（test_registry_w006_kumamoto_replies_1224.py）
+        assert s.photo == "ok"
     # 既存の同じサイトの 8 ページと同じく、電話は個体ごとの保健所（子の項目）で出す
     assert all(SOURCES[f"kumamoto_doubutuaigo-{i}"].phone is None for i in range(1, 9))
 

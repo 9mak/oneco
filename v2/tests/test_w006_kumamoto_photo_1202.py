@@ -155,9 +155,8 @@ def test_registry_ok_with_basis_and_other_kumamoto_pages_unchanged():
         note = str(s["note"])
         assert "2026-12-01" in note and "センターで保護している子だけ写真を出す" in note and "記事の文で判定" in note
         assert yaml.safe_load((ROOT / s["recipe"]).read_text(encoding="utf-8"))["image_if_text"] == [CENTER]
-    # 飼い主さんが探しています（-3〜-5）は市に改めて聞く。pending のまま
-    for slug in ("city_kumamoto-3", "city_kumamoto-4", "city_kumamoto-5"):
-        assert raw[slug]["photo"] == "pending"
+    # 飼い主さんが探しています（-3〜-5）は、2026-12-24 の市の返事（写真・文字・リンクとも載せない）で台帳から外した
+    assert not {"city_kumamoto-3", "city_kumamoto-4", "city_kumamoto-5"} & set(raw)
 
 
 def test_recipe_key_is_generic_and_validated():

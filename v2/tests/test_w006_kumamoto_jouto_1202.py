@@ -66,8 +66,9 @@ def test_registry_entries():
         # 電話・所在地は掲載元ページのフッターに書いてあるもの（方針 17）
         assert s.phone == "096-380-2153" and s.address == "〒861-8045 熊本市東区小山2丁目11-1"
         assert s.verified_phone_url == s.verified_address_url == LIST[slug] and s.verified_at
-        # 12/1 の返事に譲渡の子の写真の可否が書かれていない（迷子の写真の話だけ）ので、市に聞くまで出さない（方針 1・【決定 D2】）
-        assert s.photo == "pending"
+        # 12/1 の返事に譲渡の子の写真の可否が書かれていなかった（迷子の写真の話だけ）ので、市に聞いた（方針 1・【決定 D2】）。
+        # 2026-12-24 に熊本市から、写真を載せてよいと返事（test_registry_w006_kumamoto_replies_1224.py）
+        assert s.photo == "ok"
         assert s.recipe_path.exists()
     # 迷子（-1・-2）の入口は別（list03612・list03615）。譲渡の入口と重ならない
     others = [s.url for slug, s in SOURCES.items() if slug not in (DOG, CAT)]

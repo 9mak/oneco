@@ -1632,6 +1632,21 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
     return {**data, "sources": sources}
 
 
+def registered_only(data: dict[str, Any], registry: Path) -> dict[str, Any]:
+    """台帳（sources.yaml）に無い掲載元の行と、その掲載元の動物を落とす（2026-12-24。取り下げは POLICY.md 方針 10）。
+    held の日（latest.json を書き換えない）や rollback で、台帳から外す前の日のデータから組んでも、外した掲載元を出さない。
+    台帳が空なら組まない（絞れずに、外した掲載元も出てしまうため）。"""
+    import yaml  # 収集側の依存。build 単体では使わないのでここで読む
+
+    reg = yaml.safe_load(registry.read_text(encoding="utf-8")) or {}
+    slugs = {str(s["slug"]) for s in reg.get("sources") or [] if isinstance(s, dict) and s.get("slug")}
+    if not slugs:
+        sys.exit(f"台帳が空: {registry}（台帳に無い掲載元を絞れないので組まない）")
+    sources = [s for s in data.get("sources", []) if not isinstance(s, dict) or str(s.get("slug")) in slugs]
+    animals = [a for a in data.get("animals", []) if not isinstance(a, dict) or str(a.get("source")) in slugs]
+    return {**data, "sources": sources, "animals": animals}
+
+
 def has_license(data: dict[str, Any]) -> bool:
     return any(isinstance(s, dict) and s.get("license") for s in data.get("sources", []))
 
@@ -1639,7 +1654,7 @@ def has_license(data: dict[str, Any]) -> bool:
 def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
           registry: Path | None = None) -> dict[str, int]:
     """ファイルから読んで build_site。cfg は dict か config.json のパス（None なら既定）。
-    registry を渡すと台帳の photo を合流させてから生成する（写真を止めた掲載元は data.json も書き直す）。"""
+    registry を渡すと、台帳に無い掲載元を落とし、台帳の photo を合流させてから生成する（data.json も書き直す）。"""
     if not isinstance(cfg, dict):
         cfg = load_config(cfg if isinstance(cfg, Path) else DEFAULT_CONFIG)
     try:
@@ -1649,10 +1664,10 @@ def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
     if not isinstance(data, dict) or not isinstance(data.get("animals"), list):
         sys.exit(f"データ形式が違う（animals 配列が無い）: {data_path}")
     if registry is not None:
+        # 台帳に無い掲載元（取り下げで外した行など）は、前の日の latest.json に残っていても出さない（held の日・rollback）
+        data = registered_only(data, registry)
         # 台帳を渡したときは常に合流後のデータで組む（link_site と link_label も台帳から入るため）。data.json は合流後の形で書き直す
-        merged = merge_registry_photo(data, registry)
-        if merged is not data:
-            return build_site(merged, cfg, out, data_path=None)
+        return build_site(merge_registry_photo(data, registry), cfg, out, data_path=None)
     return build_site(data, cfg, out, data_path=data_path)
 
 
