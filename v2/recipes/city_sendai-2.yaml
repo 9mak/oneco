@@ -17,6 +17,7 @@ fields:
   color: {selector: "td:nth-of-type(5)"}
   note: {selector: "td:nth-of-type(6)"}
 empty_text:
+  - "現在、譲渡可能な猫はおりません"   # 2026-12-24 の 0 頭の日の文（実ページ）
   - "現在、譲渡対象の猫はいません"
   - "現在譲渡対象の猫はいません"
   - "現在、猫はいません"
