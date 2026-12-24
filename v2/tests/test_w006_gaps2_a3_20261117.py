@@ -52,7 +52,8 @@ def test_kagawa_registry():
         s = SOURCES[slug]
         assert s.mode == "recipe" and s.enabled and s.kind == "stray" and s.prefecture == "香川県" and s.species == "mixed", slug
         assert s.phone == phone and name in s.municipality and s.recipe_path.exists(), slug
-        assert s.url.endswith("/maigo_info.html"), slug
+        # 2026-12-25 県のホームページの作り替え（301）で移った先（…/maigo_info.html から。test_w006_kagawa_moved_20261225.py）
+        assert s.url.startswith("https://www.pref.kagawa.lg.jp/kenko/eisei/1022076/"), slug
         assert s.photo == "ok", slug  # 2026-12-02 香川県から可の返事（T630・T655。test_registry_w006_kagawa_1202.py）。それまでは pending（方針 1・2）
 
 

@@ -1,11 +1,14 @@
 # 中讃保健福祉事務所（収容動物・迷子収容）
 # 2026-10-05 監査: 引取り場所の見出しが抜けた行の場所（収容日時の次の行）と、「2～3カ月」のように齢の付かない月齢を取る。
-# 一覧 HTML には収容動物 PDF リンクが 1 本（/documents/375/<日付>.pdf。ファイル名は日次で変わる、375 はページ ID）。
-# 同ページに SNS 運用ポリシー PDF（/documents/565/）もあるので documents/375 で絞る。
+# 一覧 HTML には収容動物 PDF リンクが 1 本（ファイル名は日次で変わる。作り替えの前は /documents/375/<日付>.pdf で、375 はページ ID）。
+# 同ページに SNS 運用ポリシー PDF もあるので、置き場で絞る（作り替えの前は /documents/565/ にあった）。
+# 2026-12-25: 県のホームページの作り替え（旧 URL は 301 で移転先 /kenko/eisei/1022076/1004148/1004151.html へ）で、PDF の置き場がページ ID の下 3 桁の
+#   /_res/projects/default_project/_page_/001/004/151/ に替わった。SNS 運用ポリシーの PDF（050731account_policy_twitter.pdf・050731account_policy_instagram.pdf）も
+#   同じ置き場に入ったので、ファイル名の account_policy で外す（test_w006_kagawa_moved_20261225.py）。
 # PDF は 1 頭 = 写真＋表のカード。pdfplumber の表は崩れるので文字列で「個体管理番号 NNNNNNN」行ごとに切る
 # （東讃・西讃は「管理番号」表記。両方拾う）。犬猫は「動物の種類 犬」の値で決める。写真は PDF 内なので取れない。
 steps:
-  - pdf_links: "a[href*='/documents/375/'][href$='.pdf']"
+  - pdf_links: "a[href*='/_page_/001/004/151/'][href$='.pdf']:not([href*='account_policy'])"
 pdf:
   mode: text
 rows_regex: "^(?:個体)?管理番号\\s*\\d+.*$"
