@@ -6805,18 +6805,18 @@ sources:
   prefecture: 和歌山県
   phone: "0735-21-9610"
   address: 〒647-8551 和歌山県新宮市緑ヶ丘2-4-8
-  url: https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/hukushi/eisei/d00000000.html
-  verified_at: '2026-10-15'
-  verified_phone_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/hukushi/eisei/d00000000.html"
-  verified_address_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/hukushi/eisei/d00000000.html"
+  url: https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/kenkou/d00203413.html
+  verified_at: '2026-12-25'
+  verified_phone_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/kenkou/d00203413.html"
+  verified_address_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/kenkou/d00203413.html"
   kind: sheltered
   species: mixed
   mode: recipe
   recipe: recipes/pref_wakayama_shingu.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、掲載元を読めない日もその掲載元の前日分は出さない（サイト全体を前日のまま据え置くのは、回線断の日と収集が走らなかった日だけで、再開した日に外れる）ので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
-  photo: ok
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、掲載元を読めない日もその掲載元の前日分は出さない（サイト全体を前日のまま据え置くのは、回線断の日と収集が走らなかった日だけで、再開した日に外れる）ので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。2026-12-25 収容一覧の URL が替わった（12/24 から d00000000.html が HTTP 404。子のいる日は別の URL に出す）ので、新しい URL に写真の掲載の根拠が及ぶかを確かめるまで写真を出さない（photo は pending。子の文字と掲載元へのリンクは載せる）。2026-12-25 入口を新宮保健所の「犬・猫に関すること」（d00203413.html）に変え、そこの「現在、新宮保健所に収容されている犬・猫の情報は こちら」を辿って収容一覧を読む。収容一覧は、子のいる日は「収容犬・猫の情報（情報あり）」（d00157479.html）、子のいない日は「収容犬・猫の情報（情報なし）」（d00000000.html）で、案内ページのリンクもそれに合わせて替わる（Wayback の案内ページは 2022-12・2025-01・2025-06 が d00000000.html）。辿る先はこの 2 つだけにし、ほかの URL に替わった日は failed にする。
+  photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
     requires_js: false
