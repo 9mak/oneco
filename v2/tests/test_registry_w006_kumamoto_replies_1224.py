@@ -19,10 +19,9 @@ from __future__ import annotations
 
 import dataclasses
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
-
-import json
 
 import pytest
 import yaml
