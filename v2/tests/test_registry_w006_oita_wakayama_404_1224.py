@@ -8,7 +8,8 @@
   - 台帳の url は案内ページにし、レシピはそこから一覧を辿る。辿る先は既知の 2 つだけにし、ほかの URL に替わった日は failed
   - 0 頭は、辿った一覧のページ自身の文だけで決める（empty_text_each。案内ページの文では 0 頭にしない）
   - 一覧の見出しは th で、語が <p> で 2 つに割れる（「収容 場所」「性 別」）。見出しの行を子にせず、割れた語でも項目を読む
-  - 写真は、掲載の根拠が新しい入口に及ぶかを確かめるまで出さない（photo: pending。子の文字と掲載元へのリンクは載せる）
+  - 写真は、県の了承が子のいる日の一覧（d00157479.html）にも及ぶとみなして出す（photo: ok。入口を替えたときにいったん
+    pending にし、同じ日に戻した。test_registry_w006_wakayama_pref_reply_1222.py）
 大分県 西部保健所（pref_oita-1）の 404 は、移転先が見つからないので台帳を変えない（この試験の対象外）。
 
 fixture は 2026-12-25 に保存した案内ページと「情報あり」、Wayback の子のいない日の案内ページ（2025-01-26）と
@@ -167,11 +168,11 @@ def test_empty_text_counts_only_on_the_list_page() -> None:
     assert c.trace == [f"entry {OVERVIEW}", f"follow → {NASHI}"]
 
 
-def test_site_build_with_registry_hides_the_photo_and_keeps_the_link(tmp_path: Path) -> None:
-    """photo: pending の間は、--registry を渡した build で、公開の data.json と動物のページに写真を出さない。
-    子の文字と、子が載っている一覧（情報あり）へのリンクは残す。"""
+def test_site_build_with_registry_shows_the_photo_and_keeps_the_link(tmp_path: Path) -> None:
+    """photo: ok なので、--registry を渡した build で、公開の data.json と動物のページに県のサーバーの写真をそのまま出す。
+    子が載っている一覧（情報あり）へのリンクは出典として残す。写真を出さない子に付ける「写真を見る」のボタンは出さない。"""
     s = SOURCES[SLUG]
-    assert s.photo == "pending"
+    assert s.photo == "ok"
     fetcher = FakeFetcher({OVERVIEW: OV_1225, ARI: ARI_1225})
     data = run_mod.run([s], "2026-12-25", out_dir=tmp_path / "data", fetcher=fetcher, enabled=False)
     (dog,) = data["animals"]
@@ -180,10 +181,9 @@ def test_site_build_with_registry_hides_the_photo_and_keeps_the_link(tmp_path: P
     _site_build().build(tmp_path / "data" / "latest.json", out, CFG, registry=REGISTRY)
     dj_text = (out / "data.json").read_text(encoding="utf-8")
     (pub,) = [a for a in json.loads(dj_text)["animals"] if a["source"] == SLUG]
-    assert not pub.get("image_url") and pub["source_url"] == ARI and pub["species"] == "dog"
-    assert "d00157479_d/img/" not in dj_text
+    assert pub["image_url"] == dog["image_url"] and pub["source_url"] == ARI and pub["species"] == "dog"
     page = (out / "animals" / dog["id"] / "index.html").read_text(encoding="utf-8")
-    assert "d00157479_d/img/" not in page
+    assert f'<img src="{dog["image_url"]}"' in page
     assert f'href="{ARI}"' in page
-    assert f"{s.link_site}で写真を見る ↗" in page
+    assert "で写真を見る ↗" not in page
     assert f'href="{OVERVIEW}"' in (out / "sources" / "index.html").read_text(encoding="utf-8")

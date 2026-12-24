@@ -8,7 +8,7 @@
 条件はそのまま満たす（愛知県の 10/23 の返事と同じ扱い）。リンク集の pref_wakayama と和歌山市（city_wakayama・-2）は今のまま。
 2026-12-25: 新宮（pref_wakayama_shingu）は収容一覧の URL が子の有無で替わるので、入口を案内ページ（d00203413.html）にした。
 了承を受けた当時の一覧の URL（d00000000.html）は PAGES に履歴として残し、今の入口（ENTRY）とは分ける。新宮の写真は、
-了承が新しい入口に及ぶかを確かめるまで pending（PHOTO。test_registry_w006_oita_wakayama_404_1224.py）。
+いったん pending にしたあと、了承は同じ収容一覧を子のいる日に出す URL（d00157479.html）にも及ぶとみなして、同じ日に ok に戻した。
 公開リポジトリなので、note に担当者の名前やメールの原文は書かない（要旨だけ）。
 """
 
@@ -37,8 +37,8 @@ PAGES = {
 }
 # 今の台帳の入口。新宮は 2026-12-25 に案内ページへ替えた（収容一覧の URL が子の有無で替わるため）
 ENTRY = {**PAGES, "pref_wakayama_shingu": f"{BASE}/130700/kenkou/kenkou/d00203413.html"}
-# 写真。新宮は入口が替わったので、了承が新しい入口に及ぶかを確かめるまで出さない（子の文字とリンクは載せる）
-PHOTO = {**dict.fromkeys(PAGES, "ok"), "pref_wakayama_shingu": "pending"}
+# 写真。8 行とも出す（新宮は 2026-12-25 に入口が替わったときにいったん pending にし、同じ日に ok に戻した）
+PHOTO = dict.fromkeys(PAGES, "ok")
 
 
 def test_photo_follows_the_reply() -> None:
@@ -52,10 +52,14 @@ def test_the_eight_rows_read_their_entry_pages() -> None:
         assert s.mode == "recipe" and s.enabled and s.url == url, slug
 
 
-def test_shingu_note_keeps_the_approved_list_and_why_the_photo_is_pending() -> None:
-    """新宮の note に、了承を受けた当時の一覧の URL（d00000000.html）と、写真を pending にした理由を残す。"""
+def test_shingu_note_keeps_the_approved_list_and_the_photo_decision() -> None:
+    """新宮の note に、了承を受けた当時の一覧の URL（d00000000.html）と、写真をいったん pending にしたこと、
+    了承は子のいる日の一覧（d00157479.html）にも及ぶとみなして ok に戻したことを、この順で残す。"""
     n = RAW["pref_wakayama_shingu"]["note"]
     assert "d00000000.html" in n and "pending" in n
+    last = n[n.rindex("2026-12-25"):]   # 最後の文
+    assert "d00157479.html" in last and "photo を ok に戻した" in last and re.search(r"方針 1(?![0-9])", last)
+    assert n.index("pending") < n.rindex("2026-12-25")
 
 
 def test_note_has_the_basis_and_the_condition() -> None:
