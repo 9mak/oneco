@@ -5,7 +5,8 @@
   市のページへのリンクも含めて載せないでほしい。今載っている情報も取り下げてほしい。
   → 3 行を台帳から外す（POLICY.md 方針 10: 言われた範囲だけ外す。今回は写真・文字・リンクのすべて）。
     親の list03634 と 3 ページは、確認済みの一覧（discover_known.yaml の pages:）で excluded にする（月に 1 回の掲載漏れの点検
-    discover --pages が、外したページを「足りないページ」として出し直さないように）。レシピのファイルは消さずに残す。
+    discover --pages が、外したページを「足りないページ」として出し直さないように）。レシピのファイルと、試験用に保存していた
+    3 ページの写しは、2026-12-25 に今の版から消した（git の履歴には残る）。点検からは確認済みの一覧だけで外れる。
   → site/build.py は、--registry を渡したとき、台帳に無い掲載元の行とその動物を出さない。held の日（latest.json を書き換えない）や
     rollback で、外す前の日の latest.json から組んでも、外した掲載元が戻らない。
 - 愛護センターの譲渡犬・譲渡猫（city_kumamoto-6・-7）は写真を載せてよい。→ photo ok。
@@ -26,11 +27,13 @@ from types import ModuleType
 import pytest
 import yaml
 from collector.discover import load_known_pages, norm
-from collector.discover_pages import _recipe_texts, _recipe_urls
+from collector.discover_pages import find_pages
+from collector.fetch import FakeFetcher
 from collector.registry import load_sources
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "registry" / "sources.yaml"
+FIX = Path(__file__).resolve().parent / "fixtures"
 SOURCES = {s.slug: s for s in load_sources(REGISTRY)}
 RAW = yaml.safe_load(REGISTRY.read_text(encoding="utf-8"))["sources"]
 NOTES = {d["slug"]: d.get("note") or "" for d in RAW}
@@ -70,17 +73,36 @@ def test_the_three_lost_pages_of_kumamoto_city_are_gone_from_the_registry() -> N
 
 
 def test_the_pages_are_not_offered_again_by_page_discovery() -> None:
-    """親の list03634 と 3 ページを確認済みの一覧で excluded にする。レシピのファイルも残る（3 ページは既知の URL のまま）。"""
+    """親の list03634 と 3 ページを確認済みの一覧で excluded にする（レシピのファイルは 2026-12-25 に消した）。"""
     known_pages = load_known_pages()
     for url in [PARENT, *PAGES]:
         k = known_pages[norm(url)]
         assert k.status == "excluded" and k.slugs == [], url
         assert DATE in k.note and "方針 10" in k.note and "熊本市" in k.note, url
+        assert "レシピのファイルは残している" not in k.note, url
         rest = k.note.replace("飼い主さんが探しています", "")   # ページの名前の「さん」は除いて、担当者の名前が無いことを見る
         assert "@" not in rest and "様" not in rest and "さん" not in rest, url
-    assert [slug for slug in GONE if not (ROOT / "recipes" / f"{slug}.yaml").exists()] == []
-    known = _recipe_urls(_recipe_texts(ROOT / "recipes"))
-    assert [u for u in PAGES if norm(u) not in known] == []
+
+
+def test_the_recipes_and_the_copies_of_the_pages_are_gone() -> None:
+    """2026-12-25 に、3 ページのレシピと、試験用に保存していたページの写し（fixture）を今の版から消した（git の履歴には残る）。"""
+    assert [slug for slug in GONE if (ROOT / "recipes" / f"{slug}.yaml").exists()] == []
+    assert [p.name for slug in GONE for p in sorted(FIX.glob(f"w006_{slug}_*"))] == []
+
+
+def test_page_discovery_skips_the_pages_by_the_known_list_alone(tmp_path: Path) -> None:
+    """レシピが無くても、確認済みの一覧（discover_known.yaml）だけで、親と 3 ページを掲載漏れの候補に出さない。
+    リンクの文字は点検の語（迷子）に当たるものにする。比べるために、同じページから架空の別ページへもリンクし、そちらは候補に出る。"""
+    seed = SOURCES["city_kumamoto-1"]   # 台帳に残る熊本市の行（保護中の迷子犬）
+    other = f"{BASE}list09999.html"   # 架空のページ
+    links = [(PARENT, "迷子動物情報（飼い主さんが探しています）"), *((u, "迷子動物情報") for u in PAGES), (other, "迷子動物情報")]
+    page = "<html><body>" + "".join(f'<a href="{u}">{t}</a>' for u, t in links) + "</body></html>"
+    listing = "<html><body><p>オス メス オス メス 収容日 保護日</p></body></html>"
+    fake = FakeFetcher({seed.url: page, **dict.fromkeys([PARENT, *PAGES, other], listing)})
+    recipes = tmp_path / "recipes"
+    recipes.mkdir()
+    res = find_pages(fetcher_factory=lambda: fake, sources=[seed], latest_path=tmp_path / "latest.json", recipes_dir=recipes)
+    assert [c["url"] for c in res.candidates] == [other]
 
 
 def test_site_shows_nothing_from_the_lost_pages(tmp_path: Path) -> None:
@@ -120,7 +142,7 @@ def test_only_the_four_photo_rows_carry_this_answer() -> None:
 
 CFG = {"site_name": "oneco", "base_url": "https://oneco.pages.dev", "affiliate": []}
 GONE_ID, KEEP_ID = "kumamotolost00004", "kumamotojouto00006"
-GONE_ARTICLE = f"{BASE}kiji00374004/index.html"
+GONE_ARTICLE = f"{BASE}kiji00399998/index.html"   # 架空の記事（取り下げた子の本物の記事は使わない）
 
 
 def _stale_latest(tmp_path: Path) -> Path:
@@ -131,7 +153,7 @@ def _stale_latest(tmp_path: Path) -> Path:
     keep_row = {k: v for k, v in dataclasses.asdict(SOURCES["city_kumamoto-6"]).items() if k != "legacy"} | {"status": "ok", "count": 1}
     animals = [
         {"id": GONE_ID, "source": "city_kumamoto-4", "municipality": "熊本市", "prefecture": "熊本県", "kind": "lost", "species": "cat",
-         "image_url": "https://www.city.kumamoto.jp/doubutuaigo/lost.jpg", "source_url": GONE_ARTICLE, "note": "赤い首輪"},
+         "image_url": "https://www.city.kumamoto.jp/doubutuaigo/lost.jpg", "source_url": GONE_ARTICLE, "note": "取り下げの前の日の文"},
         {"id": KEEP_ID, "source": "city_kumamoto-6", "municipality": "熊本市", "prefecture": "熊本県", "kind": "adoption", "species": "dog",
          "image_url": "https://www.city.kumamoto.jp/doubutuaigo/jouto.jpg", "source_url": f"{BASE}kiji00399999/index.html"},
     ]
