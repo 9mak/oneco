@@ -70,6 +70,23 @@ def test_same_when_built_from_a_data_file_written_before(tmp_path: Path) -> None
     assert kept["repair"] == REPAIR and kept["error"] == ERROR
 
 
+def test_public_data_json_has_no_urls_of_gone_articles(tmp_path: Path) -> None:
+    """2026-12-27: 一覧に残っていて、開くと 404 だった記事の URL（skipped）も、収集の記録なので公開しない。
+
+    掲載を控えてほしいと言われた子の記事でも、消えた後に URL だけが data.json に残っていた。記録は report-<日付>.json に残る。
+    """
+    url = "https://example.lg.jp/kiji/1.html"
+    data = _data()
+    data["sources"][0]["skipped"] = [f"{url}: HTTP 404: {url}"]
+    data["sources"][1]["skipped"] = []
+    out = tmp_path / "dist"
+    _load_build().build_site(data, CONFIG, out)
+    text = (out / "data.json").read_text(encoding="utf-8")
+    assert url not in text
+    assert all(not s.get("skipped") for s in json.loads(text)["sources"])
+    assert data["sources"][0]["skipped"]   # 元のデータは変えない
+
+
 def test_pages_do_not_show_the_text(tmp_path: Path) -> None:
     out = tmp_path / "dist"
     _load_build().build_site(_data(), CONFIG, out)

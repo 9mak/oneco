@@ -1504,13 +1504,14 @@ def strip_link_only_contacts(data: dict[str, Any]) -> dict[str, Any]:
     return {**data, "sources": out} if changed else data
 
 
-# 収集の記録の文。repair（AI 修復の結果）には利用額・モデル名・レシピ案の手元のパスが、error（読めなかった理由）には
-# ブラウザの起動記録のパスが入ることがある。運用の通知のための文で、通知は report-<日付>.json から読む
-INTERNAL_NOTE_KEYS = ("repair", "error")
+# 収集の記録。repair（AI 修復の結果）には利用額・モデル名・レシピ案の手元のパスが、error（読めなかった理由）には
+# ブラウザの起動記録のパスが入ることがある。skipped（開くと 404 だった記事）には、掲載を控えてほしいと言われた子の記事の URL も
+# 入りうる（2026-12-27）。運用のための記録で、通知は report-<日付>.json から読む
+INTERNAL_NOTE_KEYS = ("repair", "error", "skipped")
 
 
 def strip_internal_notes(data: dict[str, Any]) -> dict[str, Any]:
-    """公開する data.json の掲載元の行から、収集の記録の文を外す（2026-12-21）。読めなかったことは status で分かる。
+    """公開する data.json の掲載元の行から、収集の記録を外す（2026-12-21）。読めなかったことは status で分かる。
 
     収集の側でなくここで外すのは、latest.json を前日のまま使う日（回線断）や、過去の日へ戻す日（ops/rollback.sh）にも効かせるため。
     外すものが無ければ data をそのまま返す（呼び出し側は元のファイルをコピーできる）。
@@ -1521,7 +1522,7 @@ def strip_internal_notes(data: dict[str, Any]) -> dict[str, Any]:
     out: list[Any] = []
     changed = False
     for s in srcs:
-        if isinstance(s, dict) and any(s.get(k) is not None for k in INTERNAL_NOTE_KEYS):
+        if isinstance(s, dict) and any(s.get(k) for k in INTERNAL_NOTE_KEYS):
             out.append({**s, **dict.fromkeys(INTERNAL_NOTE_KEYS)})
             changed = True
         else:

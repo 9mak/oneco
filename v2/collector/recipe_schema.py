@@ -478,6 +478,15 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
                         c.err(f"row_filter.{k}: {len(fl)} 項目 > {MAX_LIST_ITEMS}")
                     for name, words in fl.items():
                         c.str_list(f"row_filter.{k}.{name}", words)
+        # 条件が見る項目は fields に要る。無いと値がいつも空になり、field_lacks は何も外さず（取り下げた子が黙って戻る）、
+        # ほかの 3 つは全部の行を外す
+        fields_raw = raw.get("fields")
+        known = set(fields_raw) if isinstance(fields_raw, dict) else set()
+        for k in ("field_lacks", "field_has_any", "field_required", "field_not_past"):
+            names = rf.get(k)
+            for name in names if isinstance(names, (dict, list)) else ():
+                if isinstance(name, str) and name not in known:
+                    c.err(f"row_filter.{k}: fields に無い項目「{name}」を見ている（値がいつも空になる）")
         if "text_lacks_unless" in rf:
             lu = c.keys(
                 "row_filter.text_lacks_unless", rf["text_lacks_unless"], TEXT_LACKS_UNLESS_KEYS

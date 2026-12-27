@@ -6,7 +6,10 @@
 
 - レシピの `image_if_text`（汎用。熊本市専用の分岐はコードに無い）: 行の文にこの文のどれかがある子だけ写真を出す。
 - 写真を出さない子も ID は今までどおり写真の URL から作る。収集の結果に image_url を残さず、「写真は止めている」の印（photo_withheld）を付ける。
-- fixture は 2026-12-02 の実ページ（script・style を落とした。センターの記事 kiji00374061 ほか、市民の記事 kiji00373813）。電話・メールは市の代表のもの。
+- 2026-12-27: 12/25 の市の返事で、「市民の方が保護しています」の子は写真だけでなく子ごと載せなくなった（test_w006_kumamoto_shimin_1227.py）。
+  写真だけを止めるのは、どちらの文も無い子（書き方が変わった子）になったので、市民の記事の文を消した形で確かめる。
+- fixture は 2026-12-02 の実ページ（script・style を落とした。センターの記事 kiji00374061 ほか）。市民の記事は、作りだけ実ページのままの架空の記事。
+  電話・メールは市の代表のもの。
 """
 
 import importlib.util
@@ -29,10 +32,11 @@ BASE = "https://www.city.kumamoto.jp/doubutuaigo/"
 DOG, CAT = "city_kumamoto-1", "city_kumamoto-2"
 CENTER = "センターで保護しています"
 CITIZEN = "市民の方が保護しています"
-CAT_DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=73813&class_set_id=23&class_id=3615"
+CAT_DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=99001&class_set_id=23&class_id=3615"
+CAT_ARTICLE = "w006_city_kumamoto-2_fictional_photo_20261202.html"
 
 # 変更前（写真を全部出していた main）の 12/2 の ID。写真の URL から作る ID は、写真を出さなくなっても変わらない
-IDS = {"374061": "ab237e80cf8e", "374060": "9f0f48b6c225", "373906": "8c1cd20cae25", "373813": "950526e67869"}
+IDS = {"374061": "ab237e80cf8e", "374060": "9f0f48b6c225", "373906": "8c1cd20cae25"}
 
 
 def _fx(name: str) -> str:
@@ -54,10 +58,11 @@ def _dogs(**overrides: str) -> dict[str, dict]:
     return {a["source_url"].split("kiji00")[1][:6]: a for a in c.result.animals}
 
 
-def _cat() -> dict:
+def _cat(sentence: str = "") -> dict:
+    """写真のある猫の記事を、市民の文を sentence に替えて読む（既定は、どちらの文も無い形）。"""
     pages = {SOURCES[CAT].url: _fx("w006_city_kumamoto-2_list_redirect_20261202.html"),
-             CAT_DETAIL: _fx("w006_city_kumamoto-2_kiji00373813_20261202.html")}
-    c = collect_one(SOURCES[CAT], FakeFetcher(pages, {CAT_DETAIL: f"{BASE}kiji00373813/index.html"}))
+             CAT_DETAIL: _fx(CAT_ARTICLE).replace(CITIZEN, sentence)}
+    c = collect_one(SOURCES[CAT], FakeFetcher(pages, {CAT_DETAIL: f"{BASE}kiji00399001/index.html"}))
     assert c.status == "ok", c.error
     (a,) = c.result.animals
     return a
@@ -65,7 +70,7 @@ def _cat() -> dict:
 
 def test_fixtures_have_the_two_sentences_and_no_private_contact():
     assert CENTER in _fx("w006_city_kumamoto-1_kiji00374061_20261202.html")
-    assert CITIZEN in _fx("w006_city_kumamoto-2_kiji00373813_20261202.html")
+    assert CITIZEN in _fx(CAT_ARTICLE)
     for name in FIX.glob("w006_city_kumamoto-[12]_*_20261202.html"):
         text = name.read_text(encoding="utf-8")
         assert not re.search(r"0[5789]0[-‐ー\s]?\d{4}[-‐ー\s]?\d{4}", text), name.name   # 携帯・IP 電話
@@ -81,12 +86,12 @@ def test_center_articles_show_the_photo():
         assert not a.get("photo_withheld"), n
 
 
-def test_citizen_article_has_no_photo_and_is_marked_withheld():
+def test_article_with_neither_sentence_has_no_photo_and_is_marked_withheld():
     a = _cat()
     assert a["image_url"] is None
     assert a["photo_withheld"] is True
-    # 写真以外の項目は今までどおり載る（文字の情報は返事で止められていない）
-    assert (a["species"], a["sex"], a["shelter_date"], a["location"]) == ("cat", "オス", "2026年11月7日", "熊本市北区津浦町5番地")
+    # 写真以外の項目は載る（保護しているのが市民の方かどうか分からない子は、文字の情報とリンクだけを出す）
+    assert (a["species"], a["sex"], a["shelter_date"], a["location"]) == ("cat", "メス", "2026年1月1日", "熊本市見本区架空町1番地")
 
 
 def test_article_without_the_sentence_fails_closed():
@@ -97,9 +102,8 @@ def test_article_without_the_sentence_fails_closed():
     # 言い方が変わった日（「センターが保護しています」）も出さない
     a = _dogs(**{"374061": html.replace(CENTER, "センターが保護しています")})["374061"]
     assert a["image_url"] is None and a["photo_withheld"] is True
-    # 市民の文が付いた子も出さない
-    a = _dogs(**{"374061": html.replace(CENTER, CITIZEN)})["374061"]
-    assert a["image_url"] is None and a["photo_withheld"] is True
+    # 市民の文が付いた子は、写真だけでなく子ごと載せない（2026-12-25 の市の返事）
+    assert set(_dogs(**{"374061": html.replace(CENTER, CITIZEN)})) == {"374060", "373906"}
     # 隣の子は出る（子ごとに決まる）
     others = _dogs(**{"374061": html.replace(CENTER, "")})
     assert others["374060"]["image_url"] and others["373906"]["image_url"]
@@ -108,9 +112,10 @@ def test_article_without_the_sentence_fails_closed():
 def test_ids_do_not_change_when_the_photo_is_withheld():
     dogs = _dogs()
     assert {n: a["id"] for n, a in dogs.items()} == {n: IDS[n] for n in ("374061", "374060", "373906")}
-    html = _fx("w006_city_kumamoto-1_kiji00374061_20261202.html").replace(CENTER, CITIZEN)
+    html = _fx("w006_city_kumamoto-1_kiji00374061_20261202.html").replace(CENTER, "")
     assert _dogs(**{"374061": html})["374061"]["id"] == IDS["374061"]
-    assert _cat()["id"] == IDS["373813"]
+    shown = _cat(CENTER)
+    assert shown["image_url"] and _cat()["id"] == shown["id"]
 
 
 def test_withheld_child_is_still_an_animal_when_it_has_no_other_key():
@@ -135,16 +140,18 @@ def test_published_data_json_has_no_image_url_for_withheld_children(tmp_path: Pa
     by_id = {x["id"]: x for x in pub["animals"]}
     assert by_id[a["id"]]["image_url"] is None
     assert by_id[dog["id"]]["image_url"] == dog["image_url"]
-    assert "3_73813_524239_up_rw5qxw4v.jpg" not in (out / "data.json").read_text(encoding="utf-8")
+    photo = "3_99001_2_up_fictional2.jpg"
+    assert _cat(CENTER)["image_url"].endswith(photo)   # 止めなければ、この写真が出る
+    assert photo not in (out / "data.json").read_text(encoding="utf-8")
     # 出さない子の個体ページ: ほかの止めている子と同じ枠（写真は自治体のページでご確認ください）と「自治体のページで写真を見る」ボタン
     page = (out / "animals" / a["id"] / "index.html").read_text(encoding="utf-8")
     assert "写真は自治体のページでご確認ください" in page
     assert "自治体のページで写真を見る" in page and a["source_url"] in page
-    assert "rw5qxw4v" not in page
+    assert photo not in page
     # 出す子は写真が出る
     assert dog["image_url"] in (out / "animals" / dog["id"] / "index.html").read_text(encoding="utf-8")
     # 一覧にも写真の URL は出ない
-    assert "rw5qxw4v" not in (out / "pref" / "熊本県" / "index.html").read_text(encoding="utf-8")
+    assert photo not in (out / "pref" / "熊本県" / "index.html").read_text(encoding="utf-8")
 
 
 def test_registry_ok_with_basis_and_other_kumamoto_pages_unchanged():

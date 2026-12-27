@@ -40,7 +40,7 @@ def _table(**cells: str) -> str:
 
 def _cat(date: str = "2026年12月上旬", photo: str = "") -> str:
     return (f"<h1>迷い猫を保護しました</h1><p>保護日：{date}</p><p>市民の方が保護しています</p>{photo}"
-            + _table(保護場所="西区花園5丁目", 種類="猫", 毛色="ベージュ", 性別="オス"))
+            + _table(保護場所="中央区架空町1丁目", 種類="猫", 毛色="ベージュ", 性別="オス"))
 
 
 def _doc(body: str, url: str = PAGE, parent: str | None = LIST) -> Doc:
@@ -55,7 +55,7 @@ def _build(*docs: Doc, recipe: dict | None = None):
 def test_a_followed_page_without_photo_or_date_is_kept_as_its_own_page():
     res = _build(_doc(_cat()))
     (a,) = res.animals
-    assert (a["breed"], a["color"], a["sex"], a["location"]) == ("猫", "ベージュ", "オス", "西区花園5丁目")
+    assert (a["breed"], a["color"], a["sex"], a["location"]) == ("猫", "ベージュ", "オス", "中央区架空町1丁目")
     assert a["shelter_date"] == "2026年12月上旬"
     assert a["image_url"] is None and not a.get("photo_withheld")
     assert a["source_url"] == PAGE
@@ -78,7 +78,7 @@ def test_two_followed_pages_are_two_animals():
 
 def test_a_followed_page_with_fewer_than_two_items_is_still_dropped():
     notice = _doc("<h1>年末年始の休業のお知らせ</h1><p>12月29日から1月3日まで休みます。</p>")
-    one_item = _doc("<h1>迷い猫を保護しました</h1>" + _table(保護場所="西区花園5丁目"), url="https://x.jp/kiji003/index.html")
+    one_item = _doc("<h1>迷い猫を保護しました</h1>" + _table(保護場所="中央区架空町1丁目"), url="https://x.jp/kiji003/index.html")
     res = _build(notice, one_item)
     assert res.animals == []
     assert [d.reason for d in res.dropped] == [NO_ANCHOR, NO_ANCHOR]

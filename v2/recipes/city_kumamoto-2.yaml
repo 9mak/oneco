@@ -1,6 +1,9 @@
 # 2026-12-02 熊本市の返事（12/1）: センターが収容している動物は写真を含めて載せてよい。一般の方が保護している動物は写真を控えてほしい。
 #   記事の本文の「センターで保護しています」がある子だけ写真を出す（image_if_text。許すものを数える。文が無い・言い方が変わった・「市民の方が保護しています」の子は出さない側）。
 #   出さない子も ID は写真の URL から作るので変わらない。収集の結果に image_url は残さない（photo_withheld）。
+# 2026-12-27 熊本市の返事（12/25）: 市のページで「市民の方が保護しています」として掲載している動物は、写真・文字の情報・リンクとも載せない。
+#   記事にその文がある子は、行ごと外す（keeper は外すかどうかの判定用の項目で、公開データには出ない）。どちらの文も無い子は、今までどおり写真なしで載せる。
+#   text_lacks で外すと行が数えられず、外れた子しかいない日が failed になる（毎晩 AI 修復と通知が走る）ので、field_lacks で外す。
 # 2026-10-05 監査: 表の「その他」（耳カット・特徴）を note に追加。記事の「ID:」は CMS のページ番号（問い合わせ用）で収容番号ではないので management_no には使わない。
 # 熊本市（迷子猫一覧） https://www.city.kumamoto.jp/doubutuaigo/list03615.html
 # 2026-10-04: shelter_date の regex を「保護日時：」だけでなく「保護日：」（センター保護の記事の書式）にも当たるよう変更。
@@ -8,16 +11,20 @@
 # 個別ページは table.templateForOneImages に写真、table.__wys_table（保護場所/種類/毛色/性別/推定年齢/首輪/体格）に属性。
 # 保護日時はテーブルに無く本文「保護日時：yyyy年m月d日…」から regex で取る。city_kumamoto-1（迷子犬）と同一テンプレート。
 # 2026-11-13: 記事が 1 件だけの日は一覧（kijiArea・h1.classTitle・横のメニュー）を出さず、script の
-#   location.href='https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=73813&…' で記事へ飛ばす
-#   （detail.aspx は同じホストの kiji00373813/index.html へ 302）。11/12・13 はこれで「0 頭の枠も記事も無い」 failed だった。
+#   location.href='https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=…' で記事へ飛ばす
+#   （detail.aspx は同じホストの kiji00….../index.html へ 302）。11/12・13 はこれで「0 頭の枠も記事も無い」 failed だった。
 #   script_url でその URL も辿る（インラインの script だけ・同じホストだけ）。転送先が取れない日は従来どおり failed。
 steps:
   - follow_all: "div.kijiArea ul.kijilist li.loadbox div.title a@href"
     script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"
 rows: "body"
 image_if_text: ["センターで保護しています"]
+row_filter:
+  field_lacks: {keeper: ["市民の方が保護"]}
+empty_container: "table.__wys_table"   # 外れた子しかいない日を 0 頭と確定する根拠（記事にいつもある属性の表）
 image: "table.templateForOneImages img@src"
 fields:
+  keeper: {regex: "市民の方が保護"}
   breed: {label: "種類"}
   color: {label: "毛色"}
   sex: {label: "性別"}
@@ -27,7 +34,7 @@ fields:
   note: {label: "その他"}   # 耳カット・特徴など（空の子もいる）
   shelter_date: {regex: "保護日(?:時)?[:：]\\s*(\\S+)"}
 # 2026-10-31: 0 頭の日は「いません」等の文言が出ず、div.kijiArea（「全N件」と記事の並び）ごと消える（10/31・11/01 の実ページで確認。
-# 10/26〜30 も follow_all が 0 件で failed。最後の 2 記事 kiji00373112・kiji00373021 は 404）。見出し「迷子猫を保護しています」は
+# 10/26〜30 も follow_all が 0 件で failed。最後の 2 記事は 404）。見出し「迷子猫を保護しています」は
 # サイト共通のメニューにも毎ページ出るので empty_text には使わず、本文（#cont_body）の h1.classTitle を枠にする。
 # Wayback 2026-01-22 の版は #cont_body に h1 も記事も無い崩れた版で、これは 0 頭にしない（failed）。
 # none には器（kijiArea 等）と記事へのリンクに加え、一覧の入る div.wideMenu の中のリンク全部を入れる（記事の URL の形が変わった日や、
