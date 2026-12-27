@@ -184,7 +184,9 @@ KUMA_KIJI = "https://www.city.kumamoto.jp/doubutuaigo/kiji00373813/index.html"
 
 
 def test_kumamoto_cat_single_article_day_follows_the_script_redirect():
-    pages = {KUMA_LIST: _fx("w006_city_kumamoto-2_list_redirect_20261113.html"), KUMA_DETAIL: _fx("w006_city_kumamoto-2_kiji00373813_20261113.html")}
+    # この猫は市民の方が保護している子で、2026-12-27 から載せない（test_w006_kumamoto_shimin_1227.py）。転送を確かめるため、文をセンターのものに替える
+    article = _swap(_fx("w006_city_kumamoto-2_kiji00373813_20261113.html"), "市民の方が保護しています", "センターで保護しています")
+    pages = {KUMA_LIST: _fx("w006_city_kumamoto-2_list_redirect_20261113.html"), KUMA_DETAIL: article}
     c = _collect("city_kumamoto-2", pages, redirects={KUMA_DETAIL: KUMA_KIJI})
     assert c.status == "ok", c.error
     (a,) = _res(c).animals

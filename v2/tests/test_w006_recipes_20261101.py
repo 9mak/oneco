@@ -400,8 +400,9 @@ def test_kumamoto_list_without_the_article_area_is_zero():
     assert _res(c).animals == [] and _res(c).empty_evidence == "empty_absent"
 
 
-def test_kumamoto_two_cats_day_is_read_as_before():
-    # 10/25 の保存（一覧「全2件」＋記事 2 本）。直す前も後も 2 頭で ID・項目が同じ
+def test_kumamoto_two_cats_day_lists_only_the_center_cat():
+    # 10/25 の保存（一覧「全2件」＋記事 2 本）。2 本目（kiji00373021「市民の方が保護しています。」）は、2026-12-25 の市の返事で載せない。
+    # 1 本目（「センター保護」）は、ID・項目とも前と同じ
     c = _collect("city_kumamoto-2", {KUMAMOTO_LIST: _fx("w006_city_kumamoto-2_list_2cats_20261025.html"),
                                      KUMAMOTO_KIJI_1: _fx("w006_city_kumamoto-2_kiji00373112_20261025.html"),
                                      KUMAMOTO_KIJI_2: _fx("w006_city_kumamoto-2_kiji00373021_20261025.html")})
@@ -409,9 +410,8 @@ def test_kumamoto_two_cats_day_is_read_as_before():
     assert [_pick(a, "id", "species", "breed", "color", "sex", "age", "size", "shelter_date", "location", "note")
             for a in _res(c).animals] == [
         {"id": "d746a749a308", "species": "cat", "breed": "雑種", "color": "黒白", "sex": "オス(去勢済み)", "age": "不明", "size": "中~大",
-         "shelter_date": "2026年09月30日", "location": "西区 城山下代4丁目", "note": "耳カットなし"},
-        {"id": "1cb7843007c6", "species": "cat", "breed": "雑種", "color": "キジ白", "sex": "不明", "age": "1歳未満(推定)", "size": None,
-         "shelter_date": "2026年9月21日午前8時頃", "location": "北区打越町(永浦橋付近、遊水池公園近く)", "note": None}]
+         "shelter_date": "2026年09月30日", "location": "西区 城山下代4丁目", "note": "耳カットなし"}]
+    assert ["除外語" in d.reason for d in _res(c).dropped] == [True]
 
 
 def test_kumamoto_articles_listed_but_unreadable_is_not_zero():

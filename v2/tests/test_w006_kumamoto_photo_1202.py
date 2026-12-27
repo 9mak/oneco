@@ -6,6 +6,8 @@
 
 - レシピの `image_if_text`（汎用。熊本市専用の分岐はコードに無い）: 行の文にこの文のどれかがある子だけ写真を出す。
 - 写真を出さない子も ID は今までどおり写真の URL から作る。収集の結果に image_url を残さず、「写真は止めている」の印（photo_withheld）を付ける。
+- 2026-12-27: 12/25 の市の返事で、「市民の方が保護しています」の子は写真だけでなく子ごと載せなくなった（test_w006_kumamoto_shimin_1227.py）。
+  写真だけを止めるのは、どちらの文も無い子（書き方が変わった子）になったので、市民の記事の文を消した形で確かめる。
 - fixture は 2026-12-02 の実ページ（script・style を落とした。センターの記事 kiji00374061 ほか、市民の記事 kiji00373813）。電話・メールは市の代表のもの。
 """
 
@@ -55,8 +57,9 @@ def _dogs(**overrides: str) -> dict[str, dict]:
 
 
 def _cat() -> dict:
+    """写真のある猫の記事（kiji00373813）を、どちらの文も無い形にして読む。"""
     pages = {SOURCES[CAT].url: _fx("w006_city_kumamoto-2_list_redirect_20261202.html"),
-             CAT_DETAIL: _fx("w006_city_kumamoto-2_kiji00373813_20261202.html")}
+             CAT_DETAIL: _fx("w006_city_kumamoto-2_kiji00373813_20261202.html").replace(CITIZEN, "")}
     c = collect_one(SOURCES[CAT], FakeFetcher(pages, {CAT_DETAIL: f"{BASE}kiji00373813/index.html"}))
     assert c.status == "ok", c.error
     (a,) = c.result.animals
@@ -81,11 +84,11 @@ def test_center_articles_show_the_photo():
         assert not a.get("photo_withheld"), n
 
 
-def test_citizen_article_has_no_photo_and_is_marked_withheld():
+def test_article_with_neither_sentence_has_no_photo_and_is_marked_withheld():
     a = _cat()
     assert a["image_url"] is None
     assert a["photo_withheld"] is True
-    # 写真以外の項目は今までどおり載る（文字の情報は返事で止められていない）
+    # 写真以外の項目は載る（保護しているのが市民の方かどうか分からない子は、文字の情報とリンクだけを出す）
     assert (a["species"], a["sex"], a["shelter_date"], a["location"]) == ("cat", "オス", "2026年11月7日", "熊本市北区津浦町5番地")
 
 
@@ -97,9 +100,8 @@ def test_article_without_the_sentence_fails_closed():
     # 言い方が変わった日（「センターが保護しています」）も出さない
     a = _dogs(**{"374061": html.replace(CENTER, "センターが保護しています")})["374061"]
     assert a["image_url"] is None and a["photo_withheld"] is True
-    # 市民の文が付いた子も出さない
-    a = _dogs(**{"374061": html.replace(CENTER, CITIZEN)})["374061"]
-    assert a["image_url"] is None and a["photo_withheld"] is True
+    # 市民の文が付いた子は、写真だけでなく子ごと載せない（2026-12-25 の市の返事）
+    assert set(_dogs(**{"374061": html.replace(CENTER, CITIZEN)})) == {"374060", "373906"}
     # 隣の子は出る（子ごとに決まる）
     others = _dogs(**{"374061": html.replace(CENTER, "")})
     assert others["374060"]["image_url"] and others["373906"]["image_url"]
@@ -108,7 +110,7 @@ def test_article_without_the_sentence_fails_closed():
 def test_ids_do_not_change_when_the_photo_is_withheld():
     dogs = _dogs()
     assert {n: a["id"] for n, a in dogs.items()} == {n: IDS[n] for n in ("374061", "374060", "373906")}
-    html = _fx("w006_city_kumamoto-1_kiji00374061_20261202.html").replace(CENTER, CITIZEN)
+    html = _fx("w006_city_kumamoto-1_kiji00374061_20261202.html").replace(CENTER, "")
     assert _dogs(**{"374061": html})["374061"]["id"] == IDS["374061"]
     assert _cat()["id"] == IDS["373813"]
 
