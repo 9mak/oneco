@@ -113,7 +113,7 @@ def test_kagawa_the_child_is_still_there_after_the_layout_changed(tmp_path):
     assert row["status"] == "empty" and row["still_listed"] == {"from": "2026-12-22", "count": 5, "found": ["2640168"]}
     msg = n.message("2026-12-23") or ""
     assert "0 頭に変わったが、前にいた子の番号か写真がページに残っている自治体 1 件" in msg
-    assert "- pref_kagawa_html-3市: 2026-12-22 は 5 頭、今日は 0 頭。残っているのは 2640168\n" in msg
+    assert "- pref_kagawa_html-3市: 前に読めた 2026-12-22 は 5 頭、今日は 0 頭。残っているのは 2640168\n" in msg
     n.assert_not_public("2026-12-23", out)
 
 
@@ -272,7 +272,7 @@ def test_message_comes_before_long_failures_and_shortens_the_list():
     msg = build_message([failed, _listed([f"26-010{i}" for i in range(5)])], None)
     assert msg is not None and len(msg) == 1900   # 長い失敗で切れる晩でも残る（1 回しか出ないので）
     assert msg.index("0 頭に変わったが") < msg.index("新たに読めなくなった自治体")
-    assert "- A市: 2026-12-22 は 5 頭、今日は 0 頭。残っているのは 26-0100・26-0101・26-0102 ほか 2 件\n" in msg
+    assert "- A市: 前に読めた 2026-12-22 は 5 頭、今日は 0 頭。残っているのは 26-0100・26-0101・26-0102 ほか 2 件\n" in msg
 
 
 def test_message_is_separate_from_the_changed_zero_page():

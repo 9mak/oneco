@@ -60,7 +60,7 @@ def build_message(report: list[dict[str, Any]], state: dict[str, Any] | None = N
         for r in listed:
             w = r["still_listed"]
             more = f" ほか {len(w['found']) - 3} 件" if len(w["found"]) > 3 else ""
-            lines.append(f"- {r['name']}: {w['from']} は {w['count']} 頭、今日は 0 頭。残っているのは {'・'.join(w['found'][:3])}{more}")
+            lines.append(f"- {r['name']}: 前に読めた {w['from']} は {w['count']} 頭、今日は 0 頭。残っているのは {'・'.join(w['found'][:3])}{more}")
     if ev["new_failing"]:
         lines.append(f"新たに読めなくなった自治体 {len(ev['new_failing'])} 件")
         for r in ev["new_failing"]:
