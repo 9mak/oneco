@@ -9,6 +9,7 @@
 # 0 頭: 猫は「現在、譲渡対象の猫はいません。」（Wayback 2025-04 の h3）・「現在、譲渡対象猫はいません。」（2025-08 の h2）・「現在譲渡者募集中の猫はいません。」（2024-02 の本文）が 0 頭の日にだけ出る
 #   （子のいる日の版 2023-03・2026-11 には出ない）。犬の 0 頭の日の版は Wayback に無い（保存の 6 版 2021-02〜2025-12 はどれも子がいる日）ので文言は分からず、枠（h1 譲渡犬情報一覧・譲渡猫情報一覧）はあるが
 #   動物の見出し（名前を括弧で書く h3）も「名前(仮)」の欄も写真も無い日だけ 0 頭にする（猫の文は犬のページには出ないので共用しても犬の判定には効かない）。
+#   譲渡が決まった子の見出しは数えない（猫の 2026-12-26〜28 は、文言が無く、決まった子の見出しが 3 つ残るだけだった）。
 #   2023-03 の猫の作り（動物が h2 の見出しと写真だけ）は写真が残るので 0 頭とは言わず failed で通知される。
 rows: "#mol_contents h3"
 row_until: "h2, h3, h4"
@@ -35,4 +36,4 @@ empty_text:
   - "現在譲渡者募集中の猫はいません"
 empty_absent:
   page: "div.main_naka_h1 h1:-soup-contains('譲渡犬情報一覧'), div.main_naka_h1 h1:-soup-contains('譲渡猫情報一覧')"
-  none: "#mol_contents h3:-soup-contains('('), #mol_contents h3:-soup-contains('（'), #mol_contents div.mol_imageblock_img img, #mol_contents :-soup-contains-own('名前(仮)'), #mol_contents :-soup-contains-own('名前（仮）')"
+  none: "#mol_contents h3:-soup-contains('(', '（'):not(:-soup-contains('譲渡が決まりました')), #mol_contents div.mol_imageblock_img img, #mol_contents :-soup-contains-own('名前(仮)', '名前（仮）')"
