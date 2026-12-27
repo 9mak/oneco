@@ -67,7 +67,7 @@ def test_sagamihara_dog_day_is_read_and_never_zero(monkeypatch):
     a = c.result.animals[0]
     assert a["species"] == "dog"
     assert a["breed"] == "雑種" and a["color"] == "黒白" and a["sex"] == "オス"
-    assert "二本松2-30" in a["location"]
+    assert a["location"] == "相模原市テスト区見本町1-2付近"
     assert a["shelter_date"].startswith("令和8年8月28日")
     assert _hits("city_sagamihara-2", _fx(SAGA_DOG)) == []
 
