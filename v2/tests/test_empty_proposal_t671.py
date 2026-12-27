@@ -209,7 +209,7 @@ def test_insert_texts_keeps_every_other_line(before, after):
 
 
 # --- 案を出した後の呼び出しと通知（run） ----------------------------------------------------
-def _run(tmp_path: Path, date: str, page: str = ZERO, ai: str = AI) -> tuple[dict, list[str]]:
+def _run(tmp_path: Path, date: str, page: str = ZERO, ai: str = AI, recipe: str = OLD) -> tuple[dict, list[str]]:
     calls: list[str] = []
 
     def ask(prompt, schema, timeout):
@@ -217,7 +217,7 @@ def _run(tmp_path: Path, date: str, page: str = ZERO, ai: str = AI) -> tuple[dic
         return {"recipe_yaml": ai, "note": ""}
 
     ai_repair.ask_agy = ask
-    out = run([_source(tmp_path)], date, out_dir=tmp_path / "data", fetcher=FakeFetcher({URL: page}), enabled=True,
+    out = run([_source(tmp_path, recipe)], date, out_dir=tmp_path / "data", fetcher=FakeFetcher({URL: page}), enabled=True,
               now=datetime(*map(int, date.split("-")), 0, 5, tzinfo=JST))
     return out["sources"][0], calls
 
@@ -242,6 +242,15 @@ def test_night_note_names_the_text_and_the_same_page_is_not_asked_again(tmp_path
     monkeypatch.setattr(repair_gate, "context_hash", lambda: "changed")  # コードか RECIPE.md が変わった日も呼ぶ
     _, calls = _run(tmp_path, "2026-12-08", ZERO.replace("窓口へ", "窓口まで"))
     assert calls
+
+
+def test_page_is_asked_again_after_the_recipe_has_changed(tmp_path, _agy):
+    """案を書いた後に人がレシピを直したのに、同じページで同じ失敗が続く日。前の案は古いので PR にならない。AI をもう一度呼ぶ。"""
+    changed = OLD.replace("ul.animals", "ol.animals")
+    assert _run(tmp_path, "2026-12-01")[1]
+    assert _run(tmp_path, "2026-12-02")[1] == []
+    assert _run(tmp_path, "2026-12-03", recipe=changed)[1]
+    assert _run(tmp_path, "2026-12-04", recipe=changed)[1] == []
 
 
 def test_ordinary_proposal_is_not_asked_again_either(tmp_path, _agy):
@@ -343,6 +352,16 @@ def test_broken_mark_does_not_stop_the_next_proposal(tmp_path, env, monkeypatch)
     assert pr.propose(proposals_dir=tmp_path / "proposals", today="20261227") == 1
     assert _arg(rec, "--title") == "v2 repair: city_b（city_b）のレシピ案"
     assert (tmp_path / "proposals" / "city_a.yaml").exists()
+
+
+def test_broken_recipe_on_main_does_not_stop_the_next_proposal(tmp_path, env, monkeypatch):
+    clone, rec, _ = env
+    assert _repair(_source(tmp_path)).status == "ok"
+    (tmp_path / "proposals" / "z_city.yaml").write_text(HEADER + BODY, encoding="utf-8")
+    (clone / "v2" / "recipes" / "x_test.yaml").write_text("rows: [", encoding="utf-8")
+    monkeypatch.setattr(pr, "load_sources", list)
+    assert pr.propose(proposals_dir=tmp_path / "proposals", today="20261227") == 1
+    assert _arg(rec, "--title") == "v2 repair: z_city（z_city）のレシピ案"
 
 
 def test_mark_in_a_comment_of_an_ordinary_proposal_is_ignored(tmp_path, env, monkeypatch):
