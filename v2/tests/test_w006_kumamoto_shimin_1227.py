@@ -8,13 +8,15 @@
 - 外れた子しかいない日は 0 頭（根拠は all_excluded+container。記事にいつもある属性の表）。表の無いページばかりの日は 0 頭と確定しない。
 - どちらの文も無い子（書き方が変わった子）は変えない: 写真なし・文字とリンクだけ（image_if_text。test_w006_kumamoto_photo_1202.py）。
 
-fixture は実ページ（script・style を落としたもの）。電話・メールは市の代表のもの。
+市民の方が保護している子の記事は、作りだけ実ページのままで、番号・日付・場所・特徴・写真の名前を作り物にした架空の記事を使う
+（公開リポジトリに、掲載を控えてほしいと言われた子の記事の写しを置かない）。センターの子の記事は実ページ。電話・メールは市の代表のもの。
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -24,6 +26,7 @@ import yaml
 from collector.ai_repair import check_recipe_change
 from collector.extract import make_id
 from collector.fetch import FakeFetcher
+from collector.recipe_schema import validate_recipe_dict
 from collector.registry import load_sources
 from collector.run import Collected, collect_one, run
 
@@ -37,14 +40,11 @@ CENTER = "センターで保護しています"
 CITIZEN = "市民の方が保護しています"
 DOGS = ("374061", "374060", "373906")   # 12/2 の迷子犬の記事（3 頭ともセンター）
 
-# 市が例に挙げた猫（12/15 の記事 kiji00374261。写真は無い）。記事が 1 件の日は、一覧が script で記事へ飛ばす
-CITED_ID = "770d4fb956c5"
-CITED = f"{BASE}kiji00374261/index.html"
-CITED_DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=74261&class_set_id=23&class_id=3615"
-# 写真のある市民の子（11/7 の猫 kiji00373813）
-PHOTO_DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=73813&class_set_id=23&class_id=3615"
-PHOTO_KIJI = f"{BASE}kiji00373813/index.html"
-PHOTO_FILE = "3_73813_524239_up_rw5qxw4v.jpg"
+DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id={}&class_set_id=23&class_id=3615"
+# 記事が 1 件だけの日（迷子猫で多い形。一覧が script で記事へ飛ばす）の、写真の無い市民の子と、写真のある市民の子
+NO_PHOTO = ("w006_city_kumamoto-2_list_redirect_20261216.html", "w006_city_kumamoto-2_fictional_nophoto_20261216.html", "99002")
+PHOTO = ("w006_city_kumamoto-2_list_redirect_20261202.html", "w006_city_kumamoto-2_fictional_photo_20261202.html", "99001")
+PHOTO_FILE = "3_99001_2_up_fictional2.jpg"
 
 
 def _fx(name: str) -> str:
@@ -58,20 +58,10 @@ def _dog_pages(**overrides: str) -> dict[str, str | bytes]:
     return pages
 
 
-def _cited_pages(html: str | None = None) -> tuple[dict[str, str | bytes], dict[str, str]]:
-    pages: dict[str, str | bytes] = {
-        SOURCES[CAT].url: _fx("w006_city_kumamoto-2_list_redirect_20261216.html"),
-        CITED_DETAIL: html or _fx("w006_city_kumamoto-2_kiji00374261_20261216.html"),
-    }
-    return pages, {CITED_DETAIL: CITED}
-
-
-def _photo_pages() -> tuple[dict[str, str | bytes], dict[str, str]]:
-    pages: dict[str, str | bytes] = {
-        SOURCES[CAT].url: _fx("w006_city_kumamoto-2_list_redirect_20261202.html"),
-        PHOTO_DETAIL: _fx("w006_city_kumamoto-2_kiji00373813_20261202.html"),
-    }
-    return pages, {PHOTO_DETAIL: PHOTO_KIJI}
+def _cat_pages(case: tuple[str, str, str], html: str | None = None) -> tuple[dict[str, str | bytes], dict[str, str]]:
+    listing, article, no = case
+    pages: dict[str, str | bytes] = {SOURCES[CAT].url: _fx(listing), DETAIL.format(no): html or _fx(article)}
+    return pages, {DETAIL.format(no): f"{BASE}kiji003{no}/index.html"}
 
 
 def _citizen(n: str) -> str:
@@ -99,22 +89,14 @@ def _site() -> ModuleType:
     return m
 
 
-def test_the_cat_named_by_the_city_is_not_listed_and_the_day_is_zero():
-    pages, redirects = _cited_pages()
-    assert make_id(SOURCES[CAT], None, {}, detail=CITED) == CITED_ID   # 市が挙げた oneco のページの子と同じ
-    c = collect_one(SOURCES[CAT], FakeFetcher(pages, redirects))
+@pytest.mark.parametrize("case", [NO_PHOTO, PHOTO], ids=["no_photo", "photo"])
+def test_a_day_with_only_a_citizen_child_is_zero(case: tuple[str, str, str]):
+    c = collect_one(SOURCES[CAT], FakeFetcher(*_cat_pages(case)))
     assert c.status == "empty", c.error   # failed だと、毎晩 AI 修復と通知が走る
     assert c.result is not None
     assert c.result.animals == []
     assert c.result.empty_evidence == "all_excluded+container"
     assert len(c.result.dropped) == 1 and CITIZEN[:7] in c.result.dropped[0].reason
-
-
-def test_a_citizen_child_with_a_photo_is_not_listed_either():
-    pages, redirects = _photo_pages()
-    c = collect_one(SOURCES[CAT], FakeFetcher(pages, redirects))
-    assert c.status == "empty", c.error
-    assert c.result is not None and c.result.animals == []
 
 
 def test_only_the_center_children_are_listed_on_a_mixed_day():
@@ -136,10 +118,9 @@ def test_a_dog_list_with_only_citizen_children_is_zero_too():
 
 def test_a_page_without_the_attribute_table_is_not_zero():
     """記事の作りが変わって属性の表が無い日は、市民の子しか読めなくても 0 頭と確定しない（通知に出る。AI 修復は呼ばない）。"""
-    html = _fx("w006_city_kumamoto-2_kiji00374261_20261216.html")
+    html = _fx(NO_PHOTO[1])
     assert html.count("__wys_table") >= 1
-    pages, redirects = _cited_pages(html.replace("__wys_table", "__other_table"))
-    c = collect_one(SOURCES[CAT], FakeFetcher(pages, redirects))
+    c = collect_one(SOURCES[CAT], FakeFetcher(*_cat_pages(NO_PHOTO, html.replace("__wys_table", "__other_table"))))
     assert c.status == "ambiguous_empty", c.error
     assert c.result is not None and c.result.animals == []
 
@@ -170,15 +151,17 @@ def test_a_child_with_neither_sentence_is_unchanged():
     assert a["image_url"] is None and a["photo_withheld"] is True
 
 
-@pytest.mark.parametrize("kind", ["no_photo", "photo"])
-def test_no_trace_of_the_excluded_child_in_the_public_files(tmp_path: Path, kind: str):
+@pytest.mark.parametrize("case", [NO_PHOTO, PHOTO], ids=["no_photo", "photo"])
+def test_no_trace_of_the_excluded_child_in_the_public_files(tmp_path: Path, case: tuple[str, str, str]):
     """収集 → latest.json → サイトの生成まで通し、外した子の ID・記事の URL・写真の URL がどのファイルにも残らない。
 
     前の日に載っていた子のページも、同じ出力先に組み直すと消える。一覧に残る消えた記事（404）の URL も出さない
     （どの子の記事だったかは分からないため）。
     """
-    cat_pages, redirects = _cited_pages() if kind == "no_photo" else _photo_pages()
-    cat_id, kiji = (CITED_ID, "kiji00374261") if kind == "no_photo" else ("950526e67869", "kiji00373813")
+    cat_pages, redirects = _cat_pages(case)
+    kiji = f"kiji003{case[2]}"
+    photo_url = f"{BASE}{kiji}/{PHOTO_FILE}" if case is PHOTO else None
+    cat_id = make_id(SOURCES[CAT], photo_url, {}, detail=f"{BASE}{kiji}/index.html")
     latest, site = tmp_path / "data" / "latest.json", tmp_path / "site"
     gone_article = f"{BASE}kiji00373906/index.html"
     m = _site()
@@ -223,7 +206,18 @@ def test_recipe_and_registry_say_why(slug: str):
 
 @pytest.mark.parametrize("slug", [DOG, CAT])
 def test_ai_repair_cannot_drop_the_exclusion(slug: str):
-    raw = _raw(slug)
-    assert check_recipe_change(raw, raw) == []
+    raw, url = _raw(slug), SOURCES[slug].url
+    assert check_recipe_change(raw, raw) == [] and validate_recipe_dict(raw, url) == []
     assert check_recipe_change(raw, {k: v for k, v in raw.items() if k != "row_filter"})
     assert check_recipe_change(raw, {**raw, "row_filter": {"field_lacks": {"keeper": ["一般の方"]}}})
+
+
+def test_saved_pages_have_no_real_article_of_a_citizen_child():
+    """この公開リポジトリの写しに、市民の方が保護している子の実物の記事を置かない（架空の記事だけ）。"""
+    pages = {p.name: p.read_text(encoding="utf-8") for p in FIX.glob("*kumamoto*.html")}
+    citizen = {n: t for n, t in pages.items() if "市民の方が保護" in t}
+    assert len(citizen) == 5
+    for name, text in citizen.items():
+        assert "架空" in text[:400], name
+        for block in re.findall(r"kiji00\d{6}(?=/index\.html\">[^<]*迷い)|(?<=（ID:)\d{5}(?=）)", text):
+            assert block in {"kiji00399003", "kiji00373112", "99001", "99002", "99003"}, (name, block)   # 373112 はセンターの子

@@ -387,11 +387,11 @@ def test_iwaki_zero_template_with_a_year_number_and_no_full_stop_is_not_zero():
 
 # --- 熊本市 迷子猫（city_kumamoto-2） ----------------------------------------------------------------------------------------
 # 0 頭の日は「いません」等の文言が出ず、div.kijiArea（「全N件」と記事の並び）ごと消える（10/26〜30 は follow_all が 0 件で failed。10/31・11/01 の実ページで
-# 構造を確認。10/25 の最後の 2 記事 kiji00373112・kiji00373021 は 404）。見出し「迷子猫を保護しています」はサイト共通のメニューにも毎ページ出るので
+# 構造を確認。10/25 の最後の 2 記事は 404）。見出し「迷子猫を保護しています」はサイト共通のメニューにも毎ページ出るので
 # empty_text に使えず、本文（#cont_body）の h1.classTitle を枠にした empty_absent で 0 頭を確定する。器・記事リンク・wideMenu 内のリンクが 1 つでもあれば 0 頭にしない。
 KUMAMOTO_LIST = "https://www.city.kumamoto.jp/doubutuaigo/list03615.html"
 KUMAMOTO_KIJI_1 = "https://www.city.kumamoto.jp/doubutuaigo/kiji00373112/index.html"
-KUMAMOTO_KIJI_2 = "https://www.city.kumamoto.jp/doubutuaigo/kiji00373021/index.html"
+KUMAMOTO_KIJI_2 = "https://www.city.kumamoto.jp/doubutuaigo/kiji00399003/index.html"   # 架空の記事（下の試験）
 
 
 def test_kumamoto_list_without_the_article_area_is_zero():
@@ -401,11 +401,12 @@ def test_kumamoto_list_without_the_article_area_is_zero():
 
 
 def test_kumamoto_two_cats_day_lists_only_the_center_cat():
-    # 10/25 の保存（一覧「全2件」＋記事 2 本）。2 本目（kiji00373021「市民の方が保護しています。」）は、2026-12-25 の市の返事で載せない。
+    # 10/25 の保存（一覧「全2件」＋記事 2 本）。2 本目（「市民の方が保護しています。」）は、2026-12-25 の市の返事で載せない。
+    # 2 本目は、作りだけ実ページのままの架空の記事に置き換えた（2026-12-27）。
     # 1 本目（「センター保護」）は、ID・項目とも前と同じ
     c = _collect("city_kumamoto-2", {KUMAMOTO_LIST: _fx("w006_city_kumamoto-2_list_2cats_20261025.html"),
                                      KUMAMOTO_KIJI_1: _fx("w006_city_kumamoto-2_kiji00373112_20261025.html"),
-                                     KUMAMOTO_KIJI_2: _fx("w006_city_kumamoto-2_kiji00373021_20261025.html")})
+                                     KUMAMOTO_KIJI_2: _fx("w006_city_kumamoto-2_fictional_photo_20261025.html")})
     assert c.status == "ok", c.error
     assert [_pick(a, "id", "species", "breed", "color", "sex", "age", "size", "shelter_date", "location", "note")
             for a in _res(c).animals] == [

@@ -179,19 +179,20 @@ def test_kushiro_zero_day_needs_all_three_headings():
 
 # --- 熊本市 迷子猫: 記事が 1 件の日の JS 転送 -------------------------------------------------------------------------------
 KUMA_LIST = SOURCES["city_kumamoto-2"].url
-KUMA_DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=73813&class_set_id=23&class_id=3615"
-KUMA_KIJI = "https://www.city.kumamoto.jp/doubutuaigo/kiji00373813/index.html"
+KUMA_DETAIL = "https://www.city.kumamoto.jp/dynamic/doubutuaigo/hpkiji/pub/detail.aspx?c_id=3&id=99001&class_set_id=23&class_id=3615"
+KUMA_KIJI = "https://www.city.kumamoto.jp/doubutuaigo/kiji00399001/index.html"
 
 
 def test_kumamoto_cat_single_article_day_follows_the_script_redirect():
-    # この猫は市民の方が保護している子で、2026-12-27 から載せない（test_w006_kumamoto_shimin_1227.py）。転送を確かめるため、文をセンターのものに替える
-    article = _swap(_fx("w006_city_kumamoto-2_kiji00373813_20261113.html"), "市民の方が保護しています", "センターで保護しています")
+    # 11/13 の猫は市民の方が保護している子で、2026-12-27 から載せない（test_w006_kumamoto_shimin_1227.py）。記事は架空のものに置き換え、
+    # 転送を確かめるために、文をセンターのものに替える
+    article = _swap(_fx("w006_city_kumamoto-2_fictional_photo_20261113.html"), "市民の方が保護しています", "センターで保護しています")
     pages = {KUMA_LIST: _fx("w006_city_kumamoto-2_list_redirect_20261113.html"), KUMA_DETAIL: article}
     c = _collect("city_kumamoto-2", pages, redirects={KUMA_DETAIL: KUMA_KIJI})
     assert c.status == "ok", c.error
     (a,) = _res(c).animals
     assert _pick(a, "species", "sex", "age", "color", "shelter_date", "location") == {
-        "species": "cat", "sex": "オス", "age": "1~2歳", "color": "白 三毛色", "shelter_date": "2026年11月7日", "location": "熊本市北区津浦町5番地"}
+        "species": "cat", "sex": "メス", "age": "3~4歳", "color": "黒 白", "shelter_date": "2026年1月1日", "location": "熊本市見本区架空町1番地"}
 
 
 def test_kumamoto_cat_redirect_page_without_the_target_is_not_zero():
@@ -203,7 +204,7 @@ def test_kumamoto_cat_redirect_page_without_the_target_is_not_zero():
 def test_kumamoto_dog_single_article_day_follows_the_script_redirect_too():
     # 犬（city_kumamoto-1）も同じ CMS。猫の転送ページを犬の分類に置き換え、11/06 の犬の記事を転送先にした合成
     dog_list = SOURCES["city_kumamoto-1"].url
-    detail = KUMA_DETAIL.replace("id=73813", "id=73653").replace("class_id=3615", "class_id=3612")
+    detail = KUMA_DETAIL.replace("id=99001", "id=73653").replace("class_id=3615", "class_id=3612")
     html = _fx("w006_city_kumamoto-2_list_redirect_20261113.html").replace(KUMA_DETAIL, detail)
     assert detail in html
     c = _collect("city_kumamoto-1", {dog_list: html, detail: _fx("t631_city_kumamoto-1_kiji00373653_20261106.html")},
