@@ -39,7 +39,7 @@ OUTAGE_MIN_RATIO = 0.10
 # 落ちているサイトに 1 ホスト数十件のリクエストを送り続けて遅くなる・迷惑をかけるのを避ける。
 BREAKER_TRIP = 3
 # report の行のうち、通知と state のための内部の印。公開する latest.json・animals-*.json の sources には入れない
-INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked"})
+INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked", "still_listed"})
 
 
 def outage(report: list[dict[str, Any]]) -> bool:
@@ -62,6 +62,7 @@ class Collected:
     error_info: dict[str, Any] | None = None
     recorder: RecordingFetcher | None = None   # ok のとき、取得した文書（last_ok に保存する素材。T618）
     empty_fp: dict[str, Any] | None = None   # empty のとき、0 頭の根拠が成立した文書の本文の指紋（T632。empty_watch.fingerprint）
+    pages: list[Any] | None = None   # empty のとき、今夜読んだ文書（前に読めた子がまだあるかを見る。T669）
 
     def __iter__(self):
         return iter((self.status, self.result, self.error, self.trace))
@@ -102,7 +103,9 @@ def collect_one(source: Source, fetcher: Fetcher) -> Collected:
     if res.animals:
         return Collected("ok", res, trace=ex.trace, recorder=rec)
     if res.empty_confirmed:
-        return Collected("empty", res, trace=ex.trace, empty_fp=_empty_fp(recipe, docs, getattr(ex, "visited", None), source.slug))
+        visited = getattr(ex, "visited", None) or []
+        return Collected("empty", res, trace=ex.trace, empty_fp=_empty_fp(recipe, docs, visited, source.slug),
+                         pages=list(docs) + [d for d in visited if d not in docs])
     host = host_of(source.url)
     msg = f"0 頭で empty_text も無い（行 {res.rows}・捨てた {len(res.dropped)}）"
     if getattr(res, "ambiguous_empty", False):   # 0 頭に見えるが肯定的な証拠が無い（extract 側が判定）
@@ -122,6 +125,18 @@ def _empty_fp(recipe: Recipe, docs: list[Any], visited: list[Any] | None, slug: 
         return empty_watch.fingerprint(pool, urls)
     except Exception:
         log.exception("%s: empty の指紋を作れない", slug)
+        return None
+
+
+def _still_listed(pages: list[Any], out_dir: Path, slug: str, date: str) -> dict[str, Any] | None:
+    """0 頭に変わった晩に、前に読めた子が今夜のページにまだあるか（T669）。{"from": 前に読めた日, "count": その日の頭数, "found": 目印}。
+    0 頭が続く日・もう無い日は None。見張りの失敗で収集は止めない。"""
+    try:
+        last = empty_watch.last_children(out_dir, slug, date)
+        found = empty_watch.still_listed(pages, last[1]) if last else []
+        return {"from": last[0], "count": len(last[1]), "found": found} if last and found else None
+    except Exception:
+        log.exception("%s: 前に読めた子が残っているかを見られない", slug)
         return None
 
 
@@ -353,6 +368,8 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
                "skipped": [t.removeprefix("skip ") for t in trace if t.startswith("skip ")]}
         if status == "empty" and c.empty_fp:
             row["empty_fp"] = c.empty_fp
+        if c.pages and (listed := _still_listed(c.pages, out_dir, s.slug, date)):
+            row["still_listed"] = listed
         if res and getattr(res, "contacts_masked", 0):
             row["contacts_masked"] = res.contacts_masked   # 個人の携帯・メールを置き換えた件数（W006 T656）
         report.append(row)

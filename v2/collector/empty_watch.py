@@ -6,15 +6,21 @@ empty が続いているのに本文が変わった日を通知する（「0 頭
 
 指紋にするのは「0 頭の根拠が成立した文書」の本文のうち、ナビ・ヘッダ・フッタ・script・style を除いたところ。
 日付や件数の数字は 0 に揃え（NFKC で全角も半角へ）、毎日変わる「更新日」「アクセス数」では変わらないようにする。
+
+もう 1 つの見張り（T669）: 指紋は「0 頭が続く日」どうしを比べるので、子がいた日から 0 頭に変わった晩は見ない。その晩は、前に
+読めた日の子の管理番号（使えなければ写真のファイル名）が今夜のページにまだあるかを見て、あれば通知に出す（still_listed）。
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import unicodedata
 from datetime import date as date_cls
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote
 
 from bs4 import BeautifulSoup
 
@@ -143,3 +149,67 @@ def quiet(state: dict[str, Any], date: str) -> bool:
         return True  # まだ何も記録していない最初の日
     d = _days(date, str(since))
     return d is not None and d < QUIET_DAYS  # 日付が読めないときは黙らない側に倒す
+
+
+# --- 0 頭に変わった晩: 前に読めた子が今夜のページにまだあるか（T669）---------------------------------
+_DASH = str.maketrans(dict.fromkeys("‐‑‒–—―−ー", "-"))  # 番号のハイフンの字の違い（全角の－は NFKC で - になる）
+_URL_ATTRS = ("src", "data-src", "data-original", "href")
+
+
+def _fold(text: str) -> str:
+    return unicodedata.normalize("NFKC", text).translate(_DASH)
+
+
+def _usable(sign: str) -> bool:
+    """目印に使えるか。数字が無いもの（「の」・la.jpg）と 1〜2 桁の数字だけのもの（「1」「62」・01.jpg）は、関係の無い所に当たるので使わない。"""
+    s = re.sub(r"\s+", "", _fold(sign))
+    return re.search(r"\d", s) is not None and re.fullmatch(r"\d{1,2}", s) is None
+
+
+def _number_re(no: str) -> re.Pattern[str]:
+    """番号の前後に英数字が続くとき（26-0123 の中の 26-012、2026-11-05 の中の 2026-11）は別の番号とみなす。
+    数字と記号の間の空白（タグの境目。「26- 0123」）は許す。"""
+    body = r"\s*".join(re.escape(p) for p in re.split(r"\s+|(?<=\D)|(?=\D)", _fold(no)) if p)
+    return re.compile(r"(?<![0-9A-Za-z])" + body + r"(?!-?[0-9A-Za-z])", re.I)
+
+
+def _file_name(url: str) -> str:
+    return unquote(re.split(r"[?#]", url, maxsplit=1)[0]).rsplit("/", 1)[-1].lower()
+
+
+def last_children(data_dir: Path, slug: str, date: str) -> tuple[str, list[dict[str, Any]]] | None:
+    """date より前で slug を最後に読めた日（report が ok か empty）と、その日の子。その日がもう 0 頭だった・記録が無いときは None。
+    読めなかった日・収集が飛んだ日・slug が report に無い日（run --only）は飛ばしてさかのぼる。"""
+    for p in sorted(data_dir.glob("report-*.json"), reverse=True):
+        day = p.stem.removeprefix("report-")
+        if day >= date:   # 同じ日の再実行で、今日の 0 頭を前の晩と取り違えない
+            continue
+        status = next((r["status"] for r in json.loads(p.read_text(encoding="utf-8")) if r["slug"] == slug), None)
+        if status == "empty":
+            return None
+        if status == "ok":
+            animals = json.loads((data_dir / f"animals-{day}.json").read_text(encoding="utf-8"))["animals"]
+            return day, [a for a in animals if a["source"] == slug]
+    return None
+
+
+def still_listed(pool: list[Doc], children: list[dict[str, Any]]) -> list[str]:
+    """children（前に読めた日の子）の目印のうち、今夜読んだ文書（pool）にまだあるもの。目印は管理番号、使えない子は写真の
+    ファイル名（置き場所が変わっても残る）。番号は本文・PDF の本文・img の alt に、写真は img と a の URL に当てる。"""
+    texts: list[str] = []
+    files: set[str] = set()
+    for d in pool:
+        texts.append(_fold(d.text()))
+        for el in d.soup.find_all(["img", "a"]) if d.soup is not None else []:
+            texts.append(_fold(str(el.get("alt") or "")))
+            files.update(_file_name(str(el[k])) for k in _URL_ATTRS if el.get(k))
+    found = []
+    for a in children:
+        no, photo = str(a.get("management_no") or ""), _file_name(str(a.get("image_url") or ""))
+        if _usable(no):
+            number = _number_re(no)
+            if any(number.search(t) for t in texts):   # 1 つずつ見る（つなぐと、別の文書の端どうしが 1 つの番号に見える）
+                found.append(no)
+        elif _usable(photo.rsplit(".", 1)[0]) and photo in files:
+            found.append(photo)
+    return list(dict.fromkeys(found))
