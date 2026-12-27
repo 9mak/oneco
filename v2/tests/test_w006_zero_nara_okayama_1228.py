@@ -32,7 +32,10 @@ def test_nara_day_without_cats_to_adopt_is_zero():
 
 def test_nara_dog_page_says_it_in_the_same_way():
     # 2026-12-28 の犬のページは、1次募集中の節に同じ形の文を出している（2次募集中には 4 頭いる）
-    assert _run("pref_nara-2", NARA.replace(FIRST, "※現在、1次募集中の譲渡候補犬はいません。").replace(SECOND, "※現在、2次募集中の譲渡候補犬はいません。")).status == "empty"
+    second = "※現在、2次募集中の譲渡候補犬はいません。"
+    dogs = NARA.replace(FIRST, "※現在、1次募集中の譲渡候補犬はいません。").replace(SECOND, second)
+    assert _run("pref_nara-2", dogs).status == "empty"
+    assert _run("pref_nara-2", dogs.replace(second, "")).status == "failed"   # 2次に子がいる日の文だけでは 0 頭と言わない
 
 
 @pytest.mark.parametrize("sentence", [FIRST, SECOND])
