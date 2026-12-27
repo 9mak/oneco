@@ -46,13 +46,21 @@ def build_message(report: list[dict[str, Any]], state: dict[str, Any] | None = N
     quarantined = [r for r in report if r.get("quarantine_started")]
     # empty のまま本文が変わった（行の読み方が崩れて子がいるのに 0 頭と出ているかもしれない。T632）。誤報の率を測る最初の週は quiet=True で記録だけ
     changed = [r for r in report if r.get("empty_changed") and not r["empty_changed"].get("quiet")]
-    if not ev["new_failing"] and not ev["recovered"] and not ev["still_failing"] and not held and not quarantined and not changed:
+    # 0 頭に変わったのに、前に読めた子の番号（使えなければ写真のファイル名）が今夜のページに残っている（T669）。変わった晩に 1 回だけ
+    listed = [r for r in report if r.get("still_listed")]
+    if not ev["new_failing"] and not ev["recovered"] and not ev["still_failing"] and not held and not quarantined and not changed and not listed:
         return None
     lines = []
     if held:
         tr = sum(1 for r in report if (r.get("error_info") or {}).get("kind") in {"dns", "connect", "tls", "timeout"})
         lines.append(f"接続できなかったページが複数のサイトにまたがって多い（{tr} 件）。回線断などとみなし、"
                      "サイトは前日のまま。収集サーバーの回線を確かめて、直ったら手で収集し直す")
+    if listed:   # 1 回しか出ないので、1900 字で切れない先頭に置く
+        lines.append(f"0 頭に変わったが、前にいた子の番号か写真がページに残っている自治体 {len(listed)} 件（子がいるのに読めていない可能性。元のページを見て確かめる）")
+        for r in listed:
+            w = r["still_listed"]
+            more = f" ほか {len(w['found']) - 3} 件" if len(w["found"]) > 3 else ""
+            lines.append(f"- {r['name']}: 前に読めた {w['from']} は {w['count']} 頭、今日は 0 頭。残っているのは {'・'.join(w['found'][:3])}{more}")
     if ev["new_failing"]:
         lines.append(f"新たに読めなくなった自治体 {len(ev['new_failing'])} 件")
         for r in ev["new_failing"]:
