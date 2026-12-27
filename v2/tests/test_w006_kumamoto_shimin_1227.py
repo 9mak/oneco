@@ -210,6 +210,8 @@ def test_ai_repair_cannot_drop_the_exclusion(slug: str):
     assert check_recipe_change(raw, raw) == [] and validate_recipe_dict(raw, url) == []
     assert check_recipe_change(raw, {k: v for k, v in raw.items() if k != "row_filter"})
     assert check_recipe_change(raw, {**raw, "row_filter": {"field_lacks": {"keeper": ["一般の方"]}}})
+    # 判定用の項目だけを消した案（語は残るが、何も外れなくなる）は、レシピの検査で落ちる
+    assert validate_recipe_dict({**raw, "fields": {k: v for k, v in raw["fields"].items() if k != "keeper"}}, url)
 
 
 def test_saved_pages_have_no_real_article_of_a_citizen_child():
