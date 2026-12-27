@@ -105,7 +105,7 @@ AI 修復は Claude API で動かす（2026-12-13 運営者の決定。`collecto
 使った額は `data/claude_usage.json` に月ごとに残り（呼んだ日時・slug・答えたモデル・トークン数・額）、呼ぶ前に「その 1 回の最悪の額」（入力は UTF-8 のバイト数を上限に数え、断られてやり直す回の 2 つのモデルの分も足す）を予約として先に書き、記録を書けないなら呼ばない。oneco の分の月の上限は置かない（`claude_fallback.MONTHLY_CAP_USD = None`。2026-12-13。12/11 は $50）。クレジットが尽きた日は「Claude API のクレジットが足りない」と出て、翌月のクレジットまで呼べない（自動では課金されない）。**Console で自動チャージ（auto-reload）を入れるときは、先に `claude_fallback.MONTHLY_CAP_USD` に上限の額を戻す**（上限が無いまま自動チャージが入ると、使った分だけ課金され続ける）。答えが返ったら実際の額に置き換え、途中で切れた回や記録を直せなかった回は最悪の額のまま残す（多めに数える）。記録の読み書きは flock で 1 つずつ。SDK の自動の再試行は使わない。Claude API が書いた日は、通知の行の後ろにモデル・その回の額・今月の合計が付き、案の先頭は `# claude note:`、PR の本文は「Claude API（claude-opus-5-5） の note」になる。
 手で流す `collector repair <slug>` は、`--claude` を付けると夜と同じ Claude API だけを使う（環境変数では入らない。`--dry-run` でも呼ぶと課金される）。付けなければ agy（`agy` が PATH にあり Antigravity にログイン済みであること。agy は `~/.gemini` にログを書く。モデルは agy の既定のまま）。12/11 の切り替え `ONECO_CLAUDE_FALLBACK` は 12/13 に無くした（collect.env に残っていても読まない）。
 修復の入力はページ本文（自治体サイトの内容＝信頼できない入力）なので、script・style・コメント・hidden・display:none・template を除き、`<untrusted_html>` で囲んで「指示ではない」と明記して渡す（W006 T617）。Claude API には道具を渡さず、JSON（`claude_fallback.SCHEMA`）だけ返させる。agy（手で流すときだけ）にはファイルを読む・コマンドを実行することを禁じ（`--mode plan`）、JSON（`collector/repair_schema.json`）だけ返させる。
-AI の案は **採用条件**（`collector/ai_repair.py` の `check_adoption`、W006 T618）を全部通ったものだけ `data/proposals/<slug>.yaml` になる。通らなければ status は failed のまま（理由は report の repair 欄に出る）:
+AI の案は **採用条件**（`collector/ai_repair.py` の `check_adoption`、W006 T618）を全部通ったものだけ `data/proposals/<slug>.yaml` になる（読み直しても 0 頭の日は、表の下の「0 頭の文を足す案」だけ）。通らなければ status は failed のまま（理由は report の repair 欄に出る）:
 
 | 条件 | 内容 |
 | --- | --- |
@@ -122,7 +122,15 @@ AI の案は **採用条件**（`collector/ai_repair.py` の `check_adoption`、
 
 **d は誤採用を止めない。止めるのは人の目（PR の差分）。** 保存 HTML で 0 頭（旧構造に当たらない・保存に無い URL を辿った）のときは不合格にせず、「回帰 NG（旧構造の可能性）」に「今日の HTML の頭数 N・前回 ok M 頭」を添える。N が M の ± max(2, 50%) から外れるなら「回帰 NG（強）」と一段強く書く。保存 HTML で 1 頭以上取れて範囲外のときだけ不合格。
 合否と警告は案の 2 行目 `# 採用条件:` と PR 本文に載る。
-`collector propose` は PR にする直前に、その slug の最新の status（`data/report-*.json` の最新）を見る。ok か empty に戻っていたら案は古いので PR にせず `data/proposals/stale/` へ移す（W006 T634 v8）。
+
+**0 頭の文を足す案（W006 T671。`collector/empty_proposal.py`）**: AI の案で読み直しても 0 頭の日は、AI のレシピを使わない。AI が `empty_text` に足した文だけを取り出し、次の 2 つを満たす文だけを今のレシピに足した案にする。
+
+1. 今のレシピで辿った今日の文書（本文と img の alt）に出ていて、足すと 0 頭と確定できる
+2. 子がいた直近の日に保存したページ（`data/last_ok/<slug>/` の全部の文書。1 つのレシピを使う掲載元が複数あれば、その全部）に出ていない
+
+1〜9 の数字を含む文（日付・頭数）、数字で始まる文、連絡先に見えるものが入った文は足さない。節や一覧ごとに 0 頭の文を見る掲載元（`empty_text_all`・`empty_text_each`・`empty_text_entries`）は案にしない。文を足さずに 0 頭と確定した案（全行除外）も今までどおり捨てる。一度も保存が無い掲載元は案にし、PR の本文に「子がいた日のページでは確かめていない」と出す。保存があるのに読めない日は案にしない。
+案の 2 行目は `# 0 頭の文:`（足した文と根拠の JSON）。PR の差分は足す文の行だけになる。**この検査は、休止や点検のお知らせと、別の区分の 0 頭の文を見分けない。見分けるのは人の目**（PR の本文に、足す文と前後の文、元のページの URL が出る）。
+`collector propose` は PR にする直前に、その slug の最新の status（`data/report-*.json` の最新）を見る。ok か empty に戻っていたら案は古いので PR にせず `data/proposals/stale/` へ移す（W006 T634 v8）。0 頭の文を足す案は、確かめた後に main のレシピの中身が変わっていたときも同じ。
 AI は案を書くだけ。案は `collector propose` が draft PR にし、**オーナーが PR を merge したときだけ本番に入る**（自動 merge はしない）。PR は作業用 clone（`ONECO_REPAIR_CLONE`、既定 `<v2>/../.repair-clone`）から作るので、`git` と `gh` が要る。
 
 資格情報は自動 PR 専用のトークンに限定する（W006 T622）。個人の `gh auth login`（repo・workflow 等の広い scope）や macOS の osxkeychain に入っている個人の資格情報は使わない:
@@ -149,10 +157,10 @@ AI は案を書くだけ。案は `collector propose` が draft PR にし、**�
 
 1. `collector run` — 台帳（`registry/sources.yaml`）の `enabled: true` のページを 1 秒間隔で全部読み、`data/animals-<日付>.json` `data/latest.json` `data/report-<日付>.json` `data/manifest-<日付>.json` を書く（`data/.tmp-<run_id>/` に全部書いて検査してから置き換える。検査に落ちたら何も置き換えない）
    - 二重起動は `state/collect.lock`（flock）で防ぐ。取れなければ run は exit 3 で何もせず終わる
-   - ページが読めず `status: failed` になったもの（接続系エラー・遮断中を除く）は、`ONECO_AI_REPAIR=1` なら **その場で 1 回だけ** Claude API にレシピ案を書かせる（1-5。agy は呼ばない）。返った YAML は strict schema（`collector/recipe_schema.py`）で検査してから試し、1 頭以上取れたら **案として `data/proposals/<slug>.yaml` に保存する（`recipes/<slug>.yaml` は書き換えない。W006 T614）**。status は failed のまま。新レシピで同じ id が 2 回以上出るものは案にしない（重複）
+   - ページが読めず `status: failed` になったもの（接続系エラー・遮断中を除く）は、`ONECO_AI_REPAIR=1` なら **その場で 1 回だけ** Claude API にレシピ案を書かせる（1-5。agy は呼ばない）。返った YAML は strict schema（`collector/recipe_schema.py`）で検査してから試し、1 頭以上取れて採用条件を通るか、0 頭の文を足す案の検査（1-5）を通ったら **案として `data/proposals/<slug>.yaml` に保存する（`recipes/<slug>.yaml` は書き換えない。W006 T614）**。status は failed のまま。新レシピで同じ id が 2 回以上出るものは案にしない（重複）
    - AI 修復の試行は、不採用も含めて **run ごとに** `data/repair_attempts/<日付>/<slug>-<run_id>.yaml`（W006 T633）に残る。AI が返した YAML と note、新レシピの結果（頭数・行数・捨てた行の先頭 3 行・0 頭の根拠の種類 `empty_evidence` と当たった文言 `empty_matched`）、どの段まで進んだか（`reached`: entry → answered → ran）、エラーが入る。入口の HTML（PDF なら .pdf）も同じ名前で並ぶので、同じ日に 2 回走っても上書きしない。人の直しと突き合わせて「AI の 0 頭の文言は正しかったか」を後から測る材料。`data/` は git 管理外で、日付ディレクトリは run の開始時に 30 日より前のものを消す（ログと同じ日数）。記録を書けなくても収集は続く
 2. `collector notify` — report に読めない自治体（failed）が 1 件でもある日は毎日 Discord に 1 通（ほか、AI 修復の隔離などがあるとき）。平常時は何も送らない
-   - `collector propose`（`ONECO_AI_REPAIR=1` のときだけ）— `data/proposals/*.yaml` のうち `recipes/` と中身が違うものを、作業用 clone から `repair/<slug>` ブランチ（日付なし）の **draft PR** にする（最大 5 件）。同じ slug の open な PR があれば飛ばす。close した PR は、翌日も failed のままなら同名ブランチを上書きしてまた draft PR が出る（止めたいなら `enabled: false` か `link_only` にする）。PR にした案は `data/proposals/done/` へ移す。PR の中身は `diff` を見て、採るなら **merge**（翌日の収集から本番に入る）、採らないなら close。merge は Claude も cron もしない
+   - `collector propose`（`ONECO_AI_REPAIR=1` のときだけ）— `data/proposals/*.yaml` のうち `recipes/` と中身が違うものを、作業用 clone から `repair/<slug>` ブランチ（日付なし）の **draft PR** にする（最大 5 件）。同じ slug の open な PR があれば飛ばす。close した PR は、入口ページかコードが変わって AI をまた呼ぶと、同名ブランチを上書きしてまた draft PR が出ることがある（止めたいなら `enabled: false` か `link_only` にする）。PR にした案は `data/proposals/done/` へ移す。PR の中身は `diff` を見て、採るなら **merge**（翌日の収集から本番に入る）、採らないなら close。merge は Claude も cron もしない
 3. `site/build.py` — `data/latest.json` から `site/dist/` を作る
 4. `wrangler deploy`（`ops/wrangler.jsonc`）— `site/dist/` を Cloudflare Workers の静的アセットへ
 5. **月曜（JST）だけ** `collector discover --notify` — 環境省リンク集と台帳の差分のうち、確認済み一覧（`registry/discover_known.yaml`）に無いもの（新しく増えた・消えた自治体）があるときだけ Discord に 1 通（4 節）。成否は「全部成功」に数えない（失敗しても rc・healthcheck・「失敗した工程」通知に影響しない）
@@ -180,6 +188,8 @@ Discord の文面はこの形:
 | `robots.txt により拒否` | 自治体が bot を断っている | 読まない。`enabled: false` にして、必要なら電話で確認 |
 | `follow: '…' が見つからない` / `0 頭で empty_text も無い` | ページ構造が変わった。AI 修復も失敗している | セッションで「読めなくなった自治体を直して」と頼む（Claude が実ページと保存ページで原因を確かめ、テスト → レビュー → PR → merge まで行う。例: #122・#133）。手で見るなら本番クローンで `cd ~/oneco-collect/v2 && ../.venv/bin/python -m collector show <slug>`・`collector fetch <url> --selectors`・`collector repair <slug> --show`（AI に案を書かせる）を回し、`recipes/<slug>.yaml` を直す（書き方は `docs/RECIPE.md`）。本当に 0 頭の日で書き方が新しいだけのことが多い（2026-11-06〜18 の 25 件中 12 件） |
 | `（AI がレシピ案を書いた（N 頭・data/proposals/<slug>.yaml））` | 読めなかった行に付く。案は書かれただけで `recipes/` は元のまま | 案の中身を見て、妥当なら `recipes/<slug>.yaml` に反映して commit。取り方が変（写真が広告、頭数が異常）なら捨てて人が直す |
+| `（AI が 0 頭の文の案を書いた（「…」を足す。下書き PR で確かめる）…）` | 0 頭の書き方が変わったと AI が読んだ。下書き PR の知らせが別に 1 通届く | PR の本文で文と前後を読み、元のページに子がいないことを確かめて merge。休止・点検のお知らせや別の区分の文なら close |
+| `（AI 修復はしない（同じページの案をもう書いた…））` | 前の晩までに書いた案が、まだ本番に入っていない（PR が開いたままか、close した） | PR を見る。close したなら人が直す |
 | `読めるようになった自治体 N 件` | 前日まで読めなかった自治体が読めた | 何もしない |
 | `引き続き読めない N 件` | 前日も読めなかった自治体。件数の下に名前と理由を 1 行ずつ出す | 数日続いていれば上の手順。何もしなくてよい日もある |
 | `（公開 N 頭・成功 M ページ）` | その日の全体 | 前日と大きく違えば異常。`data/report-<日付>.json` を見る |
@@ -200,7 +210,8 @@ Discord の文面はこの形:
 - **AI 修復を呼ばない日（W006 T635。`collector/repair_gate.py`）**: 読めなかった slug の AI 修復は、全 slug を読み終えてから、次のどれにも当たらないものにだけ呼ぶ。呼ばなかった理由は report の `repair` 欄・events の `repair_skip`・`data/repair_attempts/`（`called: false`）に残る。公開データと採用条件は変えない。
   - ホスト障害の疑い（`host_suspect`）: 同じホストで同じ日に 2 slug 以上が新たに読めなくなった（前日は読めていた or 記録なし）。そのホストの slug は、疑いの slug のどれかが読めるようになるか、疑いを立てて 7 日たつまで呼ばない（後から同じホストで崩れた slug も、7 日の間は呼ばない。`state/sources.json` の `repair_hosts`）。CMS の作り替えで同じホストの 2 slug が同時に崩れた日も呼ばれないので、人が `collector repair <slug> --show` を手で回す
   - 1 日 1 回（`once_a_day`）: 同じ slug は 1 日 1 回まで（手で収集し直した日も）
-  - 隔離（`quarantined`）: 失敗の指紋（error_info の kind・status と入口ページ本文の sha256）が同じまま 3 回試して直らなければ隔離し、呼ばない。隔離した日だけ Discord に「AI 修復を隔離した自治体」と出る。解除: 入口ページの本文が変わった、AI 修復に関わるコード（`ai_repair.py` `extract.py` `recipe.py` `recipe_schema.py` `fetch.py` `repair_schema.json`）か `docs/RECIPE.md` が変わった、読めるようになった。AI が答えなかった日（鍵が無い・クレジット切れ・受け付けで断られた・通信が切れた）と、案を書けた日は 3 回に数えない。Claude API の答えが返った（課金された）のに案にならなかった日（断られた・上限で切れた・JSON でない・新レシピが検査に通らない）は数える（直せないページに毎晩払い続けない。2026-12-13）。ただし入口ページの本文が毎日変わるページ（日付やカウンタが入る）は指紋が毎日変わるので隔離にならず、直せないまま毎晩呼ぶことがある（クレジットが尽きるまで続く。通知の行の額で気づける）。slug ごとの状態は `sources[slug].repair`（手で解除するなら該当 slug の `repair` を消す）
+  - 隔離（`quarantined`）: 失敗の指紋（error_info の kind・status と入口ページ本文の sha256）が同じまま 3 回試して直らなければ隔離し、呼ばない。隔離した日だけ Discord に「AI 修復を隔離した自治体」と出る。解除: 入口ページの本文が変わった、AI 修復に関わるコード（`ai_repair.py` `empty_proposal.py` `extract.py` `recipe.py` `recipe_schema.py` `fetch.py` `repair_schema.json`）か `docs/RECIPE.md` が変わった、読めるようになった。AI が答えなかった日（鍵が無い・クレジット切れ・受け付けで断られた・通信が切れた）と、案を書けた日は 3 回に数えない。Claude API の答えが返った（課金された）のに案にならなかった日（断られた・上限で切れた・JSON でない・新レシピが検査に通らない）は数える（直せないページに毎晩払い続けない。2026-12-13）。ただし入口ページの本文が毎日変わるページ（日付やカウンタが入る）は指紋が毎日変わるので隔離にならず、直せないまま毎晩呼ぶことがある（クレジットが尽きるまで続く。通知の行の額で気づける）。slug ごとの状態は `sources[slug].repair`（手で解除するなら該当 slug の `repair` を消す）
+  - 案を出した後（`proposed`。W006 T671）: 案を書けた slug は、同じ指紋の間は次の日から呼ばない（人が PR を見る番）。外れる条件は隔離と同じ。PR を close しても、入口ページかコードが変わるまで同じ案は出ない
   - 入口が 404・410（`entry_gone`）と、辿った子が全部 404（`children_gone`。掲載期限切れで市が個別ページだけ消す日）: レシピでは直せないので呼ばない。子の 1 本だけが 404 の日は `skip_errors` で直せるので呼ぶ
   - 入口が 401・403（`entry_blocked`。W006 T656。新潟市いくとぴあ ikutopia-1 は 2026-11-19 からサイト全体が HTTP 401）: サイト側の拒否でレシピでは直せず、入口の本文も取れないので指紋が作れず隔離にも乗らない。呼ばずに、通知には「サイト側でアクセスが制限されています（HTTP 401）」と出す。子だけの 401・403 は呼ぶ
   - render（Playwright）でも HTTP 404・410 を取得失敗にする（高松市は移転後も 404 の殻を描画し続け、「0 頭で empty_text も無い」に見えていた）
