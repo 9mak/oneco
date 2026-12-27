@@ -109,7 +109,9 @@ def test_mito_registry():
         s = SOURCES[slug]
         assert s.mode == "recipe" and s.enabled and s.kind == "adoption" and s.prefecture == "茨城県", slug
         assert s.species == species and s.phone == "029-350-3800" and s.address, slug
-        assert s.photo == "pending", slug  # 水戸市の規約は無断転載禁止のみ（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
+        # 水戸市の規約は無断転載禁止のみで、2026-11-22 から確認が取れるまで出さなかった（方針 1・2）。
+        # 2026-11-27 水戸市動物愛護センターから、お伺いした 4 ページの写真は「表示してよい」と返事（2026-12-26 反映）
+        assert s.photo == "ok", slug
         assert s.recipe_path.exists(), slug
 
 
@@ -242,7 +244,9 @@ def test_naha_registry():
     s = SOURCES[NAHA]
     assert s.mode == "recipe" and s.enabled and s.kind == "adoption" and s.prefecture == "沖縄県" and s.species == "mixed"
     assert s.phone == "098-951-1530" and "南風原町" in s.address and s.recipe_path.exists()
-    assert s.photo == "pending"  # 那覇市の規約は無断転載禁止のみ（2026-11-22 方針 1・2: 可の返事も規約の可も無いので、確認が取れるまで出さない）
+    # 那覇市の規約は無断転載禁止のみで、2026-11-22 から確認が取れるまで出さなかった（方針 1・2）。
+    # 2026-11-27 那覇市 環境衛生課から、里親募集のページの写真はこれまでどおり載せてよいと返事（2026-12-26 反映）
+    assert s.photo == "ok"
 
 
 def test_naha_today_reads_6_dogs_and_8_cats_from_the_intro_sections_only():
