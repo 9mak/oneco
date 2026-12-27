@@ -126,6 +126,29 @@ def test_text_with_a_date_or_starting_with_a_digit_is_dropped(tmp_path, text):
     assert r.status == "failed" and "数字を含む" in r.error
 
 
+def test_text_with_a_contact_is_dropped(tmp_path):
+    """足す文は公開の PR とレシピに残る。個人の連絡先に見えるものが入った文は使わない。"""
+    text = "保護犬の情報は masked@example.jp へ"
+    r = _repair(_source(tmp_path), AI.replace(TEXT, text), ZERO.replace(TEXT, text))
+    assert r.status == "failed" and "連絡先" in r.error
+
+
+def test_text_put_together_from_two_documents_is_dropped(tmp_path):
+    """empty_hits は全部の文書をつないで探すので、2 つの文書の継ぎ目にだけある文も当たる。"""
+    text = "窓口へ 一覧"
+    entry = '<html><body><a class="list" href="list.html">一覧</a></body></html>'
+    r = _repair(_source(tmp_path, OLD + 'steps:\n  - follow: "a.list@href"\n'), AI.replace(TEXT, text), entry, **{CHILD: ZERO})
+    assert r.status == "failed" and "今日のページに無い" in r.error
+
+
+def test_unreadable_saved_page_is_not_the_same_as_none(tmp_path):
+    """保存があるのに読めない日は確かめていない。「保存が無い」の注意つきの案にしない。"""
+    _saved(tmp_path, {URL: KIDS})
+    (tmp_path / "last_ok" / "x_test" / "index.json").write_text("{", encoding="utf-8")
+    r = _repair(_source(tmp_path))
+    assert r.status == "failed" and "保存ページを読めない" in r.error
+
+
 @pytest.mark.parametrize(
     ("ai", "why"),
     [
@@ -211,7 +234,7 @@ def test_night_note_names_the_text_and_the_same_page_is_not_asked_again(tmp_path
     assert row["repair"] == f"AI が 0 頭の文の案を書いた（「{TEXT}」を足す。下書き PR で確かめる）"
     for day in ("2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"):
         row, calls = _run(tmp_path, day)
-        assert calls == [] and "下書き PR に出した" in row["repair"]
+        assert calls == [] and "同じページの案をもう書いた" in row["repair"]
     _, calls = _run(tmp_path, "2026-12-06", ZERO.replace("窓口へ", "窓口まで"))  # ページが変わった日は呼ぶ
     assert calls
     _, calls = _run(tmp_path, "2026-12-07", ZERO.replace("窓口へ", "窓口まで"))
@@ -227,7 +250,7 @@ def test_ordinary_proposal_is_not_asked_again_either(tmp_path, _agy):
     row, calls = _run(tmp_path, "2026-12-01", page, ai)
     assert calls and "AI がレシピ案を書いた（1 頭" in row["repair"]
     row, calls = _run(tmp_path, "2026-12-02", page, ai)
-    assert calls == [] and "下書き PR に出した" in row["repair"]
+    assert calls == [] and "同じページの案をもう書いた" in row["repair"]
 
 
 def test_quarantine_wins_and_old_state_without_the_flag_still_works():
@@ -280,7 +303,7 @@ def test_pr_adds_only_the_text_and_says_what_to_check(tmp_path, env, monkeypatch
     body = _arg(rec, "--body")
     before, inside, after = body.split("```")  # ページの文にある ``` では囲みを抜けられない
     assert f"「{TEXT}」" in inside and "お問い合わせは窓口 @oneco" in inside and "090-1234" not in body
-    assert "@oneco" not in before + after
+    assert "@oneco" not in before + after and "0 頭の文を足した" not in body  # AI の説明は、使わないレシピの話なので出さない
     assert "2026-12-20（1 頭・1 文書）には出ていない" in after and URL in after
     assert "休止・点検・移転のお知らせ" in after and "読めていない子が載っていないか" in after
     assert any("commit -m v2 repair: x_test に 0 頭の文を足す案（" in c for c in names)
@@ -296,6 +319,30 @@ def test_pr_warns_when_there_is_no_saved_page(tmp_path, env, monkeypatch):
     (clone / "v2" / "recipes" / "x_test.yaml").write_text(OLD, encoding="utf-8")
     assert pr.propose(proposals_dir=tmp_path / "proposals", today="20261227") == 0
     assert "- x_test: **保存が無い。子がいた日のページでは確かめていない**" in _arg(rec, "--body")
+
+
+def test_proposal_is_stale_when_the_recipe_on_main_has_changed(tmp_path, env, monkeypatch):
+    """文は、確かめた時のレシピに足して 0 頭になると見た。main のレシピの中身が変わっていたら、その確かめは当てにならない。"""
+    clone, rec, sent = env
+    assert _repair(_source(tmp_path)).status == "ok"
+    monkeypatch.setattr(pr, "load_sources", list)
+    main = OLD.replace("ul.animals", "ol.animals")
+    (clone / "v2" / "recipes" / "x_test.yaml").write_text(main, encoding="utf-8")
+    assert pr.propose(proposals_dir=tmp_path / "proposals", today="20261227") == 0
+    assert not any("push" in c or "create" in c for c in rec.calls) and sent == []
+    assert (clone / "v2" / "recipes" / "x_test.yaml").read_text(encoding="utf-8") == main
+    assert (tmp_path / "proposals" / "stale" / "x_test-20261227.yaml").exists()
+
+
+def test_broken_mark_does_not_stop_the_next_proposal(tmp_path, env, monkeypatch):
+    _, rec, _ = env
+    (tmp_path / "proposals").mkdir()
+    (tmp_path / "proposals" / "city_a.yaml").write_text("# proposal: 途中で切れた案\n# 0 頭の文: {\n" + BODY, encoding="utf-8")
+    (tmp_path / "proposals" / "city_b.yaml").write_text(HEADER + BODY, encoding="utf-8")
+    monkeypatch.setattr(pr, "load_sources", list)
+    assert pr.propose(proposals_dir=tmp_path / "proposals", today="20261227") == 1
+    assert _arg(rec, "--title") == "v2 repair: city_b（city_b）のレシピ案"
+    assert (tmp_path / "proposals" / "city_a.yaml").exists()
 
 
 def test_mark_in_a_comment_of_an_ordinary_proposal_is_ignored(tmp_path, env, monkeypatch):
