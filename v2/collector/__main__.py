@@ -188,7 +188,8 @@ def cmd_repair(args: argparse.Namespace) -> int:
     if r.llm_note:
         print(r.llm_note)
     if r.status == "ok":
-        print(f"{s.slug}: 新レシピで {r.count} 頭。" + (f"案を保存した: {r.proposal_path}（recipes/ は変えていない）。`python -m collector propose` で PR にする" if r.saved else "（--dry-run なので保存しない）"))
+        what = f"0 頭。今のレシピに足す文: {'・'.join(r.empty_texts)}" if r.empty_texts else f"新レシピで {r.count} 頭"
+        print(f"{s.slug}: {what}。" + (f"案を保存した: {r.proposal_path}（recipes/ は変えていない）。`python -m collector propose` で PR にする" if r.saved else "（--dry-run なので保存しない）"))
         return 0
     if r.status == "no_key":
         print(r.error)

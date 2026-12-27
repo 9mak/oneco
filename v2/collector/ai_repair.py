@@ -3,6 +3,7 @@
 流れ: ページを取る → 現行レシピ・docs/RECIPE.md・ページ本文（script/style/hidden 等を除いた HTML、60,000 文字まで）を
 agy に渡す → 返った YAML を strict schema で検査（recipe_schema）→ その場で実行 → 1 頭以上取れて採用条件（check_adoption）を
 通ったときだけ data/proposals/<slug>.yaml に案として書く。**recipes/<slug>.yaml は絶対に書かない**（本番レシピの採用は人が差分を見て行う）。
+読み直しても 0 頭の日は、AI が足した 0 頭の文だけを今のレシピに足せるか確かめ、足せたものを案にする（empty_proposal.py。W006 T671）。
 
 ページ本文は自治体サイトの内容で、信頼できない入力。<untrusted_html> で囲み、中の指示には従わせない。
 
@@ -33,7 +34,7 @@ from typing import Any
 import yaml
 from bs4 import BeautifulSoup, Comment
 
-from . import claude_fallback
+from . import claude_fallback, empty_proposal
 from .claude_fallback import RepairError
 from .extract import Result, build
 from .fetch import FakeFetcher, Fetcher, FetchError
@@ -88,6 +89,7 @@ class RepairResult:
     note: str = ""  # agy（か Claude API）の note（PR 本文に載せる）
     llm: str = "agy"  # 案を書いた AI。Claude API なら "claude"（夜の修復は 2026-12-13 から全部 Claude API）
     llm_note: str = ""  # Claude API を使った日の 1 行（モデル・額・今月の合計と上限）。通知に出す
+    empty_texts: list[str] = field(default_factory=list)  # 0 頭の文の案（T671）で今のレシピに足した文。普通の案は空
 
 
 # --- 入力を作る ---------------------------------------------------------------
@@ -932,52 +934,62 @@ def _repair(
         )
     if attempt is not None:
         attempt["reached"] = "ran"
+    empty: dict[str, Any] | None = None
     if not res.animals:
-        why = (
-            f"新レシピでも 0 頭（行 {res.rows}・捨てた {len(res.dropped)}"
-            + ("・empty_text あり" if res.empty_confirmed else "")
-            + "）"
+        # 0 頭: AI のレシピは使わず、確かめた文だけを今のレシピに足した案にする（T671）。できなければ今までどおり捨てる
+        try:
+            recipe_text, empty = empty_proposal.check(source, original, recipe, fetcher, last_ok_dir or LAST_OK_DIR)
+        except Exception as e:
+            if not isinstance(e, empty_proposal.EmptyProposalError):
+                log.exception("%s: 0 頭の文を確かめる途中で例外", slug)
+            why = (
+                f"新レシピでも 0 頭（行 {res.rows}・捨てた {len(res.dropped)}"
+                + ("・empty_text あり" if res.empty_confirmed else "")
+                + f"）。0 頭の文の案にもしない（{e}）"
+            )
+            return RepairResult(slug, "failed", error=why, recipe_text=recipe_text, note=note)
+        adoption_line = ""
+    else:
+        # 採用条件（a 必須項目 b 重複 c 行数 d 直近 fixture での回帰）。d は新レシピを保存済みの正常日 HTML に当てる
+        reg_count, reg_skip, reg_note, baseline = _regress(
+            recipe, source, last_ok_dir or LAST_OK_DIR, last_ok_count
         )
-        return RepairResult(slug, "failed", error=why, recipe_text=recipe_text, note=note)
-    # 採用条件（a 必須項目 b 重複 c 行数 d 直近 fixture での回帰）。d は新レシピを保存済みの正常日 HTML に当てる
-    reg_count, reg_skip, reg_note, baseline = _regress(
-        recipe, source, last_ok_dir or LAST_OK_DIR, last_ok_count
-    )
-    # T634: v3 現行の指定を消していないか、v4 旧新レシピを保存ページに当てて項目が欠けないか
-    replay = compare_with_old(
-        source, old_raw, recipe, replay_makers(source, last_ok_dir or LAST_OK_DIR)
-    )
-    adoption = evaluate_adoption(
-        res,
-        reg_count,
-        baseline,
-        reg_skip,
-        bool(recipe.species.get("allow_other")),
-        reg_note,
-        recipe_change=check_recipe_change(old_raw, raw),
-        replay=replay,
-    )
-    if removed_roots:
-        adoption.warned.append(
-            "AI が足した器の指定を外した（" + " / ".join(removed_roots)[:200] + "）"
+        # T634: v3 現行の指定を消していないか、v4 旧新レシピを保存ページに当てて項目が欠けないか
+        replay = compare_with_old(
+            source, old_raw, recipe, replay_makers(source, last_ok_dir or LAST_OK_DIR)
         )
-    if adoption.violations:
-        return RepairResult(
-            slug,
-            "failed",
-            error="採用条件を満たさない: " + " / ".join(adoption.violations),
-            recipe_text=recipe_text,
-            note=note,
+        adoption = evaluate_adoption(
+            res,
+            reg_count,
+            baseline,
+            reg_skip,
+            bool(recipe.species.get("allow_other")),
+            reg_note,
+            recipe_change=check_recipe_change(old_raw, raw),
+            replay=replay,
         )
+        if removed_roots:
+            adoption.warned.append(
+                "AI が足した器の指定を外した（" + " / ".join(removed_roots)[:200] + "）"
+            )
+        if adoption.violations:
+            return RepairResult(
+                slug,
+                "failed",
+                error="採用条件を満たさない: " + " / ".join(adoption.violations),
+                recipe_text=recipe_text,
+                note=note,
+            )
+        adoption_line = adoption.line()
 
-    # 5. 採用条件を通ったときだけ「案」を書く。本番レシピ（recipes/）には触らない
+    # 5. 検査を通ったときだけ「案」を書く。本番レシピ（recipes/）には触らない
     proposal: Path | None = None
     if save:
         proposal = (proposals_dir or PROPOSALS_DIR) / f"{slug}.yaml"
         try:
             proposal.parent.mkdir(parents=True, exist_ok=True)
             proposal.write_text(
-                _proposal_header(error, run_date, note, len(res.animals), adoption.line(), llm, meta.get("llm_model", ""))
+                _proposal_header(error, run_date, note, len(res.animals), adoption_line, llm, meta.get("llm_model", ""), empty)
                 + recipe_text,
                 encoding="utf-8",
             )
@@ -998,6 +1010,7 @@ def _repair(
         saved=save,
         proposal_path=proposal,
         note=note,
+        empty_texts=empty["texts"] if empty else [],
     )
 
 
@@ -1031,12 +1044,14 @@ def _redump(original_text: str, raw: dict, removed: list[str]) -> str:
 
 def _proposal_header(
     error: str | None, run_date: str | None, note: str = "", count: int = 0, adoption: str = "", llm: str = "agy",
-    model: str = "",
+    model: str = "", empty: dict[str, Any] | None = None,
 ) -> str:
+    """案の先頭のコメント。2 行目で普通の案（採用条件の結果）と 0 頭の文の案（empty。足した文と根拠）を見分ける。"""
     day = run_date or datetime.now(UTC).date().isoformat()
     why = re.sub(r"\s+", " ", error or "不明").strip()[:200]
-    head = f"# proposal: run の日付 {day}・元の失敗理由 {why}・取れた頭数 {count}・採用条件は次の行（人が差分を見て recipes/ へ反映する。今日の HTML は <slug>.today.html）\n"
-    head += f"# 採用条件: {adoption or '(未評価)'}\n"
+    head = f"# proposal: run の日付 {day}・元の失敗理由 {why}・取れた頭数 {count}・{'足す文' if empty else '採用条件'}は次の行（人が差分を見て recipes/ へ反映する。今日の HTML は <slug>.today.html）\n"
+    # JSON は ASCII だけで書く（ページの文に改行扱いの文字があっても、コメントの行が切れない）
+    head += f"{empty_proposal.MARK}{json.dumps(empty)}\n" if empty else f"# 採用条件: {adoption or '(未評価)'}\n"
     n = re.sub(r"\s+", " ", note).strip()[:300]
     if llm == "claude":  # Claude API が書いた案は、note が空でも行を残し、答えたモデルも書く（PR に誰が書いたかを出す）
         return head + f"# claude note: {n or '(なし)'}\n# claude model: {model or claude_fallback.MODEL}\n"

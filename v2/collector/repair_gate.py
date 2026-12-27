@@ -5,13 +5,14 @@ AI 修復の試行 198 回（2026-10-16〜11-05 の実績）のうち、半分�
 採用条件は変えない。状態は state/sources.json に持つ（T607）:
 
   repair_hosts[host] = {since, slugs}      ホスト障害の疑い。slugs のどれかが読めるようになるか、7 日たつまで、そのホストでは呼ばない
-  sources[slug].repair = {date, tries, kind, status, body_sha, ctx, quarantined}
-                                           最後に呼んだ日・同じ失敗の指紋で試した回数・隔離中か
+  sources[slug].repair = {date, tries, kind, status, body_sha, ctx, quarantined, proposed}
+                                           最後に呼んだ日・同じ失敗の指紋で試した回数・隔離中か・この指紋で案を書けたか
 
 呼ばない理由（decide / skip_reason の戻り値）:
   host_suspect    同じホストで同じ日に 2 slug 以上が新たに読めなくなった（サイト側の障害・改修）
   once_a_day      同じ slug は 1 日 1 回まで
-  quarantined     同じ失敗の指紋で 3 回試して直らない。入口ページ・コード・RECIPE.md が変わるまで呼ばない
+  quarantined     同じ失敗の指紋で 3 回試して直らない。入口ページ・その掲載元のレシピ・コード・RECIPE.md が変わるまで呼ばない
+  proposed        同じ失敗の指紋で案をもう書けた。人が PR を見る番なので、隔離と同じ条件で外れるまで呼ばない（W006 T671）
   entry_gone      入口 URL そのものが 404・410（レシピでは直せない）
   entry_blocked   入口 URL そのものが 401・403（サイト側がアクセスを拒否している。レシピでは直せない。W006 T656）
   children_gone   follow_all / pdf_links で辿った子が全部 404（掲載期限切れで市が個別ページだけ消す日）
@@ -44,6 +45,7 @@ QUARANTINE_TRIES = 3
 # 指紋の「コード」: 入力（プロンプト）と検査（schema・採用）と実行（エンジン）を決める部品。変わったら隔離を解く
 _CODE_FILES = (
     "ai_repair.py",
+    "empty_proposal.py",
     "extract.py",
     "recipe.py",
     "recipe_schema.py",
@@ -55,6 +57,7 @@ SKIP_NOTES = {
     "host_suspect": "AI 修復はしない（ホスト障害の疑い。同じホストで複数の自治体が同じ日に読めなくなった。サイト側の障害・改修）",
     "once_a_day": "AI 修復はしない（今日はもう試した。1 日 1 回まで）",
     "quarantined": "AI 修復はしない（同じ失敗で 3 回試して直らず隔離中。入口ページかコードが変わるまで呼ばない）",
+    "proposed": "AI 修復はしない（同じページの案をもう書いた。下書き PR で確かめる。入口ページかコードが変わるまで呼ばない）",
     "entry_gone": "AI 修復はしない（入口ページが 404 で、レシピでは直せない）",
     "children_gone": "AI 修復はしない（辿った子ページがすべて 404。掲載期限切れなどで市が個別ページだけ消した日）",
 }
@@ -87,6 +90,14 @@ def context_hash() -> str:
     except OSError:
         h.update(b"?")
     return h.hexdigest()[:16]
+
+
+def recipe_hash(path: Path) -> str:
+    """その掲載元の今のレシピのハッシュ。指紋の ctx に足す（AI に渡す今のレシピを人が直したら、隔離も proposed も解く）。"""
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    except OSError:
+        return "?"
 
 
 def _prev_status(st: dict[str, Any], date: str) -> str | None:
@@ -181,6 +192,8 @@ def skip_reason(
         return None
     if r.get("quarantined") and _same(r, kind, status, body_sha, ctx):
         return "quarantined"
+    if r.get("proposed") and _same(r, kind, status, body_sha, ctx):
+        return "proposed"
     if r.get("date") == date:
         return "once_a_day"
     return None
@@ -206,8 +219,10 @@ def record_attempt(
     body_sha: str,
     ctx: str,
     counted: bool,
+    proposed: bool = False,
 ) -> bool:
     """呼んだ後に記録する。counted=False（AI が答えなかった・案を書けた）は日付だけ残し、試した回数に数えない。
+    proposed=True（案を書けた）なら、同じ指紋の間は次の日から呼ばない。
     戻り値は「この呼び出しで新たに隔離した」か。"""
     st = state.setdefault("sources", {}).setdefault(slug, {})
     r = st.get("repair") or {}
@@ -222,5 +237,6 @@ def record_attempt(
         "body_sha": body_sha,
         "ctx": ctx,
         "quarantined": quarantined,
+        "proposed": proposed,
     }
     return quarantined and not (same and r.get("quarantined"))

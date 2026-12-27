@@ -83,7 +83,8 @@ def test_zero_answer_records_evidence_and_matched_text(tmp_path):
     assert (
         rec["slug"] == "x_test" and rec["run_id"] == "2026-11-05T000500" and rec["called"] is True
     )
-    assert rec["status"] == "failed" and "0 頭" in rec["error"]
+    assert rec["status"] == "ok" and rec["count"] == 0  # 0 頭の文を足す案になる（T671）
+    assert rec["proposal_path"].endswith("x_test.yaml")
     assert rec["agy"]["recipe_yaml"] == ZERO_AI and rec["agy"]["note"] == "メモ"
     nr = rec["new_recipe"]
     assert nr["count"] == 0 and nr["empty_confirmed"] is True
@@ -179,7 +180,7 @@ def test_record_failure_never_breaks_collection(tmp_path, monkeypatch):
         raise OSError("disk full")
 
     monkeypatch.setattr(run_mod, "write_attempt", boom)
-    out = _run(tmp_path, ZERO_PAGE, ZERO_AI)
+    out = _run(tmp_path, JUNK_PAGE, JUNK_AI)
     assert (
         out["sources"][0]["status"] == "failed" and "AI 修復に失敗" in out["sources"][0]["repair"]
     )

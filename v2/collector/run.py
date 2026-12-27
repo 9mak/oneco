@@ -186,18 +186,20 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
     report の repair 欄と events に結果を書き戻す。"""
     from . import claude_fallback
     from .ai_repair import repair
+    from .empty_proposal import quoted
 
     claude_ask = claude_fallback.default_ask()   # 夜の AI 修復は Claude API だけ（2026-12-13。agy は呼ばない）
-    ctx = repair_gate.context_hash()
+    code = repair_gate.context_hash()
     repair_gate.refresh_hosts(
         state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
     for idx, s, err, info in candidates:
         row, ev = report[idx], events[idx]
         kind, http_status = (info or {}).get("kind"), (info or {}).get("status")
         host = host_of(s.url)
+        ctx = f"{code}-{repair_gate.recipe_hash(s.recipe_path)}"
 
         def reason_for(sha: str | None, s: Source = s, host: str | None = host, info: dict[str, Any] | None = info,
-                       kind: str | None = kind, http_status: int | None = http_status) -> str | None:
+                       kind: str | None = kind, http_status: int | None = http_status, ctx: str = ctx) -> str | None:
             return repair_gate.skip_reason(state, s.slug, host, date, info, s.url, kind, http_status, sha, ctx)
 
         reason = reason_for(None)
@@ -217,7 +219,9 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
                    claude_ask=claude_ask)
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)
         ev["repair_called"] = True
-        if r.status == "ok":
+        if r.status == "ok" and r.empty_texts:
+            row["repair"] = f"AI が 0 頭の文の案を書いた（{quoted(r.empty_texts)}を足す。下書き PR で確かめる）{_llm_suffix(r)}"
+        elif r.status == "ok":
             row["repair"] = f"AI がレシピ案を書いた（{r.count} 頭・{getattr(r, 'proposal_path', None)}）{_llm_suffix(r)}"
         elif r.status == "no_key":
             row["repair"] = "AI 修復: 未設定"
@@ -229,7 +233,8 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
         if sha is not None:
             # 案を書けた日・AI が答えなかった日（鍵が無い・クレジット切れ・通信の失敗など）は「同じ失敗で直らなかった」試行に数えない
             counted = r.status != "ok" and attempt.get("reached") in ("answered", "ran")
-            if repair_gate.record_attempt(state, s.slug, date, kind, http_status, sha, ctx, counted):
+            if repair_gate.record_attempt(state, s.slug, date, kind, http_status, sha, ctx, counted,
+                                          proposed=r.status == "ok"):
                 row["quarantine_started"] = True
                 row["repair"] = f"{row['repair']}。{repair_gate.QUARANTINE_NOTE}"
 
