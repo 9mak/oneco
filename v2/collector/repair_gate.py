@@ -11,7 +11,7 @@ AI 修復の試行 198 回（2026-10-16〜11-05 の実績）のうち、半分�
 呼ばない理由（decide / skip_reason の戻り値）:
   host_suspect    同じホストで同じ日に 2 slug 以上が新たに読めなくなった（サイト側の障害・改修）
   once_a_day      同じ slug は 1 日 1 回まで
-  quarantined     同じ失敗の指紋で 3 回試して直らない。入口ページ・コード・RECIPE.md が変わるまで呼ばない
+  quarantined     同じ失敗の指紋で 3 回試して直らない。入口ページ・その掲載元のレシピ・コード・RECIPE.md が変わるまで呼ばない
   proposed        同じ失敗の指紋で案をもう書けた。人が PR を見る番なので、隔離と同じ条件で外れるまで呼ばない（W006 T671）
   entry_gone      入口 URL そのものが 404・410（レシピでは直せない）
   entry_blocked   入口 URL そのものが 401・403（サイト側がアクセスを拒否している。レシピでは直せない。W006 T656）
@@ -90,6 +90,14 @@ def context_hash() -> str:
     except OSError:
         h.update(b"?")
     return h.hexdigest()[:16]
+
+
+def recipe_hash(path: Path) -> str:
+    """その掲載元の今のレシピのハッシュ。指紋の ctx に足す（AI に渡す今のレシピを人が直したら、隔離も proposed も解く）。"""
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    except OSError:
+        return "?"
 
 
 def _prev_status(st: dict[str, Any], date: str) -> str | None:

@@ -22,7 +22,7 @@ import yaml
 
 from . import claude_fallback
 from .ai_repair import _SAFE_SLUG, PROPOSALS_DIR
-from .empty_proposal import EmptyProposalError, insert_texts, quoted, read_info
+from .empty_proposal import insert_texts, quoted, read_info
 from .registry import ROOT, load_sources
 
 MAX_PR_PER_RUN = 5
@@ -306,7 +306,7 @@ def propose(
                 ],
                 cwd=clone,
             )
-        except (StepError, OSError, subprocess.TimeoutExpired, EmptyProposalError) as e:
+        except Exception as e:  # main のレシピが壊れている日も含めて、1 件の失敗で後ろの案を止めない
             print(f"{slug}: PR を作れなかった。飛ばす: {e}")
             failed += 1
             continue

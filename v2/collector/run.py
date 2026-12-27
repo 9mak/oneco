@@ -189,16 +189,17 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
     from .empty_proposal import quoted
 
     claude_ask = claude_fallback.default_ask()   # 夜の AI 修復は Claude API だけ（2026-12-13。agy は呼ばない）
-    ctx = repair_gate.context_hash()
+    code = repair_gate.context_hash()
     repair_gate.refresh_hosts(
         state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
     for idx, s, err, info in candidates:
         row, ev = report[idx], events[idx]
         kind, http_status = (info or {}).get("kind"), (info or {}).get("status")
         host = host_of(s.url)
+        ctx = f"{code}-{repair_gate.recipe_hash(s.recipe_path)}"
 
         def reason_for(sha: str | None, s: Source = s, host: str | None = host, info: dict[str, Any] | None = info,
-                       kind: str | None = kind, http_status: int | None = http_status) -> str | None:
+                       kind: str | None = kind, http_status: int | None = http_status, ctx: str = ctx) -> str | None:
             return repair_gate.skip_reason(state, s.slug, host, date, info, s.url, kind, http_status, sha, ctx)
 
         reason = reason_for(None)
