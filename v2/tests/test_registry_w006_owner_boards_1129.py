@@ -135,6 +135,8 @@ def test_slugs_continue_the_existing_numbering_without_gaps() -> None:
     for slug in NEW:
         family, _, n = slug.rpartition("-")
         before = [f"{family}-{int(n) - 1}"] + ([family] if int(n) == 2 else [])   # -2 の前は -1 か、番号の無い最初の 1 件
+        if slug == "pref_yamaguchi-2":   # 番号の無い最初の 1 件は、2026-12-28 に健康福祉センターごとの 8 件に分けた（T683）
+            before = ["pref_yamaguchi_shunan"]
         assert any(b in SOURCES for b in before), slug
 
 
@@ -181,7 +183,7 @@ def test_only_targets_carry_this_phrase() -> None:
 def test_existing_neighbours_are_not_changed() -> None:
     # 同じ掲載元の他のページ（保護された子・市が収容した子を読んでいるもの）は今のまま
     for slug in ("city_sendai-1", "city_otaru-1", "city_yamagata-1", "city_sapporo-3", "pref_saitama_center_honsho-2",
-                 "spec_toyohashi_aikuru-1", "pref_yamaguchi"):
+                 "spec_toyohashi_aikuru-1", "pref_yamaguchi_shunan"):
         assert SOURCES[slug].mode == "recipe", slug
     for slug in ("city_koshigaya-5", "city_miyazaki-2", "hokkaido_sorachi-1"):
         assert SOURCES[slug].mode == "link_only", slug

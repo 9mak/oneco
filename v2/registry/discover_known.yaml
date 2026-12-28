@@ -66,6 +66,7 @@ domains:
 pages:
   city.miyazaki.miyazaki.jp/life/pet/protection/51367.html: {status: covered, slugs: [city_miyazaki-8], note: "宮崎市「市民の皆さんが猫の新しい飼い主を探しています」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
   city.miyazaki.miyazaki.jp/life/pet/protection/84989.html: {status: covered, slugs: [city_miyazaki-9], note: "宮崎市「市民の皆さんが犬の新しい飼い主を探しています」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
+  pref.yamaguchi.lg.jp/site/doubutuaigo/list25-151.html: {status: covered, slugs: [pref_yamaguchi_shunan, pref_yamaguchi_ube, pref_yamaguchi_hofu, pref_yamaguchi_hagi, pref_yamaguchi_yanai, pref_yamaguchi_iwakuni, pref_yamaguchi_yamaguchi, pref_yamaguchi_nagato], note: "山口県「健康福祉センター収容犬・猫情報」。8 つの健康福祉センターのページへの入口で、動物は載っていない。センターごとの 8 件で載せる（2026-12-28 山口県の返事・T683）"}
   pref.yamaguchi.lg.jp/site/doubutuaigo/206095.html: {status: covered, slugs: [pref_yamaguchi-2], note: "山口県「猫の飼い主募集（健康福祉センター経由）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
   pref.yamaguchi.lg.jp/site/doubutuaigo/212824.html: {status: covered, slugs: [pref_yamaguchi-3], note: "山口県「犬の飼い主募集（健康福祉センター経由）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
   pref.yamaguchi.lg.jp/site/doubutuaigo/134549.html: {status: covered, slugs: [pref_yamaguchi-4], note: "山口県「猫の飼い主募集（インターネット利用）」。飼えなくなった飼い主からの譲渡の掲示板なので、リンクのみで載せる（POLICY.md 方針 41。2026-11-29。2026-11-17 の決定は方針 41 が置き換えた）"}
