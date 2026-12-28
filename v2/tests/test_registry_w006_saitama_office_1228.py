@@ -101,7 +101,7 @@ def test_registry_rows_phone_address_and_url():
     assert (h.phone, h.address) == ("048-536-2465", "埼玉県熊谷市板井123")
     assert (m.phone, m.address) == ("048-855-0484", "埼玉県さいたま市桜区在家473")
     assert h.url == m.url == "https://www.pref.saitama.lg.jp/b0716/seikenjouto-n.html"
-    assert (h.municipality, m.municipality) == ("動物指導センター本所", "動物指導センター南支所")
+    assert (h.municipality, m.municipality) == ("埼玉県動物指導センター本所", "埼玉県動物指導センター南支所")
     assert (h.kind, m.kind, h.species, m.species, h.photo, m.photo) == ("adoption", "adoption", "dog", "dog", "ok", "ok")
     assert m.recipe == "recipes/pref_saitama_joto_inu_minami.yaml" and m.enabled
     assert (m.verified_phone_url, m.verified_address_url) == (m.url, m.url)

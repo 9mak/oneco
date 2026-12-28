@@ -21,21 +21,21 @@ BASE = "https://www.pref.toyama.jp/"
 # slug: (ページ, 名称, 電話, 住所)。電話・住所は 2026-10-29 に各ページ本文の「連絡先」で確認した値
 CENTERS = {
     "pref_toyama_niikawa": ("1268/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/niikawa.html",
-                            "新川厚生センター", "0765-52-1225", "富山県黒部市堀切新343"),
+                            "富山県新川厚生センター", "0765-52-1225", "富山県黒部市堀切新343"),
     "pref_toyama_uozu": ("2200/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/uozu.html",
-                         "新川厚生センター魚津支所", "0765-24-0359", "富山県魚津市本江1397"),
+                         "富山県新川厚生センター魚津支所", "0765-24-0359", "富山県魚津市本江1397"),
     "pref_toyama_chubu": ("1267/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/tyubu.html",
-                          "中部厚生センター", "076-472-4094", "富山県中新川郡上市町横法音寺40"),
+                          "富山県中部厚生センター", "076-472-4094", "富山県中新川郡上市町横法音寺40"),
     "pref_toyama_takaoka": ("1266/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/takaoka.html",
-                            "高岡厚生センター", "0766-26-8417", "富山県高岡市赤祖父211番地"),
+                            "富山県高岡厚生センター", "0766-26-8417", "富山県高岡市赤祖父211番地"),
     "pref_toyama_imizu": ("2202/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/imizu.html",
-                          "高岡厚生センター射水支所", "0766-56-2666", "富山県射水市戸破1875-1"),
+                          "富山県高岡厚生センター射水支所", "0766-56-2666", "富山県射水市戸破1875-1"),
     "pref_toyama_himi": ("2203/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/himi.html",
-                         "高岡厚生センター氷見支所", "0766-74-1780", "富山県氷見幸町34-9"),
+                         "富山県高岡厚生センター氷見支所", "0766-74-1780", "富山県氷見幸町34-9"),
     "pref_toyama_tonami": ("1273/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/tonami.html",
-                           "砺波厚生センター", "0763-22-4507", "富山県南砺市高儀147"),
+                           "富山県砺波厚生センター", "0763-22-4507", "富山県南砺市高儀147"),
     "pref_toyama_oyabe": ("2204/kurashi/seikatsu/seikatsu/doubutsuaigo/syuyou/oyabe.html",
-                          "砺波厚生センター小矢部支所", "0766-67-1070", "富山県小矢部市綾子5532"),
+                          "富山県砺波厚生センター小矢部支所", "0766-67-1070", "富山県小矢部市綾子5532"),
 }
 
 

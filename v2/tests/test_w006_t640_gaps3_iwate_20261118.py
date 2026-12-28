@@ -44,7 +44,7 @@ IWATE_IMG = "https://www.pref.iwate.jp/_res/projects/default_project/_page_/001/
 def test_iwate_registry():
     s = SOURCES[IWATE]
     assert (s.url, s.kind, s.species, s.mode, s.enabled) == (IWATE_URL, "stray", "mixed", "recipe", True)
-    assert (s.municipality, s.prefecture, s.phone) == ("中部保健所", "岩手県", "0198-41-3276")
+    assert (s.municipality, s.prefecture, s.phone) == ("岩手県中部保健所", "岩手県", "0198-41-3276")
     assert s.photo == "no" and s.recipe_path.exists()   # 2026-11-26 岩手県の返事（保健所のページはリンクのみ）で、リンクのみ・写真なし
 
 
