@@ -299,7 +299,7 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
 
 台帳に足す手順（1 自治体 = 1 ページ = 1 エントリ。譲渡と収容が別ページなら 2 エントリ）:
 
-1. `registry/sources.yaml` の末尾に追記。`slug` は `<ドメインの主部>-<連番>`（例 `pref_saga-1`）で重複しないこと。`kind`（adoption=里親募集 / sheltered=保護中 / stray=迷子＝飼い主不明のまま保護 / lost=探してます＝飼い主が探している迷子）、`species`（dog / cat / mixed）、電話・所在地はページの問い合わせ欄から人が書き写す。`name` は「自治体名と施設名（ページの中身）」の形（例 `埼玉県南部保健所（収容犬）`）で、かっこは 1 組だけ、県名の後に空白を置かない。`municipality` はかっこの前と同じにする（外れると `tests/test_registry_names_w006_20261228.py` が落ちる）
+1. `registry/sources.yaml` の末尾に追記。`slug` は `<ドメインの主部>-<連番>`（例 `pref_saga-1`）で重複しないこと。`kind`（adoption=里親募集 / sheltered=保護中 / stray=迷子＝飼い主不明のまま保護 / lost=探してます＝飼い主が探している迷子）、`species`（dog / cat / mixed）、電話・所在地はページの問い合わせ欄から人が書き写す。`name` は「自治体名と施設名（ページの中身）」の形（例 `埼玉県南部保健所（収容犬）`）で、かっこは 1 組だけ、県名の後に空白を置かない（北海道の振興局の行だけは「北海道 ○○振興局 △△保健所」と空白で分ける）。`municipality` はかっこの前と同じ施設にする。形が外れると `tests/test_registry_names_w006_20261228.py` が落ちる
    ```yaml
    - slug: city_example-1
      name: 例市動物愛護センター（譲渡犬猫）
