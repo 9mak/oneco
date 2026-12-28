@@ -94,7 +94,7 @@ journalctl -u oneco-collect -f                 # ログ（/var/log/oneco/collect
 
 ### 1-4. 死活監視（走らなかった日の検知）
 
-外部サービスは使わない（2026-10-17 決定: アカウントを増やさない）。GitHub Actions の `.github/workflows/v2-deadman.yml` が毎日 1 回（cron は 02:00 JST だが、Actions の schedule は遅れ、実際の起動は 04:00〜09:40 JST ごろ。2026-10-16〜11-22 の 40 回で確認）、公開サイトの `data.json` の `date` を見て、今日の日付でなければ repo secret `DISCORD_WEBHOOK_URL` へ 1 通送り、run を失敗にする。送信には User-Agent を付ける（付けないと Discord が 403 を返し、2026-10-22・10-29・11-14 の 3 回は届かなかった）。送信が HTTP 4xx・5xx のときも run は失敗になり、ログに状態コードが出る。設定は不要（secret は既にある）。手で試すときは Actions → v2 deadman → Run workflow で `test` を true にすると、「試験の送信です」と分かる 1 通を送る（日付が古いかどうかは表示だけ）。
+外部サービスは使わない（2026-10-17 決定: アカウントを増やさない）。GitHub Actions の `.github/workflows/v2-deadman.yml` が毎日 1 回（cron は 02:00 JST だが、Actions の schedule は遅れ、実際の起動は 04:00〜09:40 JST ごろ。2026-10-16〜11-22 の 40 回で確認）、公開サイトの `data.json`（中身は `date` だけ。動物の行と掲載元の行は公開しない。T681）の `date` を見て、今日の日付でなければ repo secret `DISCORD_WEBHOOK_URL` へ 1 通送り、run を失敗にする。送信には User-Agent を付ける（付けないと Discord が 403 を返し、2026-10-22・10-29・11-14 の 3 回は届かなかった）。送信が HTTP 4xx・5xx のときも run は失敗になり、ログに状態コードが出る。設定は不要（secret は既にある）。手で試すときは Actions → v2 deadman → Run workflow で `test` を true にすると、「試験の送信です」と分かる 1 通を送る（日付が古いかどうかは表示だけ）。
 `HEALTHCHECK_URL` は healthchecks.io 等を使いたい場合の予備で、空のままでよい（collect.sh は全部成功した日に本体 URL、失敗した日に `URL/fail` を叩く）。
 
 ### 1-5. AI 修復（Claude API）

@@ -164,13 +164,13 @@ def _stale_latest(tmp_path: Path) -> Path:
 
 
 def test_build_with_the_registry_drops_a_withdrawn_source_from_old_data(tmp_path: Path) -> None:
-    out = tmp_path / "dist"
-    _load_build().build(_stale_latest(tmp_path), out, CFG, registry=REGISTRY)
+    build, latest, out = _load_build(), _stale_latest(tmp_path), tmp_path / "dist"
+    build.build(latest, out, CFG, registry=REGISTRY)
     assert not (out / "animals" / GONE_ID).exists()
     assert (out / "animals" / KEEP_ID / "index.html").exists()   # 熊本市のほかの行は残る
-    dj = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    assert [a["id"] for a in dj["animals"]] == [KEEP_ID]
-    assert [s["slug"] for s in dj["sources"]] == ["city_kumamoto-6"]
+    kept = build.registered_only(json.loads(latest.read_text(encoding="utf-8")), REGISTRY)   # ページを組む前のデータ
+    assert [a["id"] for a in kept["animals"]] == [KEEP_ID]
+    assert [s["slug"] for s in kept["sources"]] == ["city_kumamoto-6"]
     leaked = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.suffix in (".html", ".json", ".xml", ".txt")
               and any(x in p.read_text(encoding="utf-8") for x in (GONE_ID, GONE_ARTICLE, "list03636", "飼い主が探している猫"))]
     assert leaked == []

@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 from pathlib import Path
 from typing import Any
 
@@ -241,16 +240,12 @@ def test_sources_page_shows_no_phone_or_address(built: tuple[Path, dict[str, Any
             assert address not in html, slug
 
 
-def test_public_data_json_has_no_contacts_and_no_animals(built: tuple[Path, dict[str, Any]]) -> None:
+def test_public_files_have_no_contacts_and_no_animals(built: tuple[Path, dict[str, Any]]) -> None:
     dist, _ = built
-    d = json.loads((dist / "data.json").read_text(encoding="utf-8"))
-    assert d["animals"] == []
-    by = {s["slug"]: s for s in d["sources"]}
-    assert set(by) == set(NEW)
-    for slug, s in by.items():
-        for k in ("phone", "address", "verified_phone_url", "verified_address_url"):
-            assert s[k] is None, (slug, k)
-        assert s["url"] == NEW[slug][0] and s["status"] == "link_only"
+    assert not (dist / "animals").exists()
+    files = {p: p.read_text(encoding="utf-8") for p in dist.rglob("*") if p.suffix in (".html", ".json", ".xml", ".txt")}
+    for slug, (_u, _s, phone, address) in NEW.items():
+        assert [p.name for p, text in files.items() if (phone and phone in text) or (address and address in text)] == [], slug
 
 
 def test_no_animal_pages_or_cards_come_from_them(built: tuple[Path, dict[str, Any]]) -> None:
