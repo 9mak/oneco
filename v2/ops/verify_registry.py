@@ -322,7 +322,9 @@ def run(sources: list[Source], fetch: Fetch, workers: int = 4, today: str = "") 
 
     def work(item):
         (_, phone, address), members = item
-        return members, verify_group(fetch, members[0].url, phone, address)
+        # 組の 1 行目のページに番号が無いことがある（岡山市の入口の一覧）。自分のページで確かめてある行があれば、そのページで突合する
+        m = next((s for s in members if s.url in (s.verified_phone_url, s.verified_address_url)), members[0])
+        return members, verify_group(fetch, m.url, phone, address)
 
     results: dict[str, GroupResult] = {}
     with ThreadPoolExecutor(max_workers=workers) as ex:
