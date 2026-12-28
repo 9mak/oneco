@@ -63,8 +63,8 @@ def test_note_says_why_added_and_to_stop_when_wannyapia_returns(slug: str) -> No
 def test_wannyapia_entries_are_left_as_they_were() -> None:
     for slug in ("spec_wannyapia_akita-1", "spec_wannyapia_akita-2"):
         s = SOURCES[slug]
-        # photo は 2026-11-26 の可の返事で ok（読み方・URL は変えていない）。enabled はサイトが止まるたびに入れ替える（test_registry_w006_akita_reopen_1215）
-        assert (s.mode, s.photo) == ("recipe", "ok")
+        # photo は 2026-11-26 の可の返事で ok（読み方・URL・enabled は変えていない）
+        assert (s.mode, s.enabled, s.photo) == ("recipe", True, "ok")
         assert s.url.startswith("https://wannyapia.akita.jp/pages/protective-")
 
 

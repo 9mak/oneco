@@ -105,9 +105,9 @@ def test_every_slug_in_this_change_exists() -> None:
 def test_pages_with_a_yes_show_photos(slug: str) -> None:
     s = SOURCES[slug]
     assert (s.mode, s.photo) == ("recipe", "ok")
-    # 秋田県は、ワンニャピアあきたが止まっている間だけ県のサイトのページ（pref_akita-2・3）に入れ替える（test_registry_w006_akita_reopen_1215）。
-    # 写真の可はどちらのときもそのまま
-    assert s.enabled or slug in ("pref_akita-2", "pref_akita-3", "spec_wannyapia_akita-1", "spec_wannyapia_akita-2")
+    # 秋田県の代わりのページ（pref_akita-2・3）は、ワンニャピアあきたが止まっている間だけ使う。入れ替えは
+    # test_registry_w006_akita_reopen_1215.py で見る。写真の可はどちらのときもそのまま
+    assert s.enabled or slug in ("pref_akita-2", "pref_akita-3")
     assert OK[slug] in NOTES[slug]
 
 
