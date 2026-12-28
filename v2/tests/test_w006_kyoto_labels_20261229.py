@@ -25,10 +25,14 @@ def _animals(c: Collected) -> list[dict[str, object]]:
 KYOTO = ["pref_kyoto-1", "pref_kyoto-2", "pref_kyoto-3", "pref_kyoto-4", "pref_kyoto-5"]
 
 
-def _kyoto_table(kind: str, look: str = "黒、茶・大型", day: str = "令和8年12月27日", place: str = "見本町一丁目") -> str:
+def _kyoto_rows(kind: str, look: str = "黒、茶・大型", day: str = "令和8年12月27日", place: str = "見本町一丁目") -> str:
     """実際の表と同じ作りで、中身は作り物。"""
     rows = [("保護日", day), ("保護された場所", place), ("種類・性別", kind), ("色・体格", look), ("その他", "首輪あり"), ("掲載日", "<p>令和8年12月28日</p>")]
-    return "<table><tbody>" + "".join(f"<tr>\n<td>{k}</td>\n<td>{v}</td>\n</tr>" for k, v in rows) + "</tbody></table>"
+    return "".join(f"<tr>\n<td>{k}</td>\n<td>{v}</td>\n</tr>" for k, v in rows)
+
+
+def _kyoto_table(*args: str, **kwargs: str) -> str:
+    return f"<table><tbody>{_kyoto_rows(*args, **kwargs)}</tbody></table>"
 
 
 def _kyoto(slug: str, body: str) -> Collected:
@@ -51,9 +55,38 @@ def test_kyoto_page_for_both_kinds_tells_dog_from_cat_by_the_kind_line() -> None
     assert [(a["species"], a["sex"], a["color"], a["size"]) for a in _animals(c)] == [("dog", "メス", "黒、茶", "大型"), ("cat", "不明", "白・黒", "小")]
 
 
-def test_kyoto_two_dogs_found_on_the_same_day_are_both_listed() -> None:
-    c = _kyoto("pref_kyoto-1", _kyoto_table("柴犬・オス", "茶・中") + _kyoto_table("雑種・オス", "茶・小", place="見本町二丁目"))
-    assert [a["breed"] for a in _animals(c)] == ["柴犬", "雑種"]
+@pytest.mark.parametrize("page", [
+    _kyoto_table("柴犬・オス", "茶・中") + _kyoto_table("雑種・オス", "茶・小", place="見本町二丁目"),
+    "<table><tbody>" + _kyoto_rows("柴犬・オス", "茶・中") + _kyoto_rows("雑種・オス", "茶・小", place="見本町二丁目") + "</tbody></table>",
+], ids=["表が2つ", "1つの表に続けて2頭"])
+def test_kyoto_two_dogs_found_on_the_same_day_are_both_listed(page: str) -> None:
+    c = _kyoto("pref_kyoto-1", page)
+    assert [(a["breed"], a["size"], a["location"]) for a in _animals(c)] == [("柴犬", "中", "見本町一丁目"), ("雑種", "小", "見本町二丁目")]
+
+
+@pytest.mark.parametrize(("kind", "breed", "sex"), [
+    ("雑種・不明", "雑種", "不明"), ("柴犬・雑種・オス", "柴犬・雑種", "オス"), ("柴犬・オス・去勢済", "柴犬", "オス・去勢済"), ("雑種", "雑種", None)])
+def test_kyoto_kind_and_sex_are_split_at_the_sex_word(kind: str, breed: str, sex: str | None) -> None:
+    (a,) = _animals(_kyoto("pref_kyoto-1", _kyoto_table(kind)))
+    assert (a["breed"], a["sex"]) == (breed, sex)
+
+
+@pytest.mark.parametrize(("look", "color", "size"), [("白茶グレー・小", "白茶グレー", "小"), ("白・黒・小", "白・黒", "小"), ("茶", "茶", None), ("黒・白", "黒・白", None)])
+def test_kyoto_color_and_size_are_split_at_the_size_word(look: str, color: str, size: str | None) -> None:
+    (a,) = _animals(_kyoto("pref_kyoto-1", _kyoto_table("雑種・オス", look)))
+    assert (a["color"], a["size"]) == (color, size)
+
+
+def test_kyoto_renamed_items_are_left_out_instead_of_showing_another_item() -> None:
+    page = _kyoto_table("柴犬・オス").replace("種類・性別", "犬のようす").replace("色・体格", "見た目")
+    (a,) = _animals(_kyoto("pref_kyoto-1", page))
+    assert (a["breed"], a["color"], a["size"]) == (None, None, None) and a["sex"] in (None, "オス")
+
+
+def test_kyoto_breed_name_alone_tells_the_kind_on_the_page_for_both() -> None:
+    # 山城北保健所には「プードル様・オス」と書いた日がある（2017-06）。犬と猫が同じページの山城南保健所でも、品種の名前で決まる
+    c = _kyoto("pref_kyoto-3", _kyoto_table("プードル様・オス") + _kyoto_table("雑種・メス", day="令和8年12月26日"))
+    assert [(a["breed"], a["species"]) for a in _animals(c)] == [("プードル様", "dog"), ("雑種", None)]
 
 
 @pytest.mark.parametrize(("slug", "sentence"), [
