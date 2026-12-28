@@ -205,6 +205,8 @@ sources:
   recipe: recipes/pref_kyoto-1.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -227,6 +229,8 @@ sources:
   recipe: recipes/pref_kyoto-2.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -249,6 +253,8 @@ sources:
   recipe: recipes/pref_kyoto-3.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -271,6 +277,8 @@ sources:
   recipe: recipes/pref_kyoto-4.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -293,6 +301,8 @@ sources:
   recipe: recipes/pref_kyoto-5.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
