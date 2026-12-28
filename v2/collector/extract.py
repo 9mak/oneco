@@ -223,7 +223,8 @@ def _absent_list(doc: Doc, spec: dict[str, str]) -> bool:
 def _live_rows(pool: list[Doc], spec: dict[str, str]) -> int:
     """empty_absent.live_row / live_until: 一覧の表に、掲載期限が今日以降（または読めない）の行がいくつあるか。
     個別記事が一覧に出る前でも、一覧の表に期限が先の行があれば保護中の子がいるので、0 頭と確定させない（岡山市 W006 T653）。
-    live_row は表の行、live_until は行の中の期限のセル。読めない期限は保護中とみなす（fail-closed）。"""
+    live_row は表の行、live_until は行の中の期限のセル。読めない期限は保護中とみなす（fail-closed）。
+    セルが全部空の行（0 頭の日に残る雛形。岡山市 2026-12-29）は子ではないので数えない。"""
     row_sel, until_sel = spec.get("live_row"), spec.get("live_until")
     if not row_sel or not until_sel:
         return 0
@@ -233,6 +234,9 @@ def _live_rows(pool: list[Doc], spec: dict[str, str]) -> int:
         if d.soup is None:
             continue
         for row in d.soup.select(row_sel):
+            cells = row.find_all("td")
+            if cells and all(_is_blank(c) for c in cells):
+                continue
             cell = row.select_one(until_sel)
             until = _parse_jp_date(cell.get_text() if cell is not None else None)
             if until is None or until >= today:

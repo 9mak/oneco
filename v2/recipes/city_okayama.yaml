@@ -7,19 +7,22 @@
 # 個体側 fields には含めず、代表連絡先として結果に別途記載する。
 
 # 2026-11-24 W006 T653: 個別記事の前に「保護犬情報一覧」の表も辿る（0 頭の根拠に使うだけ。表は動物にしない＝見出しが「情報一覧」の文書は rows から外す）。
+# 2026-12-29: 保護猫は「保護猫情報一覧」のページに、1 頭 = 1 つの表（caption が個体番号）で直接載る日がある（12/28 の 1N2026051。11 月までは個別記事だった）。
+# このページも辿り、表 1 つを 1 頭にする。写真は表の外にあり alt が「1N2026051-1」なので、個体番号で結ぶ（隣の子の写真を付けない）。
 steps:
-  - follow_all: 'ul.category_end a:-soup-contains("個別情報"), ul.category_end a:-soup-contains("保護犬情報一覧")@href'
+  - follow_all: 'ul.category_end a:-soup-contains("個別情報"), ul.category_end a:-soup-contains("保護犬情報一覧"), ul.category_end a:-soup-contains("保護猫情報一覧")@href'
 
-rows: "body:not(:has(h1:-soup-contains('情報一覧')))"
+rows: "body:not(:has(h1:-soup-contains('情報一覧'))), body:has(h1:-soup-contains('保護猫情報一覧')) div.mol_tableblock:has(th:-soup-contains('保護日'))"
 
 row_filter:
   field_lacks: {species: ["死亡"]}   # h1「…個別情報（負傷により死亡）」の死亡記事は捨てる（species 項目は h1 の生テキスト。2026-10-02 監査）
 
 image:
   selector: "img.mol_imageblock_img_medium"
+  match_field: management_no
 
 fields:
-  species: {selector: "h1"}
+  species: {from: heading, selector: "h1", own: true}   # 個別記事は行（body）の中の h1、保護猫情報一覧の表は行より前の h1「保護猫情報一覧」
   breed: {label: "種類"}
   sex: {label: "性別"}
   age: {label: "推定年齢"}
@@ -46,7 +49,7 @@ empty_absent:
   page: "ul.category_end a:-soup-contains('保護犬情報一覧')"
   none: "ul.category_end a:not(:-soup-contains('情報一覧')):not(:-soup-contains('人馴れ訓練プロジェクト'))"
 # 2026-11-24 W006 T653（方針 52）: 一覧の表（保護犬情報一覧。個体番号・保護日…掲載期限）に期限が今日以降の行がある日は、個別記事がまだ無くても
-# 保護中の子がいるので 0 頭と確定しない（failed で通知される）。期限の過ぎた行しか無い日・行が無い日は従来どおり 0 頭と確定する。期限が読めない行も保護中とみなす。
+# 保護中の子がいるので 0 頭と確定しない（failed で通知される）。期限の過ぎた行しか無い日・行が無い日は従来どおり 0 頭と確定する。期限が読めない行も保護中とみなす（中身が全部空の行は子ではない。2026-12-29）。
 # 一覧の表を辿れなかった日も 0 頭にしない（辿るのは全部成功する時だけ）。
   live_row: "body:has(h1:-soup-contains('情報一覧')) table tr:has(td)"
   live_until: "td:last-child"
