@@ -5,15 +5,17 @@
 1 行で読んでいたので、嶺南支所の子のページにも本所の電話が出ていた。
 """
 
+import json
 from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
+from collector import notify
 from collector.extract import build
 from collector.fetch import FakeFetcher
 from collector.recipe import Doc, Recipe
 from collector.registry import load_sources
-from collector.run import collect_one
+from collector.run import collect_one, run
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = Path(__file__).resolve().parent / "fixtures"
@@ -59,7 +61,7 @@ def test_each_row_reads_only_the_animals_of_its_own_office(main: str, branch: st
 @pytest.mark.parametrize(("main", "branch"), PAIRS)
 def test_phone_and_address_are_those_of_the_office_the_animal_is_in(main: str, branch: str) -> None:
     html = _page(main, [*HONSHO, *REINAN])
-    assert {(a["phone"], a["address"]) for a in _collect(main, html).result.animals} == {("0776-38-2212", "福井県福井市徳尾町18-1-1")}
+    assert {(a["phone"], a["address"]) for a in _collect(main, html).result.animals} == {("0776-38-2212", "〒918-8165 福井県福井市徳尾町18-1-1")}
     assert {(a["phone"], a["address"]) for a in _collect(branch, html).result.animals} == {("0770-22-3747", "福井県敦賀市開町6-5")}
 
 
@@ -83,6 +85,18 @@ def test_branch_is_not_confirmed_zero_when_the_office_column_is_gone(main: str, 
     html = _page(main, [*HONSHO, *REINAN], label="いる場所")
     assert _collect(branch, html).status == "ambiguous_empty"
     assert _collect(main, html).status == "ok"
+
+
+@pytest.mark.parametrize(("main", "branch"), PAIRS)
+def test_notified_when_the_branch_is_written_in_another_way(main: str, branch: str, tmp_path: Path) -> None:
+    # 「支所」を「嶺南」とだけ書くように変わると、支所の子は本所の行に入る。前の晩の子の番号がページに残っているので、その晩の通知に出る
+    renamed = [(no, "嶺南") for no, _ in REINAN]
+    for date, animals in (("2026-12-29", [*HONSHO, *REINAN]), ("2026-12-30", [*HONSHO, *renamed])):
+        run([SOURCES[main], SOURCES[branch]], date, out_dir=tmp_path, fetcher=FakeFetcher({SOURCES[main].url: _page(main, animals)}), enabled=False)
+    rows = json.loads((tmp_path / "report-2026-12-30.json").read_text(encoding="utf-8"))
+    assert {x["slug"]: (x["status"], x["count"]) for x in rows} == {main: ("ok", len(HONSHO) + len(REINAN)), branch: ("empty", 0)}
+    message = notify.build_message(rows, {})
+    assert message and SOURCES[branch].name in message and "SC1" in message
 
 
 @pytest.mark.parametrize(("main", "branch"), PAIRS)
