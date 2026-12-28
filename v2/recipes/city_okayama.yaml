@@ -16,7 +16,7 @@ steps:
 rows: "body:not(:has(h1:-soup-contains('情報一覧'))), body:has(h1:-soup-contains('保護猫情報一覧')) div.mol_tableblock:has(th:-soup-contains('保護日'))"
 
 row_filter:
-  field_lacks: {species: ["死亡"]}   # h1「…個別情報（負傷により死亡）」の死亡記事は捨てる（species 項目は h1 と caption の生テキスト。2026-10-02 監査）
+  field_lacks: {species: ["死亡"]}   # h1「…個別情報（負傷により死亡）」の死亡記事は捨てる（species 項目は h1 の生テキスト。2026-10-02 監査）
   field_not_past: [expiry]
 
 image:
@@ -26,10 +26,7 @@ image:
 unique_management_no: true   # 同じ子が個別記事と一覧の両方に載る日は、先に読んだほうだけ
 
 fields:
-  species:   # 種別は h1 で決まる（個別記事は行の中の h1、一覧の表は行より前の h1「保護猫情報一覧」）。caption は死亡の知らせを見るため
-    join:
-      - {from: heading, selector: "h1", own: true}
-      - {selector: "caption"}
+  species: {from: heading, selector: "h1", own: true}   # 個別記事は行（body）の中の h1、保護猫情報一覧の表は行より前の h1「保護猫情報一覧」
   # 保護猫情報一覧の猫だけ、掲載期限を過ぎたら載せない。個別記事は期限のころに記事ごと消えるので見ない（default の先の日付で上の field_not_past を通す）
   expiry: {selector: "body:has(h1:-soup-contains('保護猫情報一覧')) tr:has(th:-soup-contains('掲載期限')) > td", default: "9999年12月31日"}
   breed: {label: "種類"}

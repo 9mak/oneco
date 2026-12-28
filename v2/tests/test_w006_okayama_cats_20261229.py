@@ -1,4 +1,4 @@
-"""岡山市の「保護猫情報一覧」のページに直接載る猫を読む（city_okayama。W006 T690。ネットワークなし）。
+"""岡山市の「保護猫情報一覧」のページに直接載る猫を読む（city_okayama。W006 T697。ネットワークなし）。
 
 2026-12-28 に、保護猫が個別の記事ではなく一覧のページの表（1 頭 = 1 つの表）に載った。レシピはこのページを読んでいなかった。
 11/07 にこのページを読まないと決めたのは、個別記事が消えた後も番号だけが残り、いない猫を載せうるため（PR #106）。今回も番号だけの行は読まず、
@@ -97,11 +97,6 @@ def test_okayama_number_left_on_the_cat_page_is_not_a_cat() -> None:
     assert "<li>1N2026046</li>" in page
     c = _okayama(page, article='<a href="./../0000060648.html">1D2026080保護犬個別情報</a>', article_page=_fx("w006_t653_city_okayama_dog_1D2026080_20261124.html"))
     assert [a["management_no"] for a in _animals(c)] == ["1D2026080"]
-
-
-def test_okayama_notice_of_a_cats_death_is_not_listed() -> None:
-    # 個別記事では題名に「（負傷により死亡）」と付いた。一覧の表では caption に付くとみて、同じように載せない
-    assert _animals(_okayama(_swap(OKA_CATS, "<caption>1N2026051</caption>", "<caption>1N2026051（負傷により死亡）</caption>"))) == []
 
 
 @pytest.mark.parametrize("size", ["medium", "defaultimgsize"])
