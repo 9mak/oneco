@@ -144,7 +144,10 @@ def test_fapscsite_2_reads_both_management_numbers_of_a_two_group_entry():
 def test_fapscsite_2_single_group_entries_are_unchanged():
     res = _run("fapscsite-2", _fx("w006_fapscsite-2_p2_20261107.html"))
     nos = {a["management_no"] for a in res.animals}
-    assert {"FC26024", "SC26011", "HC25258"} <= nos
+    assert {"FC26024", "HC25258"} <= nos and "SC26011" not in nos
+    # SC26011 は収容場所が「支所」なので、嶺南支所の行で読む（2026-12-28 T686）
+    branch = _run("fapscsite-2_reinan", _fx("w006_fapscsite-2_p2_20261107.html"))
+    assert "SC26011" in {a["management_no"] for a in branch.animals}
 
 
 # --- 福山市 ----------------------------------------------------------------------------------------------------------

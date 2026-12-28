@@ -7431,11 +7431,11 @@ sources:
   photo: "no"
   note: 環境省リンク集から追加（2026-10-05 T519）。「新しい飼い主さん大募集」→「猫の譲渡情報」（2026-10-05 時点 4 頭）。0 頭の日の文言は未確認。 2026-12-04 金沢市動物愛護管理センターから、10/31 のお伺いと 12/2 の追伸（収容された犬・猫、一般の方に保護されている動物、迷子の犬・猫等の情報、譲渡犬、譲渡猫の 6 ページを挙げた）に、市の里親募集・迷子の情報を oneco に載せることは辞退するので削除してほしい、センターのページへのリンクは差し支えないと返事（T630）。写真も文字も載せずリンクだけにする（link_only・photo no。レシピは許諾が変わったときのために残す。POLICY.md 方針 10）。
 - slug: fapscsite-1
-  name: 福井県動物愛護センター（保護した動物 公示情報）
-  municipality: 福井県動物愛護センター（福井市・坂井市・越前市 ほか県内）
+  name: 福井県動物愛護センター本所（保護した動物 公示情報）
+  municipality: 福井県動物愛護センター本所（福井市・坂井市・越前市 ほか県内）
   prefecture: 福井県
   phone: 0776-38-2212
-  address: 〒918-8165 福井県福井市徳尾町18-1-1（福井県動物愛護センター本所。嶺南支所は敦賀市開町6-5、0770-22-3747）
+  address: 〒918-8165 福井県福井市徳尾町18-1-1
   url: https://www.fapscsite.com/lost_animal/
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.fapscsite.com/lost_animal/"
@@ -7447,13 +7447,31 @@ sources:
   enabled: true
   link_site: ふくい動物愛護管理支援センター協会
   photo: pending
-  note: 環境省リンク集から追加（2026-10-05 T519）。福井市は動物の愛護管理を福井県動物愛護センターに委託していて、福井市のリンク先ページの「犬・猫の情報」がこのサイト（ふくい動物愛護管理支援センター協会）の保護した動物（公示情報）に繋がる。福井市分も県内の他の市町分も同じ一覧。センターの公示（sender-centre、2026-10-07 時点 13 件）に加え、同じページの「一般の方から寄せられた保護情報」（sender-user、16 件。令和 5〜7 年の古い投稿も残るが、協会の掲載どおり載せる。2026-10-08 T519 v2-g3 で読むことにした）。1 件に複数頭が入る（子猫の兄弟等）ので 1 件 = 1 行。0 件の日の文言は未確認。
+  note: 環境省リンク集から追加（2026-10-05 T519）。福井市は動物の愛護管理を福井県動物愛護センターに委託していて、福井市のリンク先ページの「犬・猫の情報」がこのサイト（ふくい動物愛護管理支援センター協会）の保護した動物（公示情報）に繋がる。福井市分も県内の他の市町分も同じ一覧。センターの公示（sender-centre、2026-10-07 時点 13 件）に加え、同じページの「一般の方から寄せられた保護情報」（sender-user、16 件。令和 5〜7 年の古い投稿も残るが、協会の掲載どおり載せる。2026-10-08 T519 v2-g3 で読むことにした）。1 件に複数頭が入る（子猫の兄弟等）ので 1 件 = 1 行。0 件の日の文言は未確認。 2026-12-28 T686 嶺南支所の子（「収容場所」に「支所」とある子）は fapscsite-1_reinan に分けた。
+- slug: fapscsite-1_reinan
+  name: 福井県動物愛護センター嶺南支所（保護した動物 公示情報）
+  municipality: 福井県動物愛護センター嶺南支所
+  prefecture: 福井県
+  phone: "0770-22-3747"
+  address: 福井県敦賀市開町6-5
+  url: https://www.fapscsite.com/lost_animal/
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.fapscsite.com/lost_animal/"
+  verified_address_url: "https://www.fapscsite.com/lost_animal/"
+  kind: stray
+  species: mixed
+  mode: recipe
+  recipe: recipes/fapscsite-1_reinan.yaml
+  enabled: true
+  link_site: ふくい動物愛護管理支援センター協会
+  photo: pending
+  note: "2026-12-28 T686 本所の行（fapscsite-1）から分けた。同じ一覧に本所と嶺南支所の子が混ざり、「収容場所」の欄に「支所」とある子だけをこの行で読む。それまでは嶺南支所の子のページにも本所の電話と所在地が出ていた。電話と所在地は、ページの下にある嶺南支所の案内のもの（ページの郵便番号は本所と同じ 918-8165 になっているので載せない）。1 件に複数頭が入ることと、0 件の日の文言が未確認なことは、本所の行と同じ。"
 - slug: fapscsite-2
-  name: 福井県動物愛護センター（譲渡できる動物たち）
-  municipality: 福井県動物愛護センター（福井市・坂井市・越前市 ほか県内）
+  name: 福井県動物愛護センター本所（譲渡できる動物たち）
+  municipality: 福井県動物愛護センター本所（福井市・坂井市・越前市 ほか県内）
   prefecture: 福井県
   phone: "0776-38-2212"
-  address: 〒918-8165 福井県福井市徳尾町18-1-1（福井県動物愛護センター本所。嶺南支所は敦賀市開町6-5、0770-22-3747）
+  address: 〒918-8165 福井県福井市徳尾町18-1-1
   url: https://www.fapscsite.com/adoptable_animal/
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.fapscsite.com/lost_animal/"
@@ -7465,7 +7483,25 @@ sources:
   enabled: true
   link_site: ふくい動物愛護管理支援センター協会
   photo: pending
-  note: 環境省リンク集から追加（2026-10-05 T519）。福井市のリンク先ページの「犬・猫の情報」から辿れる譲渡の一覧（センターに収容された動物の譲渡候補。「譲渡準備中」の札の子も含む）。3 ページ（2026-10-05 時点）。1 件に複数頭が入る（子猫の兄弟等）ので 1 件 = 1 行。0 件の日の文言は未確認。
+  note: 環境省リンク集から追加（2026-10-05 T519）。福井市のリンク先ページの「犬・猫の情報」から辿れる譲渡の一覧（センターに収容された動物の譲渡候補。「譲渡準備中」の札の子も含む）。3 ページ（2026-10-05 時点）。1 件に複数頭が入る（子猫の兄弟等）ので 1 件 = 1 行。0 件の日の文言は未確認。 2026-12-28 T686 嶺南支所の子（「収容場所」に「支所」とある子）は fapscsite-2_reinan に分けた。
+- slug: fapscsite-2_reinan
+  name: 福井県動物愛護センター嶺南支所（譲渡できる動物たち）
+  municipality: 福井県動物愛護センター嶺南支所
+  prefecture: 福井県
+  phone: "0770-22-3747"
+  address: 福井県敦賀市開町6-5
+  url: https://www.fapscsite.com/adoptable_animal/
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.fapscsite.com/adoptable_animal/"
+  verified_address_url: "https://www.fapscsite.com/adoptable_animal/"
+  kind: adoption
+  species: mixed
+  mode: recipe
+  recipe: recipes/fapscsite-2_reinan.yaml
+  enabled: true
+  link_site: ふくい動物愛護管理支援センター協会
+  photo: pending
+  note: "2026-12-28 T686 本所の行（fapscsite-2）から分けた。同じ一覧に本所と嶺南支所の子が混ざり、「収容場所」の欄に「支所」とある子だけをこの行で読む。それまでは嶺南支所の子のページにも本所の電話と所在地が出ていた。電話と所在地は、ページの下にある嶺南支所の案内のもの（ページの郵便番号は本所と同じ 918-8165 になっているので載せない）。1 件に複数頭が入ることと、0 件の日の文言が未確認なことは、本所の行と同じ。"
 - slug: fapscsite-3
   name: 福井県動物愛護センター（一般の方から寄せられた飼い主募集）
   municipality: 福井県動物愛護センター（福井市・坂井市・越前市 ほか県内）

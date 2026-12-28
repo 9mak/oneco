@@ -276,9 +276,12 @@ def test_toyama_cat_age_keeps_the_whole_range():
 
 
 def test_fapscsite_lost_location_joins_area_and_place():
+    # 収容場所が「嶺南支所」の子は支所の行、ほかは本所の行（2026-12-28 T686）
+    res = _run("fapscsite-1_reinan", "fapscsite1_today")
+    assert [(a["management_no"], a["species"], a["location"]) for a in res.animals] == [("HC26409", "cat", "敦賀市 沢")]
     res = _run("fapscsite-1", "fapscsite1_today")
     assert [(a["management_no"], a["species"], a["location"]) for a in res.animals] == [
-        ("HC26409", "cat", "敦賀市 沢"), ("HD26378", "dog", "坂井市 坂井町田島窪"),
+        ("HD26378", "dog", "坂井市 坂井町田島窪"),
         # 一般の方から寄せられた保護情報（article.sender-user）も読む。題が「No.7F-6-2迷い猫を保護しています。」と続いても管理番号は番号の部分だけ。インコは犬猫以外
         ("No.8T-10-4", "cat", "保護主宅(丹南エリア) 問い合わせ先:本所"), ("No.7F-6-2", "cat", "保護主宅(福井エリア) 問い合わせ先:本所"),
         ("No.6S-8-15", "other", "保護主宅(坂井エリア) 問い合わせ先:本所")]

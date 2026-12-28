@@ -1,0 +1,27 @@
+# 福井県動物愛護センター 嶺南支所（保護した動物 公示情報 — ふくい動物愛護管理支援センター協会） — fapscsite.com/lost_animal/
+# ページの構造と、1 件に複数頭が入ることの扱いは fapscsite-1.yaml の説明と同じ。
+# 2026-12-28 T686: 1 つの一覧に本所（福井市）と嶺南支所（敦賀市）の子が混ざるので、台帳は施設ごとの 2 行に分け、「収容場所」の欄に「支所」とあるかで振り分ける。
+#   2 つの条件は裏返しで、どの子も必ずどちらか 1 行にだけ載る。「保護主宅」だけの子と欄の無い子は本所の行。片方のレシピを直すときは、もう片方も直す。
+#   片方の施設に子がいない日は 0 頭と確定する（empty_container）。「収容場所」の見出しが 1 つも無い日は、支所の子が分からないので確定しない。
+rows: "article.animal-item"
+row_filter:
+  field_has_any: {office: ["支所"]}   # 本所の子は fapscsite-1 で読む
+empty_container: "article.animal-item dl.spec dt:-soup-contains('収容場所')"
+image: "ul.uk-slideshow-items img@src"
+species:
+  from: field
+  map: {"cat": cat, "dog": dog}
+  allow_other: true
+fields:
+  species: {selector: ".", attr: class, regex: 'animal_kind-(\w+)'}
+  management_no: {selector: "h2.entry-title", regex: '管理番号[:：]\s*([A-Za-z0-9.~～\-①②③➀➁➂]+)'}   # 「No.7F-6-2迷い猫を保護しています。」のように題が続く投稿は番号の部分だけ
+  detail: {selector: "a[href*='/lost_animal/']", attr: href}
+  shelter_date: {label: "保護日"}
+  location: {join: [{label: ["保護エリア", "収容場所"]}, {label: "保護した場所"}]}   # センターの公示は「敦賀市 沢」（保護エリア + 保護した場所）、一般の方の保護情報は「保護主宅（福井エリア）　問い合わせ先：本所」
+  breed: {label: "品種"}
+  sex: {label: "性別"}
+  age: {label: "年齢"}
+  size: {label: "体格"}
+  color: {label: "毛種／毛色"}
+  note: {label: "その他"}
+  office: {label: "収容場所"}   # 本所と嶺南支所の行の振り分け用で出力しない

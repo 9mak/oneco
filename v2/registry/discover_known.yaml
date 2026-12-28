@@ -9,7 +9,7 @@
 # 「リンク集にあって台帳に無いドメイン」も「台帳にあってリンク集に無いドメイン」も同じ表に書く。
 domains:
   # --- リンク集にあって台帳に無いドメイン（2026-10-05 時点 48 件）
-  city.fukui.lg.jp: {status: covered, name: 福井市, slugs: [fapscsite-1, fapscsite-2, fapscsite-3], note: "リンク先（犬・猫の保護、返還について）は、愛護管理を委託した福井県動物愛護センターのサイト fapscsite.com（ふくい動物愛護管理支援センター協会）の「犬・猫の情報」へ案内する。それを載せている（福井市分も県内他市町分も同じ一覧）"}
+  city.fukui.lg.jp: {status: covered, name: 福井市, slugs: [fapscsite-1, fapscsite-1_reinan, fapscsite-2, fapscsite-2_reinan, fapscsite-3], note: "リンク先（犬・猫の保護、返還について）は、愛護管理を委託した福井県動物愛護センターのサイト fapscsite.com（ふくい動物愛護管理支援センター協会）の「犬・猫の情報」へ案内する。それを載せている（福井市分も県内他市町分も同じ一覧）"}
   city.hachioji.tokyo.jp: {status: covered, name: 八王子市, slugs: [shuyojoho_tokyo-1, shuyojoho_tokyo-2], note: "リンク先（迷い犬・迷い猫等について）に一覧は無く、収容中の犬猫は東京都動物愛護相談センターの収容動物情報（shuyojoho.metro.tokyo.lg.jp）へ案内する。それを載せている。市の保健所は収容した動物をその日のうちに都（多摩支所）へ移送する。2026-10-05 確認"}
   city.kofu.yamanashi.jp: {status: covered, name: 甲府市, slugs: [city_kofu-1, city_kofu-2], note: "リンク先（hokenjo/2019mayoiinuneko.html）は 2026-10-27〜28 に市のサイトが www.city.kofu.lg.jp へ移り、旧 URL は 301 で新ページ（k053/p001733.html）へ飛ばすだけになった。台帳は新ドメインの URL で載せている（2026-10-31 確認）"}
   city.kurume.fukuoka.jp: {status: covered, name: 久留米市, slugs: [city_kurume-1, city_kurume-2], note: "リンク先（保護犬・猫の情報）は city_kurume-1（迷い犬・猫）。里親募集の犬・猫は別ページ（犬・猫の譲渡）で city_kurume-2。2026-11-07 追加"}
@@ -56,7 +56,7 @@ domains:
   zuttoissho.com: {status: covered, slugs: [zuttoissho_fukuoka-1, zuttoissho_fukuoka-2], note: "リンク集は福岡市（wannyan.city.fukuoka.lg.jp）を指し、そこから案内される専用サイト"}
   wannyan.city.fukuoka.lg.jp: {status: covered, slugs: [city_fukuoka_interim-1, city_fukuoka_interim-2], note: "環境省リンク集が指す福岡市の「わんにゃんよかネット」。閉鎖した（2026-11-19 の返事・T630）ので台帳から消し、市の公式サイト（city.fukuoka.lg.jp）の 2 件をリンクだけで載せる。リンク集の行が消えたらこの行も消す"}
   city.fukuoka.lg.jp: {status: covered, slugs: [city_fukuoka_interim-1, city_fukuoka_interim-2], note: "リンク集は福岡市（wannyan.city.fukuoka.lg.jp）を指す。わんにゃんよかネットは閉鎖したので、市の公式サイトの「センターに収容されている犬・猫」をリンクだけで載せる（2026-11-19 返事・T630）"}
-  fapscsite.com: {status: covered, slugs: [fapscsite-1, fapscsite-2, fapscsite-3], note: "リンク集は福井市（city.fukui.lg.jp）を指し、そこから案内される専用サイト（福井県動物愛護センターの公示・譲渡情報）"}
+  fapscsite.com: {status: covered, slugs: [fapscsite-1, fapscsite-1_reinan, fapscsite-2, fapscsite-2_reinan, fapscsite-3], note: "リンク集は福井市（city.fukui.lg.jp）を指し、そこから案内される専用サイト（福井県動物愛護センターの公示・譲渡情報）"}
   ikutopia.com: {status: covered, slugs: [ikutopia-1], note: "リンク集は新潟市（city.niigata.lg.jp）を指し、その譲渡猫ページの「動物ふれあいセンター」の節から案内される別サイト（いくとぴあ食花）"}
   wannyan-musubi.pref.miyagi.jp: {status: covered, slugs: [wannyan_musubi_miyagi-1, wannyan_musubi_miyagi-2], note: "リンク集は宮城県（pref.miyagi.jp）を指し、その保健所の譲渡ページが「今後は本サイトに掲載」と案内する県の譲渡情報サイト。2026-12-01 の返事（個別ページへの直接リンクは控え、トップページへ）で、譲渡猫（-1）と譲渡犬（-2）の 2 行ともトップページへのリンクだけにした（2026-12-02 に 1 行にまとめていたのを、2026-12-23 に 2 行に戻した）"}
 

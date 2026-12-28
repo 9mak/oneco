@@ -6,9 +6,15 @@
 # 「譲渡準備中」の札の子（ボランティア宅で人馴れ訓練中等）も、センターの一覧に載っているので載せる（その他の欄に状況が書いてある）。
 # 1 件に複数頭（子猫の兄弟姉妹）が入るので、1 件 = 1 行（性別は「オス：1匹、メス：1匹」のように文のまま）。
 # 未確認: 0 件の日の文言（empty_text は置かない＝0 件の日は「読めなかった」で通知に出る）。
+# 2026-12-28 T686: 1 つの一覧に本所（福井市）と嶺南支所（敦賀市）の子が混ざるので、台帳は施設ごとの 2 行に分け、「収容場所」の欄に「支所」とあるかで振り分ける。
+#   2 つの条件は裏返しで、どの子も必ずどちらか 1 行にだけ載る。「保護主宅」だけの子と欄の無い子は本所の行。片方のレシピを直すときは、もう片方も直す。
+#   片方の施設に子がいない日は 0 頭と確定する（empty_container）。「収容場所」の見出しが 1 つも無い日は、支所の子が分からないので確定しない。
 steps:
   - paginate: "a.next.page-numbers@href"
 rows: "article.animal-item"
+row_filter:
+  field_lacks: {office: ["支所"]}   # 嶺南支所の子は fapscsite-2_reinan で読む
+empty_container: "article.animal-item dl.spec dt:-soup-contains('収容場所')"
 image: "ul.uk-slideshow-items img@src"
 species:
   from: field
@@ -25,3 +31,4 @@ fields:
   color: {label: "毛種／毛色"}
   location: {label: "収容場所"}
   note: {label: "その他"}
+  office: {label: "収容場所"}   # 本所と嶺南支所の行の振り分け用で出力しない
