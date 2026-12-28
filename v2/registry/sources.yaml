@@ -2872,7 +2872,7 @@ sources:
   prefecture: 岡山県
   phone: 086-803-1259
   address: 〒700-8546 岡山市北区鹿田町一丁目1番1号
-  note: "2026-12-29 入口の一覧には無いが、読んでいる保護犬・保護猫の一覧のページに電話と所在地が書いてあるので、戻した（T702）。 2026-11-02 岡山市から、写真の表示はしてよいと返事（T630）。 2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
+  note: "2026-11-02 岡山市から、写真の表示はしてよいと返事（T630）。 2026-12-29 入口の一覧には無いが、読んでいる保護犬・保護猫の一覧のページに電話と所在地が書いてあるので、戻した（T702。犬は「保健所にて保護されている」とあり、書いてある所在地も保健所）。 2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
   url: https://www.city.okayama.jp/kurashi/category/1-15-1-0-0-0-0-0-0-0.html
   verified_at: '2026-12-29'
   verified_phone_url: "https://www.city.okayama.jp/kurashi/0000016464.html"
@@ -2941,13 +2941,13 @@ sources:
   name: 島根県松江保健所（収容動物）
   municipality: 島根県松江保健所
   prefecture: 島根県
-  phone: 0852-23-1313
+  phone: 0852-61-8875
   address: 〒690-0011 島根県松江市東津田町1741-3（いきいきプラザ島根３階）
-  note: "2026-12-29 ページの「お問い合わせ先」に書いてある保健所の代表番号と所在地にした（T702。2026-10-18 に外した動物愛護推進課の番号は、このページには無い）。 2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
+  note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-12-29 電話を、同じ保健所の収容の一覧のページ（pref_shimane-2）に「保護・収容動物についてのお問い合わせ先」と書いてある動物愛護推進課の番号に戻した。このページには代表番号しか無い。所在地はページの書き方に直した（T702）。 2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
   url: https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/
   verified_at: '2026-12-29'
-  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/"
-  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/"
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html"
   kind: sheltered
   species: mixed
   mode: recipe
@@ -2966,7 +2966,7 @@ sources:
   name: 島根県松江保健所（収容動物の表）
   municipality: 島根県松江保健所
   prefecture: 島根県
-  phone: 0852-23-1313
+  phone: 0852-61-8875
   address: 〒690-0011 島根県松江市東津田町1741-3（いきいきプラザ島根３階）
   url: https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html
   verified_at: '2026-12-29'
@@ -2980,7 +2980,7 @@ sources:
   link_label: 島根県公式ホームページへ
   link_site: 島根県公式ホームページ
   photo: ok
-  note: "2026-12-29 ページの「お問い合わせ先」に書いてある保健所の代表番号と所在地にした（T702。2026-10-18 に外した動物愛護推進課の番号は、このページには無い）。 2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-10-07 T521 ゲート（judgeB2 F-01）。2023〜2026-02 は収容した子をこの表のページに載せていた。pref_shimane（現行一覧から 1 頭 1 ページ）と別に、表の作りに戻る日に備えて読む。2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
+  note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-12-29 電話を、このページに「保護・収容動物についてのお問い合わせ先」と書いてある動物愛護推進課の番号に戻した。10/18 の突合は pref_shimane のページだけを見ていた。所在地はページの書き方に直した（T702）。 2026-10-07 T521 ゲート（judgeB2 F-01）。2023〜2026-02 は収容した子をこの表のページに載せていた。pref_shimane（現行一覧から 1 頭 1 ページ）と別に、表の作りに戻る日に備えて読む。2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
 - slug: pref_shimane-3
   name: 島根県松江保健所（譲渡動物情報）
   municipality: 島根県松江保健所
