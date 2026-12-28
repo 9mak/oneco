@@ -6,8 +6,9 @@
 せいれーん・ライナ）が両方から載った。ワンニャピアあきたのトップページに公開停止のお知らせは無く、一覧は 12/15 の日中も更新されている。
 エントリは消さず enabled: false にする（ワンニャピアあきたがまた止まったときに戻せるよう、URL と読み方を残す）。ネットワークなし。
 
-2026-12-29: 年末年始（12/28 18:00〜1/4 8:00）にまた止まったので、その間だけ enabled: true に戻した。止まるたびに入れ替えるので、
-この試験は今どちらかを決めず、「2 ページをいっしょに入れ替える」「どちらの日付と理由も note に残す」「止めている間は取りに行かない」を見る。
+2026-12-29: 年末年始（12/28 18:00〜1/4 8:00）にまた止まったので、その間だけ県の 2 ページを読み、ワンニャピアあきたの 2 ページを止めた。
+止まるたびに入れ替えるので、この試験は今どちらかを決めず、「読むのはどちらか片方だけ（両方読むと同じ子が二重に載り、両方止めると子が消える）」
+「日付と理由を note に残す」「止めている間は取りに行かない」を見る。
 """
 
 from dataclasses import replace
@@ -25,6 +26,7 @@ SUBSTITUTES = {
     "pref_akita-2": "https://www.pref.akita.lg.jp/pages/archive/100841",
     "pref_akita-3": "https://www.pref.akita.lg.jp/pages/archive/100815",
 }
+WANNYAPIA = ["spec_wannyapia_akita-1", "spec_wannyapia_akita-2"]
 
 
 class _NoFetch:
@@ -34,8 +36,10 @@ class _NoFetch:
         raise AssertionError("止めた掲載元を取りに行った")
 
 
-def test_both_substitute_pages_are_switched_together() -> None:
-    assert len({SOURCES[slug].enabled for slug in SUBSTITUTES}) == 1
+def test_exactly_one_of_the_two_sites_is_read() -> None:
+    own, substitutes = ([SOURCES[slug].enabled for slug in slugs] for slugs in (WANNYAPIA, SUBSTITUTES))
+    assert len(set(own)) == 1 and len(set(substitutes)) == 1
+    assert own[0] != substitutes[0]
 
 
 @pytest.mark.parametrize("slug", list(SUBSTITUTES))
@@ -53,20 +57,20 @@ def test_note_says_when_and_why_they_were_stopped(slug: str) -> None:
     assert "enabled: false" in note
 
 
-@pytest.mark.parametrize("slug", list(SUBSTITUTES))
-def test_note_says_until_when_they_are_on_again(slug: str) -> None:
-    # 年末年始の公開停止。戻し忘れると同じ子が二重に載るので、再開の日と戻し方を書いておく
+@pytest.mark.parametrize("slug", [*SUBSTITUTES, *WANNYAPIA])
+def test_note_says_until_when_they_are_switched(slug: str) -> None:
+    # 年末年始の公開停止。再開の日と戻し方を、入れ替えた 4 つの全部に書いておく
     note = RAW[slug]["note"].split("2026-12-29", 1)[1]
-    assert "2027-01-04" in note and "再開したら" in note and "enabled: false に戻す" in note
+    assert "2027-01-04" in note and "1/4 に再開したら、4 つを同じ変更で元に戻す" in note
 
 
-@pytest.mark.parametrize("slug", ["spec_wannyapia_akita-1", "spec_wannyapia_akita-2"])
-def test_wannyapia_is_read_again(slug: str) -> None:
+@pytest.mark.parametrize("slug", WANNYAPIA)
+def test_wannyapia_entries_are_kept(slug: str) -> None:
     s = SOURCES[slug]
-    assert (s.enabled, s.mode, s.kind, s.photo) == (True, "recipe", "adoption", "ok")
+    assert (s.mode, s.kind, s.photo) == ("recipe", "adoption", "ok")
     assert s.url.startswith("https://wannyapia.akita.jp/pages/protective-")
 
 
-@pytest.mark.parametrize("slug", list(SUBSTITUTES))
+@pytest.mark.parametrize("slug", [*SUBSTITUTES, *WANNYAPIA])
 def test_collect_skips_the_stopped_pages(slug: str) -> None:
     assert collect_one(replace(SOURCES[slug], enabled=False), _NoFetch()).status == "disabled"  # type: ignore[arg-type]
