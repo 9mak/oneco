@@ -205,6 +205,8 @@ sources:
   recipe: recipes/pref_kyoto-1.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -227,6 +229,8 @@ sources:
   recipe: recipes/pref_kyoto-2.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -249,6 +253,8 @@ sources:
   recipe: recipes/pref_kyoto-3.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -271,6 +277,8 @@ sources:
   recipe: recipes/pref_kyoto-4.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -293,6 +301,8 @@ sources:
   recipe: recipes/pref_kyoto-5.yaml
   enabled: true
   link_site: 京都府公式ホームページ
+  photo: "no"
+  note: "2026-12-28 京都府から、写真は表示しないでほしいと返事（T655）。写真は載せない（photo no。POLICY.md 方針 10: 断られた範囲だけ外し、文字とリンクは残す）。文字の情報・連絡先・出典のリンクは今のまま"
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_kyoto.py
     requires_js: false
@@ -2498,29 +2508,148 @@ sources:
   enabled: true
   link_site: 富山県公式ホームページ
   photo: ok
-- slug: pref_yamaguchi
-  name: 山口県動物愛護センター（収容動物）
-  municipality: 山口県動物愛護センター
+- slug: pref_yamaguchi_shunan
+  name: 山口県周南健康福祉センター（収容動物）
+  municipality: 山口県周南健康福祉センター
   prefecture: 山口県
-  phone: 083-973-8315
-  address: 〒754-0891 山口市陶10943-12（山口県動物愛護センター）
-  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/list25-151.html
-  verified_at: '2026-10-15'
-  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10035.html"
-  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10035.html"
+  phone: "0834-33-6426"
+  address: 〒745-0004 山口県周南市毛利町二丁目38
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10022.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10022.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10022.html"
+  note: "2026-12-28 山口県から、写真の掲載は差し支えない、犬・猫は動物愛護センターでなく各健康福祉センターに収容しているので、掲載元・所在地・連絡先を各センターのものにしてほしいと返事（T683）。入口のページ（list25-151.html）から 8 センターを全部読んでいた 1 件（pref_yamaguchi。連絡先は動物愛護センター）を、センターの 8 ページに分けた。電話・所在地は各ページの問い合わせ欄の値（ページの下の枠は動物愛護センターの連絡先なので使わない）"
   kind: sheltered
   species: mixed
   mode: recipe
   recipe: recipes/pref_yamaguchi.yaml
   enabled: true
   link_site: 山口県公式ホームページ
-  photo: pending
-  legacy:
-    adapter_file: src/data_collector/adapters/rule_based/sites/pref_yamaguchi.py
-    requires_js: false
-    pdf: false
-    list_link_pattern: null
-    pdf_link_pattern: null
+  photo: ok
+- slug: pref_yamaguchi_ube
+  name: 山口県宇部健康福祉センター（収容動物）
+  municipality: 山口県宇部健康福祉センター
+  prefecture: 山口県
+  phone: "0836-39-9862"
+  address: 〒755-0033 山口県宇部市琴芝町一丁目1-50
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10023.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10023.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10023.html"
+  note: "2026-12-28 T683: pref_yamaguchi を 8 センターに分けた 1 件（pref_yamaguchi_shunan の note 参照。写真は 12/28 の山口県の可の返事による）"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_yamaguchi.yaml
+  enabled: true
+  link_site: 山口県公式ホームページ
+  photo: ok
+- slug: pref_yamaguchi_hofu
+  name: 山口県山口健康福祉センター防府保健部（収容動物）
+  municipality: 山口県山口健康福祉センター防府保健部
+  prefecture: 山口県
+  phone: "0835-22-3740"
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10019.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10019.html"
+  note: "2026-12-28 T683: pref_yamaguchi を 8 センターに分けた 1 件（pref_yamaguchi_shunan の note 参照。写真は 12/28 の山口県の可の返事による）。ページに所在地が無いので address は書かない（POLICY.md 方針 17）"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_yamaguchi.yaml
+  enabled: true
+  link_site: 山口県公式ホームページ
+  photo: ok
+- slug: pref_yamaguchi_hagi
+  name: 山口県萩健康福祉センター（収容動物）
+  municipality: 山口県萩健康福祉センター
+  prefecture: 山口県
+  phone: "0838-25-2665"
+  address: 〒758-0041 山口県萩市大字江向531-1
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10018.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10018.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10018.html"
+  note: "2026-12-28 T683: pref_yamaguchi を 8 センターに分けた 1 件（pref_yamaguchi_shunan の note 参照。写真は 12/28 の山口県の可の返事による）"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_yamaguchi.yaml
+  enabled: true
+  link_site: 山口県公式ホームページ
+  photo: ok
+- slug: pref_yamaguchi_yanai
+  name: 山口県柳井健康福祉センター（収容動物）
+  municipality: 山口県柳井健康福祉センター
+  prefecture: 山口県
+  phone: "0820-22-3631"
+  address: 〒742-0031 山口県柳井市南町三丁目9-3
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10025.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10025.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10025.html"
+  note: "2026-12-28 T683: pref_yamaguchi を 8 センターに分けた 1 件（pref_yamaguchi_shunan の note 参照。写真は 12/28 の山口県の可の返事による）"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_yamaguchi.yaml
+  enabled: true
+  link_site: 山口県公式ホームページ
+  photo: ok
+- slug: pref_yamaguchi_iwakuni
+  name: 山口県岩国健康福祉センター（収容動物）
+  municipality: 山口県岩国健康福祉センター
+  prefecture: 山口県
+  phone: "0827-29-1527"
+  address: 〒740-0016 山口県岩国市三笠町一丁目1-1
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10020.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10020.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10020.html"
+  note: "2026-12-28 T683: pref_yamaguchi を 8 センターに分けた 1 件（pref_yamaguchi_shunan の note 参照。写真は 12/28 の山口県の可の返事による）"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_yamaguchi.yaml
+  enabled: true
+  link_site: 山口県公式ホームページ
+  photo: ok
+- slug: pref_yamaguchi_yamaguchi
+  name: 山口県山口健康福祉センター（収容動物）
+  municipality: 山口県山口健康福祉センター
+  prefecture: 山口県
+  phone: "083-934-2535"
+  address: 〒753-8588 山口市吉敷下東三丁目1番1号
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10024.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10024.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10024.html"
+  note: "2026-12-28 T683: pref_yamaguchi を 8 センターに分けた 1 件（pref_yamaguchi_shunan の note 参照。写真は 12/28 の山口県の可の返事による）。電話は担当の食品衛生班の番号（ページ下の 083-934-2525 はセンターの代表）"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_yamaguchi.yaml
+  enabled: true
+  link_site: 山口県公式ホームページ
+  photo: ok
+- slug: pref_yamaguchi_nagato
+  name: 山口県長門健康福祉センター（収容動物）
+  municipality: 山口県長門健康福祉センター
+  prefecture: 山口県
+  phone: "0837-27-0794"
+  address: 〒759-4101 長門市東深川1344-1
+  url: https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10021.html
+  verified_at: '2026-12-28'
+  verified_phone_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10021.html"
+  verified_address_url: "https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10021.html"
+  note: "2026-12-28 T683: pref_yamaguchi を 8 センターに分けた 1 件（pref_yamaguchi_shunan の note 参照。写真は 12/28 の山口県の可の返事による）"
+  kind: sheltered
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_yamaguchi.yaml
+  enabled: true
+  link_site: 山口県公式ホームページ
+  photo: ok
 - slug: pref_yamagata
   name: 山形県（飼い主探し掲示板・ハブ）
   municipality: 山形県

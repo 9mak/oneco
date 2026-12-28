@@ -109,7 +109,7 @@ def test_oita_2_misspelled_label_is_read_as_breed_and_dog_is_inferred():
 
 def _yamaguchi():
     html = _fx("w006_pref_yamaguchi_10022_20261107.html")
-    return _by(_run("pref_yamaguchi", html, url="https://www.pref.yamaguchi.lg.jp/site/doubutuaigo/10022.html"), "management_no")
+    return _by(_run("pref_yamaguchi_shunan", html), "management_no")
 
 
 def test_yamaguchi_text_saying_this_dog_decides_species():

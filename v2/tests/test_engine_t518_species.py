@@ -28,7 +28,7 @@ def _mixed() -> Source:
 
 def _real(slug: str, html: str):
     src = next(s for s in load_sources(ROOT / "registry" / "sources.yaml") if s.slug == slug)
-    recipe = Recipe.load(ROOT / "recipes" / f"{slug}.yaml")
+    recipe = Recipe.load(ROOT / src.recipe)
     return build(src, recipe, [_doc(html, src.url)])
 
 
@@ -92,7 +92,7 @@ def test_fixed_species_source_is_unchanged():
 
 # --- 実レシピ ---------------------------------------------------------------------------
 def test_yamaguchi_shunan_rows_are_listed_without_species():
-    res = _real("pref_yamaguchi", SHUNAN_20261005)
+    res = _real("pref_yamaguchi_shunan", SHUNAN_20261005)
     got = [(a["management_no"], a["species"], a["breed"], a["color"], a["location"]) for a in res.animals]
     assert got == [
         ("8-3-98", None, "雑種", "白茶", "下松市西豊井"),
