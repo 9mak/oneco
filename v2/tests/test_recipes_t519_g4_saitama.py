@@ -58,19 +58,21 @@ HOKEN_EMPTY = [k for k in HOKEN if k not in ("satte", "kumagaya", "honjo")]
 
 # --- 台帳 -------------------------------------------------------------------------------------------------------
 def test_registry_has_26_saitama_pages_with_unique_slugs_and_urls():
+    # 2026-12-28: 譲渡用成犬を本所と南支所の 2 行に分けたので pref_saitama* は 29 件（同じ URL を読む行が 1 組）。
     # 2026-11-29: pref_saitama* は 28 件。飼い主の手放しの掲示板 2 件（-3）だけがリンクのみで、残り 26 件が recipe
     # （test_registry_w006_owner_boards_1129）。誤って link_only になったページがあればここで気づく
     allp = [s for s in load_sources(ROOT / "registry" / "sources.yaml") if s.slug.startswith("pref_saitama")]
-    assert len(allp) == 28
+    assert len(allp) == 29
     assert sorted(s.slug for s in allp if s.mode == "link_only") == ["pref_saitama_center_honsho-3", "pref_saitama_center_minami-3"]
     srcs = [s for s in allp if s.mode == "recipe"]
-    assert len(srcs) == 26
-    assert len({s.slug for s in srcs}) == 26 and len({s.url for s in srcs}) == 26
+    assert len(srcs) == 27
+    assert len({s.slug for s in srcs}) == 27 and len({s.url for s in srcs}) == 26
+    assert [s.slug for s in srcs if s.url == _source("pref_saitama_joto_inu").url] == ["pref_saitama_joto_inu", "pref_saitama_joto_inu_minami"]
     assert all(s.mode == "recipe" and s.enabled and s.phone and s.prefecture == "埼玉県" for s in srcs)
     kinds = {}
     for s in srcs:
         kinds.setdefault(s.kind, []).append(s.slug)
-    assert len(kinds["adoption"]) == 3 and len(kinds["sheltered"]) == 23
+    assert len(kinds["adoption"]) == 4 and len(kinds["sheltered"]) == 23
 
 
 # --- 保健所 収容犬（13 か所は同じ作り） ----------------------------------------------------------------------------
@@ -201,7 +203,9 @@ def test_kojin_cat_honsho_zero_day_uses_the_uketsuke_number_label():
 
 # --- 譲渡 -------------------------------------------------------------------------------------------------------
 def test_joto_inu_five_dogs_with_names_from_the_h3_and_photos():
+    # 本所の行と南支所の行に分けて読む（2026-12-28）。2 行を合わせると、分ける前の 5 頭と同じ
     res = _run("pref_saitama_joto_inu", _fixture("saitama_joto_inu"))
+    res.animals += _run("pref_saitama_joto_inu_minami", _fixture("saitama_joto_inu")).animals
     assert [(a["management_no"], a["name"]) for a in res.animals] == [
         ("D2026-05", "ロッキー"), ("D2026-06", "ぽんた"), ("D2026-07", "アッシュ"), ("D2026-08", "モカ"), ("南D2026-02", "もっくん")]
     assert all(a["species"] == "dog" and a["kind"] == "adoption" for a in res.animals)
@@ -213,6 +217,7 @@ def test_joto_inu_decided_dog_is_dropped():
     html = _fixture("saitama_joto_inu").replace("D2026-06</td>", "D2026-06<p>譲渡されました！</p></td>", 1)
     assert "D2026-06<p>譲渡" in html
     res = _run("pref_saitama_joto_inu", html)
+    res.animals += _run("pref_saitama_joto_inu_minami", html).animals
     assert [a["name"] for a in res.animals] == ["ロッキー", "アッシュ", "モカ", "もっくん"]
 
 
