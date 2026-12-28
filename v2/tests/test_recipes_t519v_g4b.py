@@ -93,6 +93,16 @@ def _names(res):
     return [a["name"] for a in res.animals]
 
 
+def _joto_both(html: str):
+    """譲渡用成犬は本所の行と南支所の行に分けて読む（2026-12-28）。2 行の結果を返す"""
+    return _run("pref_saitama_joto_inu", html), _run("pref_saitama_joto_inu_minami", html)
+
+
+def _joto_all(html: str) -> list[dict]:
+    h, m = _joto_both(html)
+    return h.animals + m.animals
+
+
 def test_joto_inu_matching_and_paused_recruiting_are_kept_decided_is_dropped():
     # 2023-03: あいちゃん「お見合い中です。」は決まっていないので載せる（トライアル中と同じ扱い）。
     # 千代丸「希望者が多数ありましたので、募集を停止します。」は募集を止めているので載せない（2026-11-24 方針 22）
@@ -105,8 +115,8 @@ def test_joto_inu_matching_and_paused_recruiting_are_kept_decided_is_dropped():
 
 def test_joto_inu_decided_with_another_wording_is_dropped():
     # 2024-09: 「飼い主さんが決まりました！」（決まった子）。以前の「譲渡されました」だけの除外では載ってしまった
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20240908"))
-    assert "カレン" not in _names(res) and len(res.animals) == 5
+    animals = _joto_all(_fx("t519v_g4b_saitama_joto_inu_20240908"))
+    assert "カレン" not in [a["name"] for a in animals] and len(animals) == 5
 
 
 def test_joto_neko_minami_decided_cats_of_every_wording_are_zero_and_confirmed():
@@ -226,29 +236,28 @@ def test_takasaki_2_species_is_decided_by_the_kind_column_only():
 
 def test_joto_inu_decided_wording_adopted_by_a_new_owner_is_dropped():
     # 2020-10: 「新しい飼い主さんへ譲渡となりました」の子（ライト）と「飼い主さんが決まりました！」の子 → 0 頭
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20201026"))
-    assert res.animals == [] and res.empty_confirmed
+    for res in _joto_both(_fx("t519v_g4b_saitama_joto_inu_20201026")):
+        assert res.animals == [] and res.empty_confirmed
     # 2020-06: 「飼い主さんが決まりました」の子（2020-D-001）は載せない。「お見合い中のため募集を一時停止します」の子（ライト）も
     # 募集を止めているので載せない（2026-11-24 方針 22）= 0 頭
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20200608"))
-    assert res.animals == [] and res.empty_confirmed
+    for res in _joto_both(_fx("t519v_g4b_saitama_joto_inu_20200608")):
+        assert res.animals == [] and res.empty_confirmed
     # 「募集を一時停止します」が無い「お見合い中」だけなら載せる
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20200608").replace("のため募集を一時停止します", ""))
-    assert [a["management_no"] for a in res.animals] == ["2020-3-001"]
+    animals = _joto_all(_fx("t519v_g4b_saitama_joto_inu_20200608").replace("のため募集を一時停止します", ""))
+    assert [a["management_no"] for a in animals] == ["2020-3-001"]
 
 
 def test_joto_inu_south_branch_dog_carries_the_south_branch_contact():
     # コロは「マッチング中です！（募集を停止しています）」で載せなくなったので、停止の語を外して読む
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20260616").replace("（募集を停止しています）", ""))
-    by = {a["name"]: a for a in res.animals}
+    by = {a["name"]: a for a in _joto_all(_fx("t519v_g4b_saitama_joto_inu_20260616").replace("（募集を停止しています）", ""))}
     assert by["コロ"]["note"].endswith("問合せ先: 動物指導センター 南支所(さいたま市桜区在家473、電話:048-855-0484)")
     assert by["ガリバー"]["note"].endswith("電話:048-536-2465)")
 
 
 def test_joto_inu_old_layout_zero_days_are_zero():
     # 2019-09: 表の見出しが「管理 番号」（空白入り）で、「しつけ等の訓練中のためすぐに譲渡できる状況ではありません」と書く日
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20190916"))
-    assert res.animals == [] and res.empty_confirmed
+    for res in _joto_both(_fx("t519v_g4b_saitama_joto_inu_20190916")):
+        assert res.animals == [] and res.empty_confirmed
 
 
 def test_joto_neko_honsho_mark_on_the_section_heading_drops_the_cat():
@@ -283,9 +292,9 @@ def test_kojin_cat_zero_day_wording_of_2020_to_2022_is_zero():
 
 def test_joto_inu_name_is_cut_before_the_status_words_even_without_a_space():
     # 2024-09: 見出しが「きなこ飼い主さん募集中です!」（空白なし）。名前に「飼い主さん募集中です!」を付けない。読み（次元(じげん)）は名前に残す
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20240908"))
-    assert "きなこ" in _names(res) and "ポンタ" in _names(res)
-    assert not any("募集中" in n or "お見合い" in n for n in _names(res))
+    names = [a["name"] for a in _joto_all(_fx("t519v_g4b_saitama_joto_inu_20240908"))]
+    assert "きなこ" in names and "ポンタ" in names
+    assert not any("募集中" in n or "お見合い" in n for n in names)
     # 2020-06: 「名前:ライト(お見合い中のため募集を一時停止します)」（停止の語は載せない対象なので外して名前だけ読む）
-    res = _run("pref_saitama_joto_inu", _fx("t519v_g4b_saitama_joto_inu_20200608").replace("のため募集を一時停止します", ""))
-    assert _names(res) == ["ライト"]
+    animals = _joto_all(_fx("t519v_g4b_saitama_joto_inu_20200608").replace("のため募集を一時停止します", ""))
+    assert [a["name"] for a in animals] == ["ライト"]
