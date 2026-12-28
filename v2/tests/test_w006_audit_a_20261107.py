@@ -4,6 +4,7 @@ fixture は 2026-11-07 に保存した実ページ（script・style を落とし
 香川の PDF は、エンジンと同じ pdfplumber にかけた表を JSON にした（w006a_sanuki_kagawa_*.json）。監査が見た版（1104dog.pdf）は
 公開が終わって取れないので、「譲渡済の重ね書きが続きの行にだけある」形は今日の版の行の形に合わせた合成行で確かめる（試験の中にそう書く）。
 - 岡山市: 猫の一覧（保護猫情報一覧）は個別ページより遅れて更新される恐れがあり、いない猫を載せうるので辿らない（猫は個別ページだけ。犬の ID は不変）
+  → 2026-12-29 から辿る。1 頭分の表がある猫だけを掲載期限の日まで載せ、番号だけの行は今も載せない（test_w006_okayama_cats_20261229.py）
 - 松本市 犬: 見出しの「募集を停止しています」の子は募集していないので載せない（監査の指摘どおり）
 - 八戸市: 指摘は誤り（印は名前の前に置かれる。アサリは募集中）
 - 香川: 譲渡済の重ね書きが表の続きの行にだけある子を載せない
@@ -67,10 +68,11 @@ def _okayama() -> Collected:
         OKAYAMA.url: _fx("w006a_city_okayama_index_20261107.html"),
         OKA_DOG: _fx("w006a_city_okayama_dog_20261107.html"),
         "https://www.city.okayama.jp/kurashi/0000016464.html": _fx("w006_t653_city_okayama_list_20261124.html"),
-    })   # 保護猫情報一覧は辿らない（辿ると FakeFetcher に無い URL で失敗する）。保護犬情報一覧の表は 2026-11-24（T653）から辿るが動物にはしない
+        "https://www.city.okayama.jp/kurashi/0000085613.html": _fx("w006_city_okayama_cats_none_20261229.html"),
+    })   # 保護犬情報一覧の表は 2026-11-24（T653）から辿るが動物にはしない。保護猫情報一覧は 2026-12-29 から辿り、猫の表があれば動物にする
 
 
-def test_okayama_does_not_follow_the_cat_list_and_gives_only_the_dog_page():
+def test_okayama_day_without_cats_gives_only_the_dog_page():
     c = _okayama()
     assert c.status == "ok", c.error
     assert [a["management_no"] for a in _res(c).animals] == ["1D2026065"]

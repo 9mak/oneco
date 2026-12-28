@@ -7,19 +7,28 @@
 # 個体側 fields には含めず、代表連絡先として結果に別途記載する。
 
 # 2026-11-24 W006 T653: 個別記事の前に「保護犬情報一覧」の表も辿る（0 頭の根拠に使うだけ。表は動物にしない＝見出しが「情報一覧」の文書は rows から外す）。
+# 2026-12-29: 保護猫は「保護猫情報一覧」のページに、1 頭 = 1 つの表（caption が個体番号）で直接載る日がある（12/28 の 1N2026051。11/05 までの猫は個別記事だった）。
+# このページも辿り、表 1 つを 1 頭にする。写真は表の外にあり alt が「1N2026051-1」なので、個体番号で結ぶ（隣の子の写真を付けない）。
+# 11/07 には、個別記事が消えた後も番号だけがこのページに残っていた（だからこの日までは辿らなかった）。番号だけの行は読まず、表の猫も掲載期限の日まで載せる。
 steps:
-  - follow_all: 'ul.category_end a:-soup-contains("個別情報"), ul.category_end a:-soup-contains("保護犬情報一覧")@href'
+  - follow_all: 'ul.category_end a:-soup-contains("個別情報"), ul.category_end a:-soup-contains("保護犬情報一覧"), ul.category_end a:-soup-contains("保護猫情報一覧")@href'
 
-rows: "body:not(:has(h1:-soup-contains('情報一覧')))"
+rows: "body:not(:has(h1:-soup-contains('情報一覧'))), body:has(h1:-soup-contains('保護猫情報一覧')) div.mol_tableblock:has(th:-soup-contains('保護日'))"
 
 row_filter:
   field_lacks: {species: ["死亡"]}   # h1「…個別情報（負傷により死亡）」の死亡記事は捨てる（species 項目は h1 の生テキスト。2026-10-02 監査）
+  field_not_past: [expiry]
 
 image:
-  selector: "img.mol_imageblock_img_medium"
+  selector: "img[class*='mol_imageblock_img_']"   # 表示の大きさで class の終わりが変わる（medium・defaultimgsize）
+  match_field: management_no
+
+unique_management_no: true   # 同じ子が個別記事と一覧の両方に載る日は、先に読んだほうだけ
 
 fields:
-  species: {selector: "h1"}
+  species: {from: heading, selector: "h1", own: true}   # 個別記事は行（body）の中の h1、保護猫情報一覧の表は行より前の h1「保護猫情報一覧」
+  # 保護猫情報一覧の猫だけ、掲載期限を過ぎたら載せない。個別記事は期限のころに記事ごと消えるので見ない（default の先の日付で上の field_not_past を通す）
+  expiry: {selector: "body:has(h1:-soup-contains('保護猫情報一覧')) tr:has(th:-soup-contains('掲載期限')) > td", default: "9999年12月31日"}
   breed: {label: "種類"}
   sex: {label: "性別"}
   age: {label: "推定年齢"}
@@ -33,20 +42,21 @@ species:
   from: field
   map: {"犬": dog, "猫": cat}
 
-empty_text:
-  - "現在、保護犬はいません"
-  - "現在、保護猫はいません"
+# 0 頭の根拠は 2 つ。(1) 保護犬と保護猫の一覧のページが、両方とも「いません」と書いている（2026-12-29。この日は犬の表に中身の無い行が 1 つ残り、
+# 下の live_row が期限の読めない犬と数えた）。片方だけの日は、もう片方に読めない子がいるかもしれないので根拠にしない。(2) 下の empty_absent。
+empty_text_all: ["現在、抑留期間中の犬はいません", "現在、抑留期間中の猫はいません"]
 
 # 2026-11-19: 個別情報の記事は掲載期限で一覧から消える。11/19 は「現在、…いません」の記事も出ず、入口の一覧が
 # 「保護猫情報一覧」「保護犬の人馴れ訓練プロジェクト」「保護犬情報一覧」の 3 本だけになり「0 頭で empty_text も無い」で読めなかった
 # （保護犬情報一覧の表には期限の切れた行が残り、保護猫情報一覧は「現在、抑留期間中の猫はいません。」。保護犬情報一覧の表は 2026-11-24 から辿り、期限の先の行を 0 頭の確定から外す＝下の live_row）。
 # page = 入口の一覧に「保護犬情報一覧」の記事がある（0 頭の日も子のいる日も出る枠）、
-# none = 一覧ページ・訓練プロジェクト以外の記事。個別情報の題名が変わった日や、知らない記事が出た日は 0 頭にせず failed で通知される。
+# none = 一覧ページ・訓練プロジェクト・「現在、保護犬（猫）はいません」のお知らせ以外の記事（お知らせは 2026-12-29 までは、それだけで 0 頭の根拠にしていた）。個別情報の題名が変わった日や、知らない記事が出た日は 0 頭にせず failed で通知される。
 empty_absent:
   page: "ul.category_end a:-soup-contains('保護犬情報一覧')"
-  none: "ul.category_end a:not(:-soup-contains('情報一覧')):not(:-soup-contains('人馴れ訓練プロジェクト'))"
+  none: "ul.category_end a:not(:-soup-contains('情報一覧', '人馴れ訓練プロジェクト', '現在、保護犬はいません', '現在、保護猫はいません'))"
 # 2026-11-24 W006 T653（方針 52）: 一覧の表（保護犬情報一覧。個体番号・保護日…掲載期限）に期限が今日以降の行がある日は、個別記事がまだ無くても
 # 保護中の子がいるので 0 頭と確定しない（failed で通知される）。期限の過ぎた行しか無い日・行が無い日は従来どおり 0 頭と確定する。期限が読めない行も保護中とみなす。
 # 一覧の表を辿れなかった日も 0 頭にしない（辿るのは全部成功する時だけ）。
-  live_row: "body:has(h1:-soup-contains('情報一覧')) table tr:has(td)"
-  live_until: "td:last-child"
+# 保護猫情報一覧は 1 頭 = 1 つの表なので、表ごとに掲載期限の行を見る（掲載期限の行が無い表も保護中とみなす。2026-12-29）。
+  live_row: "body:has(h1:-soup-contains('保護犬情報一覧')) table tr:has(td), body:has(h1:-soup-contains('保護猫情報一覧')) table"
+  live_until: "th:-soup-contains('掲載期限') + td, tr:not(:has(th)) > td:last-child"

@@ -51,7 +51,7 @@ DEADLINE = "令和8年11月27日"
 
 
 def _oka(index: str, list_html: str | None, dogs: bool) -> Collected:
-    pages: dict[str, str | bytes] = {SOURCES[OKA].url: _fx(index)}
+    pages: dict[str, str | bytes] = {SOURCES[OKA].url: _fx(index), BASE + "0000085613.html": _fx("w006_city_okayama_cats_none_20261229.html")}   # 保護猫情報一覧は 2026-12-29 から辿る
     if list_html is not None:
         pages[OKA_LIST_URL] = list_html
     if dogs:
