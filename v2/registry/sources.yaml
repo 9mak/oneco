@@ -2656,6 +2656,7 @@ sources:
   prefecture: 山形県
   phone: 023-630-2621
   address: 山形市松波二丁目8番1号
+  contact_scope: operator
   url: https://www.pref.yamagata.jp/020071/kenfuku/doubutsuaigo/aigo/kainushisagashi/keijiban.html
   verified_at: '2026-10-15'
   verified_phone_url: "https://www.pref.yamagata.jp/020071/kenfuku/doubutsuaigo/aigo/kainushisagashi/keijiban.html"
