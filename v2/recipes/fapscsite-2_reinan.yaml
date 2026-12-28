@@ -1,0 +1,28 @@
+# 福井県動物愛護センター 嶺南支所（譲渡できる動物たち — ふくい動物愛護管理支援センター協会） — fapscsite.com/adoptable_animal/
+# ページの構造と、1 件に複数頭が入ることの扱いは fapscsite-2.yaml の説明と同じ。
+# 2026-12-28 T686: 1 つの一覧に本所（福井市）と嶺南支所（敦賀市）の子が混ざるので、台帳は施設ごとの 2 行に分け、「収容場所」の欄に「支所」とあるかで振り分ける。
+#   2 つの条件は裏返しで、どの子も必ずどちらか 1 行にだけ載る。「保護主宅」だけの子と欄の無い子は本所の行。片方のレシピを直すときは、もう片方も直す。
+#   片方の施設に子がいない日は 0 頭と確定する（empty_container）。「収容場所」の見出しが 1 つも無い日は、支所の子が分からないので確定しない。
+steps:
+  - paginate: "a.next.page-numbers@href"
+rows: "article.animal-item"
+row_filter:
+  field_has_any: {office: ["支所"]}   # 本所の子は fapscsite-2 で読む
+empty_container: "article.animal-item dl.spec dt:-soup-contains('収容場所')"
+image: "ul.uk-slideshow-items img@src"
+species:
+  from: field
+  map: {"cat": cat, "dog": dog}
+  allow_other: true
+fields:
+  species: {selector: ".", attr: class, regex: 'animal_kind-(\w+)'}
+  management_no: {join: [{selector: "h2.entry-title", regex: '管理番号[:：]\s*([^（(\s、]+)'}, {selector: "h2.entry-title", regex: '[)）]\s*、\s*([^（(\s、]+)'}], sep: "、"}   # 2026-11-07: 見出しが「HC26251.253.254(柳町)、HC26266(市姫)」と 2 組並ぶ子は後ろの組も読む（括弧の中は収容場所のあだ名なので入れない）
+  detail: {selector: "a[href*='/adoptable_animal/']", attr: href}
+  breed: {label: "品種"}
+  sex: {label: "性別"}
+  age: {label: "年齢"}
+  size: {label: "体格"}
+  color: {label: "毛種／毛色"}
+  location: {label: "収容場所"}
+  note: {label: "その他"}
+  office: {label: "収容場所"}   # 本所と嶺南支所の行の振り分け用で出力しない
