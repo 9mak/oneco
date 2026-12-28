@@ -55,7 +55,7 @@ def _read(p: Path) -> str:
 
 
 def test_generates_index_animals_sitemap(built):
-    data, data_path, out = built
+    data, _, out = built
     assert len(data["animals"]) == 22
     index = _read(out / "index.html")
     assert "徳島県" in index and "佐賀県" in index
@@ -83,7 +83,7 @@ def test_generates_index_animals_sitemap(built):
     assert (out / "sources" / "index.html").exists()
     assert (out / "about" / "index.html").exists()
     assert "Sitemap: https://oneco.pages.dev/sitemap.xml" in _read(out / "robots.txt")
-    assert (out / "data.json").read_bytes() == data_path.read_bytes()
+    assert json.loads(_read(out / "data.json")) == {"date": data["date"]}   # 公開する data.json は日付だけ（test_site_public_data_1228.py）
     assert (out / "style.css").exists()
 
 

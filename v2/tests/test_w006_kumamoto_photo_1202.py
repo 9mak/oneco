@@ -13,7 +13,6 @@
 """
 
 import importlib.util
-import json
 import re
 from pathlib import Path
 
@@ -124,7 +123,7 @@ def test_withheld_child_is_still_an_animal_when_it_has_no_other_key():
     assert "374061" in _dogs(**{"374061": html})
 
 
-def test_published_data_json_has_no_image_url_for_withheld_children(tmp_path: Path):
+def test_published_files_have_no_photo_of_withheld_children(tmp_path: Path):
     spec = importlib.util.spec_from_file_location("oneco_site_build_k1", ROOT / "site" / "build.py")
     build = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -136,13 +135,12 @@ def test_published_data_json_has_no_image_url_for_withheld_children(tmp_path: Pa
         {"slug": CAT, "name": "熊本市（迷子猫一覧）", "municipality": "熊本市", "prefecture": "熊本県", "kind": "stray", "photo": "ok", "status": "ok"}]}
     out = tmp_path / "site"
     build.build_site(data, {"site_name": "oneco", "base_url": "https://oneco.pages.dev", "affiliate": []}, out)
-    pub = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    by_id = {x["id"]: x for x in pub["animals"]}
-    assert by_id[a["id"]]["image_url"] is None
-    assert by_id[dog["id"]]["image_url"] == dog["image_url"]
+    assert a["image_url"] is None and dog["image_url"]
+    files = {p: p.read_text(encoding="utf-8") for p in out.rglob("*") if p.suffix in (".html", ".json", ".xml", ".txt")}
+    assert dog["image_url"] in files[out / "animals" / dog["id"] / "index.html"]   # 出してよい子の写真は出る
     photo = "3_99001_2_up_fictional2.jpg"
     assert _cat(CENTER)["image_url"].endswith(photo)   # 止めなければ、この写真が出る
-    assert photo not in (out / "data.json").read_text(encoding="utf-8")
+    assert [p for p, text in files.items() if photo in text] == []
     # 出さない子の個体ページ: ほかの止めている子と同じ枠（写真は自治体のページでご確認ください）と「自治体のページで写真を見る」ボタン
     page = (out / "animals" / a["id"] / "index.html").read_text(encoding="utf-8")
     assert "写真は自治体のページでご確認ください" in page

@@ -103,13 +103,6 @@ def test_index_counts_include_unknown_only_in_total(tmp_path: Path):
     assert "犬 <b>22</b> ・ 猫 <b>0</b> ・ その他 <b>2</b>" in stats
 
 
-def test_data_json_keeps_species_null(tmp_path: Path):
-    out = _build(tmp_path)
-    d = json.loads(_read(out / "data.json"))
-    got = {a["id"]: a["species"] for a in d["animals"] if a["id"] in ("nosp00000001", "other0000001")}
-    assert got == {"nosp00000001": None, "other0000001": "other"}
-
-
 def test_about_explains_animals_without_species(tmp_path: Path):
     out = _build(tmp_path)
     h = _read(out / "about" / "index.html")

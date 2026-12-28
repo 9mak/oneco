@@ -30,7 +30,7 @@ ruff check --config ruff.toml v2
 
 ソースコードのライセンスはMITです。
 
-[oneco.pet](https://oneco.pet)のページと[https://oneco.pet/data.json](https://oneco.pet/data.json)に掲載している保護動物の情報は、MITの対象外です。テスト用に保存した自治体のページ（`v2/tests/fixtures`）も同様に対象外です。
+[oneco.pet](https://oneco.pet)のページに掲載している保護動物の情報は、MITの対象外です。テスト用に保存した自治体のページ（`v2/tests/fixtures`）も同様に対象外です。
 
 これらは各自治体が公開した情報の転載です。著作権は各自治体にあります。掲載情報を商業目的で無断で使うことはできません。転載元から取り下げの依頼があった場合は、速やかに応じます。同じ内容をサイトの「[このサイトについて](https://oneco.pet/about/)」にも書いています。
 

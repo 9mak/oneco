@@ -84,8 +84,9 @@ def test_site_without_registry_treats_source_without_photo_as_pending(tmp_path: 
     _load_build().build_site(data, CONFIG, out)
     h = (out / "animals" / saga["id"] / "index.html").read_text(encoding="utf-8")
     assert saga["image_url"] not in h
-    dj = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    assert not any(a.get("image_url") for a in dj["animals"])
+    photos = {a["image_url"] for a in data["animals"] if a.get("image_url")}
+    shown = "".join(p.read_text(encoding="utf-8") for p in out.rglob("*.html"))
+    assert photos and [u for u in photos if u in shown] == []   # どの子の写真も、どのページにも無い
     srcs = (out / "sources" / "index.html").read_text(encoding="utf-8")
     assert "写真は自治体の確認が取れるまで出していません" in srcs
 
@@ -114,10 +115,8 @@ def test_site_hides_photos_of_pending_sources(tmp_path: Path):
     for s in data["sources"]:
         if s["slug"].startswith("pref_saga"):
             s["photo"] = "pending"
-    data_path = tmp_path / "animals.json"
-    data_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     out = tmp_path / "dist"
-    _load_build().build_site(data, CONFIG, out, data_path=data_path)
+    _load_build().build_site(data, CONFIG, out)
 
     h = (out / "animals" / saga[0]["id"] / "index.html").read_text(encoding="utf-8")
     main = h.split("<main")[1].split("</main>")[0]
@@ -129,13 +128,10 @@ def test_site_hides_photos_of_pending_sources(tmp_path: Path):
     with_img = next(a for a in toku if a.get("image_url"))
     h2 = (out / "animals" / with_img["id"] / "index.html").read_text(encoding="utf-8")
     assert with_img["image_url"] in h2
-    # 一覧と data.json からも落ちている
-    index = (out / "index.html").read_text(encoding="utf-8")
-    assert saga[0]["image_url"] not in index
-    dj = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    by_id = {a["id"]: a for a in dj["animals"]}
-    assert not by_id[saga[0]["id"]].get("image_url")
-    assert by_id[with_img["id"]]["image_url"] == with_img["image_url"]
+    # 一覧など、ほかのファイルからも落ちている。佐賀以外の写真は、個体のページと県の一覧に出る
+    files = {p: p.read_text(encoding="utf-8") for p in out.rglob("*") if p.suffix in (".html", ".json")}
+    assert [p for p, text in files.items() if saga[0]["image_url"] in text] == []
+    assert sum(with_img["image_url"] in text for text in files.values()) >= 2
     # 掲載元一覧に「確認が取れるまで出していない」と出る（まだお伺いしていない自治体もあるので「返事待ち」とは書かない。11/22）
     srcs = (out / "sources" / "index.html").read_text(encoding="utf-8")
     assert "写真は自治体の確認が取れるまで出していません" in srcs
@@ -155,12 +151,13 @@ def test_build_merges_photo_from_registry(tmp_path: Path):
         "  kind: sheltered\n  photo: pending\n",
         encoding="utf-8")
     out = tmp_path / "dist"
-    _load_build().build(data_path, out, CONFIG, registry=reg)
+    mod = _load_build()
+    mod.build(data_path, out, CONFIG, registry=reg)
     h = (out / "animals" / saga["id"] / "index.html").read_text(encoding="utf-8")
     assert saga["image_url"] not in h
-    dj = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    assert not next(a for a in dj["animals"] if a["id"] == saga["id"]).get("image_url")
-    assert next(s for s in dj["sources"] if s["slug"] == saga["source"])["photo"] == "pending"
+    merged = mod.merge_registry_photo(data, reg)   # ページを組む前のデータ
+    assert not next(a for a in mod.strip_photos(merged)["animals"] if a["id"] == saga["id"]).get("image_url")
+    assert next(s for s in merged["sources"] if s["slug"] == saga["source"])["photo"] == "pending"
 
 
 def test_build_treats_registry_source_without_photo_as_pending(tmp_path: Path):
@@ -179,18 +176,10 @@ def test_build_treats_registry_source_without_photo_as_pending(tmp_path: Path):
         "  kind: sheltered\n",
         encoding="utf-8")
     out = tmp_path / "dist"
-    _load_build().build(data_path, out, CONFIG, registry=reg)
+    mod = _load_build()
+    mod.build(data_path, out, CONFIG, registry=reg)
     h = (out / "animals" / saga["id"] / "index.html").read_text(encoding="utf-8")
     assert saga["image_url"] not in h
-    dj = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    assert not next(a for a in dj["animals"] if a["id"] == saga["id"]).get("image_url")
-    assert next(s for s in dj["sources"] if s["slug"] == saga["source"])["photo"] == "pending"
-
-
-def test_site_data_json_is_byte_copy_when_nothing_is_pending(tmp_path: Path):
-    data = _data()
-    data_path = tmp_path / "animals.json"
-    data_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    out = tmp_path / "dist"
-    _load_build().build_site(data, CONFIG, out, data_path=data_path)
-    assert (out / "data.json").read_bytes() == data_path.read_bytes()
+    merged = mod.merge_registry_photo(data, reg)   # ページを組む前のデータ
+    assert not next(a for a in mod.strip_photos(merged)["animals"] if a["id"] == saga["id"]).get("image_url")
+    assert next(s for s in merged["sources"] if s["slug"] == saga["source"])["photo"] == "pending"

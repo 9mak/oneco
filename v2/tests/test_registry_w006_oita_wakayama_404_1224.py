@@ -19,7 +19,6 @@ fixture は 2026-12-25 に保存した案内ページと「情報あり」、Way
 from __future__ import annotations
 
 import importlib.util
-import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -169,7 +168,7 @@ def test_empty_text_counts_only_on_the_list_page() -> None:
 
 
 def test_site_build_with_registry_shows_the_photo_and_keeps_the_link(tmp_path: Path) -> None:
-    """photo: ok なので、--registry を渡した build で、公開の data.json と動物のページに県のサーバーの写真をそのまま出す。
+    """photo: ok なので、--registry を渡した build で、動物のページに県のサーバーの写真をそのまま出す。
     子が載っている一覧（情報あり）へのリンクは出典として残す。写真を出さない子に付ける「写真を見る」のボタンは出さない。"""
     s = SOURCES[SLUG]
     assert s.photo == "ok"
@@ -177,11 +176,9 @@ def test_site_build_with_registry_shows_the_photo_and_keeps_the_link(tmp_path: P
     data = run_mod.run([s], "2026-12-25", out_dir=tmp_path / "data", fetcher=fetcher, enabled=False)
     (dog,) = data["animals"]
     assert dog["image_url"] == f"{BASE}/hukushi/eisei/d00157479_d/img/003_s.jpg"   # 収集は写真の URL を持つ
+    assert dog["source_url"] == ARI and dog["species"] == "dog"
     out = tmp_path / "site"
     _site_build().build(tmp_path / "data" / "latest.json", out, CFG, registry=REGISTRY)
-    dj_text = (out / "data.json").read_text(encoding="utf-8")
-    (pub,) = [a for a in json.loads(dj_text)["animals"] if a["source"] == SLUG]
-    assert pub["image_url"] == dog["image_url"] and pub["source_url"] == ARI and pub["species"] == "dog"
     page = (out / "animals" / dog["id"] / "index.html").read_text(encoding="utf-8")
     assert f'<img src="{dog["image_url"]}"' in page
     assert f'href="{ARI}"' in page
