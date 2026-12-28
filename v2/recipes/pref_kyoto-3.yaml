@@ -1,18 +1,17 @@
-# 京都府 山城南保健所（飼い主不明動物）— single_page（京都府 CMS 共通テンプレート、犬猫混在）
-# 収容中: div#tmp_contents 内に table が動物 1 頭 = 1 個で並ぶ想定。種類欄の「犬」「猫」で species を決める。
-# 現状（2026-09 確認）は 0 頭で「現在、当所で保護されている動物はありません。」の告知文のみ。
+# 京都府 山城南保健所（飼い主不明動物） — single_page（京都府 CMS 共通テンプレート）
+# 作りは pref_kyoto-1 と同じ（2026-12-28 に犬が 1 頭載った日の実物で確認）。犬と猫が同じページに載るので、種別は「種類・性別」の「犬」「猫」で決める。
+# 0 頭の日は表が無く、下の empty_text の文だけになる。
 rows: "div#tmp_contents table"
 image: "img@src"
 fields:
-  species: {label: "種類"}
-  breed: {label: "種類"}
-  color: {label: "毛色"}
-  sex: {label: "性別"}
-  size: {label: "体格"}
-  age: {label: "年齢"}
-  shelter_date: {label: "収容日"}
-  location: {label: "保護場所"}
-  management_no: {regex: "(\\d{2,}[-‐－–]\\d+)"}
+  species: {label: "種類・性別"}
+  breed: {label: "種類・性別", regex: "^\\s*(.+?)\\s*(?:・[^・]*)?$"}
+  sex: {label: "種類・性別", regex: "・\\s*([^・]+?)\\s*$"}
+  color: {label: "色・体格", regex: "^\\s*(.+?)\\s*(?:・[^・]*)?$"}
+  size: {label: "色・体格", regex: "・\\s*([^・]+?)\\s*$"}
+  shelter_date: {label: "保護日"}
+  location: {label: "保護された場所"}
+  note: {label: "その他"}
 species:
   from: field
   map: {"犬": dog, "猫": cat}

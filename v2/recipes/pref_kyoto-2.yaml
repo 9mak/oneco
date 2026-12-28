@@ -1,16 +1,15 @@
-# 京都府 山城北保健所（迷子猫） — single_page（京都府 CMS 共通テンプレート、pref_kyoto-1 と同じ構造）
-# 収容中: div#tmp_contents 内に table が動物 1 頭 = 1 個で並ぶ想定。
-# 現状（2026-09 確認）は 0 頭で「令和8年8月12日現在、当所で保護されている猫はありません。」の告知文のみ。
+# 京都府 山城北保健所（迷子猫） — single_page（京都府 CMS 共通テンプレート）
+# 作りは pref_kyoto-1 と同じ（子のいる日は Wayback の 2015-09）。
+# 0 頭の日は表が無く、下の empty_text の文だけになる。
 rows: "div#tmp_contents table"
 image: "img@src"
 fields:
-  breed: {label: "種類"}
-  color: {label: "毛色"}
-  sex: {label: "性別"}
-  size: {label: "体格"}
-  age: {label: "年齢"}
-  shelter_date: {label: "収容日"}
-  location: {label: "保護場所"}
-  management_no: {regex: "(\\d{2,}[-‐－–]\\d+)"}
+  breed: {label: "種類・性別", regex: "^\\s*(.+?)\\s*(?:・[^・]*)?$"}
+  sex: {label: "種類・性別", regex: "・\\s*([^・]+?)\\s*$"}
+  color: {label: "色・体格", regex: "^\\s*(.+?)\\s*(?:・[^・]*)?$"}
+  size: {label: "色・体格", regex: "・\\s*([^・]+?)\\s*$"}
+  shelter_date: {label: "保護日"}
+  location: {label: "保護された場所"}
+  note: {label: "その他"}
 empty_text:
   - "当所で保護されている猫はありません"
