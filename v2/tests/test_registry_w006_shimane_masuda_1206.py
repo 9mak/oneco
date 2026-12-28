@@ -60,7 +60,7 @@ def test_shelter_section_is_its_own_sheltered_slug_on_the_same_page() -> None:
         True,
         "mixed",
     )
-    assert (s.url, s.municipality, s.prefecture) == (URL, "島根県 益田保健所", "島根県")
+    assert (s.url, s.municipality, s.prefecture) == (URL, "島根県益田保健所", "島根県")
     # 電話は同ページの「問い合わせ先：益田保健所衛生指導課（0856-31-9552）」（譲渡の節の pref_shimane-7 と同じ）、所在地はページ下の案内欄
     assert (s.phone, s.address) == ("0856-31-9552", "〒698-0007 島根県益田市昭和町13-1")
     assert s.verified_phone_url == URL and s.verified_address_url == URL
@@ -165,7 +165,7 @@ def test_residents_handover_page_is_link_only() -> None:
         "mixed",
         None,
     )
-    assert (s.url, s.municipality, s.prefecture) == (JUUMIN, "島根県 益田保健所", "島根県")
+    assert (s.url, s.municipality, s.prefecture) == (JUUMIN, "島根県益田保健所", "島根県")
     # 電話は同ページの「益田保健所衛生指導課（0856-31-9552）」、所在地はページ下の案内欄
     assert (s.phone, s.address) == ("0856-31-9552", "〒698-0007 島根県益田市昭和町13-1")
     assert s.verified_phone_url == JUUMIN and s.verified_address_url == JUUMIN

@@ -85,7 +85,7 @@ ROW = ("shelter_date", "location", "species", "breed", "sex", "color", "age", "s
 def test_registered_with_kind_mode_and_photo(slug: str) -> None:
     s = SOURCES[slug]
     assert (s.kind, s.mode, s.photo, s.enabled, s.species) == (*KIND[slug], True, "mixed")
-    assert (s.url, s.municipality, s.prefecture) == (URL[slug], "島根県 出雲保健所", "島根県")
+    assert (s.url, s.municipality, s.prefecture) == (URL[slug], "島根県出雲保健所", "島根県")
     # 電話はどのページにも出雲保健所（動物管理課・動物担当）の 0853-21-8788、所在地はページ下の案内欄
     assert (s.phone, s.address) == (PHONE, ADDRESS)
     assert s.verified_phone_url == URL[slug] and s.verified_address_url == URL[slug]

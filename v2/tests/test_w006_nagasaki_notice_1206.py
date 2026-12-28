@@ -81,7 +81,7 @@ def test_today_has_27_children_and_4_of_them_wait_for_the_owner():
 
 def test_registry_row_for_the_notice_children():
     new, old = SOURCES[NEW], SOURCES[OLD]
-    assert new.name == "長崎犬猫ネット（保健所収容・飼い主からの連絡待ち）"
+    assert new.name == "ながさき犬猫ネット（保健所収容・飼い主からの連絡待ち）"
     assert (new.kind, new.mode, new.enabled, new.recipe) == (
         "sheltered",
         "recipe",
@@ -163,7 +163,7 @@ def test_notice_child_values_after_collection():
         f"{NAG}/animal/no-20278/",
     )
     assert (a["municipality"], a["contact_scope"], a["phone"]) == (
-        "長崎犬猫ネット",
+        "ながさき犬猫ネット",
         "operator",
         "095-895-2364",
     )

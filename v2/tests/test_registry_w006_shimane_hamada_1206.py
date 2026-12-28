@@ -57,7 +57,7 @@ def test_registered_with_kind_mode_photo_and_contacts() -> None:
             "mixed",
         ), slug
         assert (s.municipality, s.prefecture, s.phone, s.address) == (
-            "島根県 浜田保健所",
+            "島根県浜田保健所",
             "島根県",
             phone,
             ADDRESS,

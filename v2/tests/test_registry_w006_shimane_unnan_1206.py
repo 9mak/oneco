@@ -47,7 +47,7 @@ def test_registered_as_a_sheltered_recipe_with_photos_held() -> None:
         "mixed",
         "ok",
     )
-    assert (s.url, s.municipality, s.prefecture) == (URL, "島根県 雲南保健所", "島根県")
+    assert (s.url, s.municipality, s.prefecture) == (URL, "島根県雲南保健所", "島根県")
     # 電話はこのページの「電話番号:0854-42-9515」（譲渡のページ pref_shimane-4 の 0854-42-9667 とは別）、所在地はページ下の案内欄
     assert (s.phone, s.address) == ("0854-42-9515", "〒699-1396 島根県雲南市木次町里方531-1")
     assert s.verified_phone_url == URL and s.verified_address_url == URL

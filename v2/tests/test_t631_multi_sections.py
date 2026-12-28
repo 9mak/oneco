@@ -182,7 +182,7 @@ def test_yamagata_hub_page_is_not_evidence():
     assert _hits("pref_yamagata", *docs) == []
 
 
-# --- 浜松市はぴまるの丘（中央区・浜名区・天竜区の 3 節） ----------------------------------------------------------------
+# --- 浜松市動物愛護教育センター（中央区・浜名区・天竜区の 3 節） ----------------------------------------------------------------
 @pytest.mark.parametrize(
     "name", ["t631_hama_aikyou_kids_20261104.html", "t631_hama_aikyou_kids_wb20240523.html"]
 )
