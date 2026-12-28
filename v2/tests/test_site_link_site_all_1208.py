@@ -68,7 +68,7 @@ def _texts(html: str) -> list[str]:
 
 # 千葉県・千葉市・高知の単独サイト・島根県。台帳を渡した build で、台帳の link_site が動物のページと情報源の一覧に出る
 CASES = {"pref_chiba-7": ("adoption", "pref"), "city_chiba-8": ("adoption", "city"), "kochi_apc-3": ("lost", "kochi"),
-         "kochi_apc-7": ("adoption", "kochi"), "city_chiba-1": ("stray", "city"), "pref_shimane-3": ("adoption", "shimane")}
+         "kochi_apc": ("adoption", "kochi"), "city_chiba-1": ("stray", "city"), "pref_shimane-3": ("adoption", "shimane")}
 
 
 def test_registry_build_puts_the_site_name_into_all_sentences_for_any_prefecture(tmp_path: Path) -> None:
