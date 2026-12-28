@@ -177,10 +177,10 @@ def test_a_dog_left_in_old_data_is_not_shown_once_the_page_is_link_only(tmp_path
     leaked = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.suffix in (".html", ".json", ".xml", ".txt")
               and any(x in p.read_text(encoding="utf-8") for x in (STALE_ID, STALE_ARTICLE))]
     assert leaked == []
-    public = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    row = next(s for s in public["sources"] if s["slug"] == NARA_LINK)
-    assert (row["mode"], row["status"], row["count"], row["phone"], row["address"]) == ("link_only", "link_only", 0, None, None)
+    row = next(s for s in _load_build().registered_only(_data(), REGISTRY)["sources"] if s["slug"] == NARA_LINK)   # ページを組む前のデータ
+    assert (row["mode"], row["status"], row["count"]) == ("link_only", "link_only", 0)
     # 情報源の一覧には、ページへのリンクだけが残る
     sources = (out / "sources" / "index.html").read_text(encoding="utf-8")
     item = next(li for li in sources.split("<li") if SOURCES[NARA_LINK].name in li)
     assert "リンクだけ載せています" in item and SOURCES[NARA_LINK].url in item
+    assert str(SOURCES[NARA_LINK].phone) not in item and str(SOURCES[NARA_LINK].address) not in item

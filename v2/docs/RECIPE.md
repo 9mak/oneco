@@ -41,7 +41,7 @@ steps:
 
 `follow` 系の値は `セレクタ@属性`。`@属性` を省くと `@href`。
 
-`follow_all` と `pdf_links` に `skip_errors: true` を付けると、子が「ページが無い」（HTTP 404・410）ときはその 1 本だけ捨てて続ける（一覧に消えた個別ページへのリンクが残る群馬県・岐阜県）。捨てた子は `collector show` の trace（`skip <URL>: <理由>`）と report.json の `skipped` に残る（公開する data.json には出さない。2026-12-27）。
+`follow_all` と `pdf_links` に `skip_errors: true` を付けると、子が「ページが無い」（HTTP 404・410）ときはその 1 本だけ捨てて続ける（一覧に消えた個別ページへのリンクが残る群馬県・岐阜県）。捨てた子は `collector show` の trace（`skip <URL>: <理由>`）と report.json の `skipped` に残る（サイトには出さない。2026-12-27）。
 
 `follow_all` に `script_url: <正規表現>` を付けると、セレクタのリンクに加えて、文書のインラインの script（`src` の無いもの）から正規表現に合う URL も辿る（グループがあれば 1 番目）。文書と別のホストの URL は辿らない。記事が 1 件の日だけ一覧を出さず `location.href='…'` でその記事へ飛ばすサイト用（熊本市 `script_url: "location\\.href='([^']*/hpkiji/pub/detail\\.aspx\\?[^']*)'"`）。`follow_all` 以外に付けるとレシピの検査で落ちる。
 
@@ -114,7 +114,7 @@ rows: "body"
 image_if_text: ["センターで保護しています"]   # 熊本市 city_kumamoto-1・-2。記事の本文にこの文がある子だけ写真を出す
 ```
 
-- 出さない子も、ID・動物とみなす条件・種別の判定は写真を見つけたものとして進める（ID は写真の URL から作るので、出さなくなっても変わらない）。収集の結果の `image_url` は `null` にし、`photo_withheld: true` を付ける。公開する data.json にも写真の URL は残らない
+- 出さない子も、ID・動物とみなす条件・種別の判定は写真を見つけたものとして進める（ID は写真の URL から作るので、出さなくなっても変わらない）。収集の結果の `image_url` は `null` にし、`photo_withheld: true` を付ける。サイトのどのファイルにも写真の URL は残らない
 - サイトは `photo_withheld` の子を、台帳 photo が ok 以外の掲載元の子と同じ枠（「写真は自治体のページでご確認ください」・個体ページの「自治体のページで写真を見る」ボタン）にする
 - 台帳の `photo` は ok にする（出す子の根拠を note に書く）。写真を出さない子の URL を台帳 photo で止める必要は無い
 - AI 修復は `image_if_text` を消せず、文を足せない（`check_recipe_change` が拒否する。自治体が控えてほしいと言った子の写真が出てしまう）

@@ -2,7 +2,7 @@
 
 ① 2026-10-05 おまえさん判断「犬猫が判断できなければフィルターやデータに格納する必要はない」:
    種別なしの子は種別のバッジを出さず、犬・猫の絞り込みに入れず「すべて」でだけ出す。見出し・説明文は「保護中の子」のように
-   種別の語を使わない。「その他」（犬猫以外と分かっている子）とは区別する。data.json の species は null のまま
+   種別の語を使わない。「その他」（犬猫以外と分かっている子）とは区別する。収集したデータの species は null のまま
 ② 保護中には市民が保護している子もいる（千葉市 -5・越谷市 個人保護）ので「自治体や市民に保護されている子」
 """
 
@@ -101,13 +101,6 @@ def test_index_counts_include_unknown_only_in_total(tmp_path: Path):
     assert 'data-pref="佐賀県" data-all="4" data-adopt="0" data-missing="4"' in h
     stats = re.search(r'<p class="hero-stats">(.*?)</p>', h).group(1)
     assert "犬 <b>22</b> ・ 猫 <b>0</b> ・ その他 <b>2</b>" in stats
-
-
-def test_data_json_keeps_species_null(tmp_path: Path):
-    out = _build(tmp_path)
-    d = json.loads(_read(out / "data.json"))
-    got = {a["id"]: a["species"] for a in d["animals"] if a["id"] in ("nosp00000001", "other0000001")}
-    assert got == {"nosp00000001": None, "other0000001": "other"}
 
 
 def test_about_explains_animals_without_species(tmp_path: Path):

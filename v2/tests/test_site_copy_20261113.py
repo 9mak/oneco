@@ -92,9 +92,12 @@ def test_subline_does_not_repeat_what_the_headline_says():
 
 
 # --- サイト全体を組む ----------------------------------------------------------------------------------------------
+WITHHELD = "https://example.lg.jp/photo/withheld.jpg"
+
+
 def _build(tmp_path: Path) -> Path:
     extra = [
-        _a(id="withheld0001", source="pref_saga-pending"),                       # 写真を止めている掲載元（許諾待ち）の、写真のある子
+        _a(id="withheld0001", source="pref_saga-pending", image_url=WITHHELD),   # 写真を止めている掲載元（許諾待ち）の、写真のある子
         _a(id="nophoto00001", image_url=None),                                   # 掲載元にも写真が無い子
         _a(id="aichi0000001", municipality="愛知県動物愛護センター（わんにゃんナビ）", prefecture="愛知県", kind="adoption"),
         _a(id="machida00001", municipality="町田市", prefecture="東京都"),
@@ -130,10 +133,9 @@ def test_withheld_photo_says_the_photo_is_on_the_source_page(tmp_path: Path):
     pref = (out / "pref" / "佐賀県" / "index.html").read_text(encoding="utf-8")
     assert "写真は自治体の<br>ページでご確認<br>ください" in pref
     assert "見られます" not in pref and "掲載元で" not in pref
-    # data.json には内部の印を出さず、写真の URL も出さない
-    data = json.loads((out / "data.json").read_text(encoding="utf-8"))
-    w_row = next(a for a in data["animals"] if a["id"] == "withheld0001")
-    assert w_row["image_url"] is None and not any(k.startswith("_") for k in w_row)
+    # どの公開ファイルにも、内部の印と写真の URL を出さない
+    files = {p: p.read_text(encoding="utf-8") for p in out.rglob("*") if p.suffix in (".html", ".json", ".xml", ".txt")}
+    assert [p for p, text in files.items() if WITHHELD in text or "_photo_withheld" in text] == []
 
 
 def test_municipality_with_the_prefecture_in_its_name_does_not_repeat_it(tmp_path: Path):
