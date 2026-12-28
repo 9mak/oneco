@@ -31,10 +31,11 @@ def _fixture(name: str) -> str:
     return (FIX / name).read_text(encoding="utf-8")
 
 
-def test_nara_sources_are_recipe_on_the_new_domain():
-    for slug, path in (("pref_nara-1", "8439"), ("pref_nara-2", "4132"), ("pref_nara-3", "4133")):
+def test_nara_sources_are_on_the_new_domain():
+    # -1（収容犬情報）は 2026-12-28 の返事でリンクのみ（test_registry_w006_nara_iwaki_1228.py）。レシピは残し、読めることは下で確かめ続ける
+    for slug, path, mode in (("pref_nara-1", "8439", "link_only"), ("pref_nara-2", "4132", "recipe"), ("pref_nara-3", "4133", "recipe")):
         s = _source(slug)
-        assert s.mode == "recipe" and s.prefecture == "奈良県"
+        assert s.mode == mode and s.prefecture == "奈良県"
         assert s.url == f"https://www.pref.nara.lg.jp/n070/{path}.html"
     assert (_source("pref_nara-1").kind, _source("pref_nara-1").species) == ("stray", "dog")
     assert (_source("pref_nara-2").kind, _source("pref_nara-2").species) == ("adoption", "dog")

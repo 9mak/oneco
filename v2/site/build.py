@@ -976,7 +976,8 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
             f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a)) if a.get("_link_site") else "自治体の公式ページ"}を見る ↗</a>'
         )
     # 「迎える準備」枠（広告）は里親募集の子だけ。保護中・迷子・探してます の子は飼い主の元に帰るかもしれない（T506）
-    aff = (cfg.get("affiliate") or []) if kind == "adoption" else []
+    # 自治体が広告を断った掲載元（台帳の no_ads）の子には出さない（2026-12-28）
+    aff = (cfg.get("affiliate") or []) if kind == "adoption" and not a.get("_no_ads") else []
     aff_items = []
     for it in aff:
         if not isinstance(it, dict):
@@ -1545,6 +1546,7 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
         data, data_path = stripped, None
     raw_animals = [a for a in data.get("animals", []) if isinstance(a, dict)]
     link_sites = {s.get("slug"): str(s["link_site"]) for s in data.get("sources", []) if isinstance(s, dict) and s.get("link_site")}
+    no_ads = {s.get("slug") for s in data.get("sources", []) if isinstance(s, dict) and s.get("no_ads")}
     seen: set[str] = set()
     animals: list[dict[str, Any]] = []
     skipped = 0
@@ -1559,6 +1561,8 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
         mark = {"_photo_withheld": True} if aid in withheld else {}
         if a.get("source") in link_sites:
             mark["_link_site"] = link_sites[a["source"]]
+        if a.get("source") in no_ads:   # 自治体が広告を断った掲載元（台帳の no_ads）
+            mark["_no_ads"] = True
         animals.append({**a, **mark} if mark else a)
     d0 = parse_date(str(data.get("date") or "")[:10])
     _REF_DATE[:] = [d0] if d0 else []
@@ -1612,13 +1616,15 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
            for s in reg.get("sources", []) if isinstance(s, dict) and s.get("license")}
     label = {str(s.get("slug")): str(s["link_label"]) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("link_label")}
     site = {str(s.get("slug")): str(s["link_site"]) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("link_site")}
+    no_ads = {str(s.get("slug")) for s in reg.get("sources", []) if isinstance(s, dict) and s.get("no_ads")}
     sources = []
     for row in data.get("sources", []):
         s = row
         if isinstance(row, dict) and str(row.get("slug")) in photo:
             slug = str(row.get("slug"))
             # 台帳に license が無い掲載元は、収集データに残っていた license も外す（license を外した台帳の変更が次の build で効く）
-            s = {**row, "photo": photo[slug], **(lic.get(slug) or {k: None for k in ("license", "attribution") if k in row})}
+            s = {**row, "photo": photo[slug], "no_ads": slug in no_ads,
+                 **(lic.get(slug) or {k: None for k in ("license", "attribution") if k in row})}
             # リンクの語（link_label）も台帳の今の値にそろえる。台帳に無ければ収集データに残っていた値も外す
             if slug in label:
                 s["link_label"] = label[slug]
@@ -1636,15 +1642,18 @@ def merge_registry_photo(data: dict[str, Any], registry: Path) -> dict[str, Any]
 def registered_only(data: dict[str, Any], registry: Path) -> dict[str, Any]:
     """台帳（sources.yaml）に無い掲載元の行と、その掲載元の動物を落とす（2026-12-24。取り下げは POLICY.md 方針 10）。
     held の日（latest.json を書き換えない）や rollback で、台帳から外す前の日のデータから組んでも、外した掲載元を出さない。
+    台帳でリンクのみにした掲載元も同じで、動物を落とし、行はリンクのみの日の形にする（2026-12-28）。
     台帳が空なら組まない（絞れずに、外した掲載元も出てしまうため）。"""
     import yaml  # 収集側の依存。build 単体では使わないのでここで読む
 
     reg = yaml.safe_load(registry.read_text(encoding="utf-8")) or {}
-    slugs = {str(s["slug"]) for s in reg.get("sources") or [] if isinstance(s, dict) and s.get("slug")}
-    if not slugs:
+    modes = {str(s["slug"]): s.get("mode") for s in reg.get("sources") or [] if isinstance(s, dict) and s.get("slug")}
+    if not modes:
         sys.exit(f"台帳が空: {registry}（台帳に無い掲載元を絞れないので組まない）")
-    sources = [s for s in data.get("sources", []) if not isinstance(s, dict) or str(s.get("slug")) in slugs]
-    animals = [a for a in data.get("animals", []) if not isinstance(a, dict) or str(a.get("source")) in slugs]
+    link_only = {slug for slug, mode in modes.items() if mode == "link_only"}
+    sources = [{**s, "mode": "link_only", "status": "link_only", "count": 0} if isinstance(s, dict) and str(s.get("slug")) in link_only else s
+               for s in data.get("sources", []) if not isinstance(s, dict) or str(s.get("slug")) in modes]
+    animals = [a for a in data.get("animals", []) if not isinstance(a, dict) or str(a.get("source")) in modes.keys() - link_only]
     return {**data, "sources": sources, "animals": animals}
 
 

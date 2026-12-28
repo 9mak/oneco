@@ -33,6 +33,8 @@ class Source:
     # ok（規約で二次利用可か、自治体の可の返事がある。根拠を note に書く）| pending（確認が取れていない。お伺いの前も返事待ちも。写真を出さない）
     # | no（不可の返事・こちらの決まり）。T630。既定は pending（2026-11-22 POLICY.md 方針 1・2: 確認の取れていない写真は出さない）
     photo: str = "pending"
+    # 自治体が広告を断った掲載元は true（引用符なし）。その掲載元の子のページに「迎える準備」枠を出さない（奈良県。2026-12-28 POLICY.md 方針 10）
+    no_ads: bool = False
     # 写真に付ける利用許諾（T660。例: cc-by-4.0）と出典に出す名前（例: 仙台市）。photo: ok の掲載元だけに書く。
     # 値は site/build.py の LICENSES にあるものだけ。書いていない掲載元は表示を変えない
     license: str | None = None
