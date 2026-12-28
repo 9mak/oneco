@@ -1,9 +1,10 @@
-"""W006 2026-12-21: 収集の記録の文（repair・error）を、公開する data.json に載せない。
+"""W006 2026-12-21: 収集の記録の文（repair・error）を、公開するファイルに載せない。
 
 掲載元の行の repair は、読めなかった日の AI 修復の結果の文。利用額・モデル名・レシピ案の手元のパスが入る。
 error は読めなかった理由の文で、ブラウザの起動に失敗した日は、起動の記録（手元のパス）がそのまま入る（12/6 に 1 件）。
 どちらも運用の通知のための文で、通知は report-<日付>.json から読む。読めなかったことは status で分かる。
-収集の側で外さず、公開の出口（site/build.py）で外す。回線断で前日の latest.json を使う日や、過去の日へ戻す日（ops/rollback.sh）にも効く。
+公開する data.json は 2026-12-28 から日付だけにしたので（T681）、行に残っていても出ない。回線断で前日の latest.json を使う日や、
+過去の日へ戻す日（ops/rollback.sh）も同じ。
 """
 
 from __future__ import annotations
@@ -43,17 +44,19 @@ def _data() -> dict[str, Any]:
                         _source("s3", "failed", "0 頭で empty_text も無い（行 0・捨てた 0）", PROPOSED)]}
 
 
+def _public_text(out: Path) -> str:
+    return "\n".join(p.read_text(encoding="utf-8") for p in out.rglob("*") if p.suffix in (".html", ".json", ".xml", ".txt"))
+
+
 def _check(out: Path) -> None:
-    text = (out / "data.json").read_text(encoding="utf-8")
+    text = _public_text(out)
     assert [w for w in INTERNAL if w in text] == []
-    src = {s["slug"]: s for s in json.loads(text)["sources"]}
-    assert all(s.get("repair") is None and s.get("error") is None for s in src.values())
-    # 読めなかったことと、ほかの欄はそのまま
-    assert [src[k]["status"] for k in ("s1", "s2", "s3")] == ["empty", "failed", "failed"]
-    assert src["s2"]["name"] == "テスト（s2）" and src["s2"]["url"] == "https://example.lg.jp/s2"
+    # 読めなかった掲載元も、名前とリンクは情報源の一覧に出る
+    sources = (out / "sources" / "index.html").read_text(encoding="utf-8")
+    assert "テスト（s2）" in sources and "https://example.lg.jp/s2" in sources
 
 
-def test_public_data_json_has_no_repair_or_error_text(tmp_path: Path) -> None:
+def test_public_files_have_no_repair_or_error_text(tmp_path: Path) -> None:
     out = tmp_path / "dist"
     _load_build().build_site(_data(), CONFIG, out)
     _check(out)
@@ -64,16 +67,16 @@ def test_same_when_built_from_a_data_file_written_before(tmp_path: Path) -> None
     f = tmp_path / "latest.json"
     f.write_text(json.dumps(_data(), ensure_ascii=False), encoding="utf-8")
     out = tmp_path / "dist"
-    _load_build().build_site(json.loads(f.read_text(encoding="utf-8")), CONFIG, out, data_path=f)
+    _load_build().build(f, out, CONFIG)
     _check(out)
     kept = json.loads(f.read_text(encoding="utf-8"))["sources"][1]
     assert kept["repair"] == REPAIR and kept["error"] == ERROR
 
 
-def test_public_data_json_has_no_urls_of_gone_articles(tmp_path: Path) -> None:
+def test_public_files_have_no_urls_of_gone_articles(tmp_path: Path) -> None:
     """2026-12-27: 一覧に残っていて、開くと 404 だった記事の URL（skipped）も、収集の記録なので公開しない。
 
-    掲載を控えてほしいと言われた子の記事でも、消えた後に URL だけが data.json に残っていた。記録は report-<日付>.json に残る。
+    掲載を控えてほしいと言われた子の記事でも、消えた後に URL だけが公開の data.json に残っていた。記録は report-<日付>.json に残る。
     """
     url = "https://example.lg.jp/kiji/1.html"
     data = _data()
@@ -81,15 +84,5 @@ def test_public_data_json_has_no_urls_of_gone_articles(tmp_path: Path) -> None:
     data["sources"][1]["skipped"] = []
     out = tmp_path / "dist"
     _load_build().build_site(data, CONFIG, out)
-    text = (out / "data.json").read_text(encoding="utf-8")
-    assert url not in text
-    assert all(not s.get("skipped") for s in json.loads(text)["sources"])
+    assert url not in _public_text(out)
     assert data["sources"][0]["skipped"]   # 元のデータは変えない
-
-
-def test_pages_do_not_show_the_text(tmp_path: Path) -> None:
-    out = tmp_path / "dist"
-    _load_build().build_site(_data(), CONFIG, out)
-    html = "".join(p.read_text(encoding="utf-8") for p in out.rglob("*.html"))
-    assert "テスト（s2）" in html
-    assert [w for w in INTERNAL if w in html] == []

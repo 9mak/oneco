@@ -239,7 +239,7 @@ def kind_phrase(a: dict[str, Any]) -> str:
     return f"{kind_label(a)}の{species_noun(a)}"
 
 
-# 表記ゆれをそろえる（表示だけ。data.json の値は掲載元のまま）。2026-11-13 おまえさん「違和感がある文字列」
+# 表記ゆれをそろえる（表示だけ。latest.json の値は掲載元のまま）。2026-11-13 おまえさん「違和感がある文字列」
 _MIX_BREED = re.compile(r"^(?:雑|雑種|MIX|Mix|mix|ミックス|雑種\s*[(（]\s*ミックス\s*[)）]|ミックス\s*[(（]\s*雑種\s*[)）]"
                         r"|(?:MIX|Mix|mix|ミックス|雑種)\s*[(（]\s*(?:品種)?不明\s*[)）])$")   # 「MIX(品種不明)」（横須賀市）も雑種
 _SEX_WORDS = {"雄": "オス", "おす": "オス", "♂": "オス", "雌": "メス", "めす": "メス", "♀": "メス"}
@@ -1480,60 +1480,8 @@ def strip_photos(data: dict[str, Any]) -> dict[str, Any]:
     return {**data, "animals": animals}
 
 
-LINK_ONLY_PRIVATE_KEYS = ("phone", "address", "verified_phone_url", "verified_address_url")
-
-
-def strip_link_only_contacts(data: dict[str, Any]) -> dict[str, Any]:
-    """公開する data.json から、リンクのみの掲載元（台帳 mode か収集の status が link_only）の電話・所在地を外す。
-
-    リンクのみは、自治体から文章や画像の転載を断られた（久留米市・福岡市・北海道）か、個人の掲載などで、
-    ページには名前とリンクしか出していない。data.json にだけ台帳の電話・所在地が残っていたので外す（2026-11-21 T630）。
-    外すものが無ければ data をそのまま返す（呼び出し側は元のファイルをコピーできる）。
-    """
-    srcs = data.get("sources")
-    if not isinstance(srcs, list):
-        return data
-    out: list[Any] = []
-    changed = False
-    for s in srcs:
-        if (isinstance(s, dict) and "link_only" in (s.get("mode"), s.get("status"))
-                and any(s.get(k) is not None for k in LINK_ONLY_PRIVATE_KEYS)):
-            out.append({**s, **dict.fromkeys(LINK_ONLY_PRIVATE_KEYS)})
-            changed = True
-        else:
-            out.append(s)
-    return {**data, "sources": out} if changed else data
-
-
-# 収集の記録。repair（AI 修復の結果）には利用額・モデル名・レシピ案の手元のパスが、error（読めなかった理由）には
-# ブラウザの起動記録のパスが入ることがある。skipped（開くと 404 だった記事）には、掲載を控えてほしいと言われた子の記事の URL も
-# 入りうる（2026-12-27）。運用のための記録で、通知は report-<日付>.json から読む
-INTERNAL_NOTE_KEYS = ("repair", "error", "skipped")
-
-
-def strip_internal_notes(data: dict[str, Any]) -> dict[str, Any]:
-    """公開する data.json の掲載元の行から、収集の記録を外す（2026-12-21）。読めなかったことは status で分かる。
-
-    収集の側でなくここで外すのは、latest.json を前日のまま使う日（回線断）や、過去の日へ戻す日（ops/rollback.sh）にも効かせるため。
-    外すものが無ければ data をそのまま返す（呼び出し側は元のファイルをコピーできる）。
-    """
-    srcs = data.get("sources")
-    if not isinstance(srcs, list):
-        return data
-    out: list[Any] = []
-    changed = False
-    for s in srcs:
-        if isinstance(s, dict) and any(s.get(k) for k in INTERNAL_NOTE_KEYS):
-            out.append({**s, **dict.fromkeys(INTERNAL_NOTE_KEYS)})
-            changed = True
-        else:
-            out.append(s)
-    return {**data, "sources": out} if changed else data
-
-
-def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: Path | None = None) -> dict[str, int]:
-    """data（animals JSON の中身）から out/ を生成。data_path があり、公開で外すものが無いときだけ、data.json はそのファイルのコピー。
-    外すもの: 写真を出さない掲載元（台帳 photo が ok 以外）の image_url、リンクのみの掲載元の電話・所在地、収集の記録の文（repair・error）。"""
+def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path) -> dict[str, int]:
+    """data（animals JSON の中身）から out/ を生成。写真を出さない掲載元（台帳 photo が ok 以外）の image_url は、組む前に外す。"""
     cfg = {**DEFAULT_CFG, **cfg}
     prepare_out(out)
     # 掲載元には写真があるが、確認が取れるまで・不可で止めている子（枠に「写真は自治体のページでご確認ください」と出す）
@@ -1541,9 +1489,7 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
     # 子ごとに止めた子（収集で photo_withheld。熊本市の迷子: センターの子だけ写真を出す）は image_url が既に無く、同じ枠・ボタンにする
     withheld = {str(a.get("id")) for a in data.get("animals", [])
                 if isinstance(a, dict) and ((a.get("source") in hidden and a.get("image_url")) or a.get("photo_withheld"))}
-    stripped = strip_photos(data)
-    if stripped is not data:
-        data, data_path = stripped, None
+    data = strip_photos(data)
     raw_animals = [a for a in data.get("animals", []) if isinstance(a, dict)]
     link_sites = {s.get("slug"): str(s["link_site"]) for s in data.get("sources", []) if isinstance(s, dict) and s.get("link_site")}
     no_ads = {s.get("slug") for s in data.get("sources", []) if isinstance(s, dict) and s.get("no_ads")}
@@ -1556,7 +1502,7 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
             skipped += 1
             continue
         seen.add(aid)
-        # ページを組むときだけ使う印。data.json（data の dict）には入れない
+        # ページを組むときだけ使う印。元のデータ（data の dict）には入れない
         # リンクの文の「自治体のページ」を、台帳の link_site（その県のホームページ等）にする印も同じ
         mark = {"_photo_withheld": True} if aid in withheld else {}
         if a.get("source") in link_sites:
@@ -1592,11 +1538,9 @@ def build_site(data: dict[str, Any], cfg: dict[str, Any], out: Path, data_path: 
     write(out, "style.css", CSS.strip() + "\n")
     if STATIC_DIR.is_dir():
         shutil.copytree(STATIC_DIR, out, dirs_exist_ok=True)
-    public = strip_internal_notes(strip_link_only_contacts(data))
-    if data_path is not None and public is data:
-        shutil.copyfile(data_path, out / "data.json")
-    else:
-        write(out, "data.json", json.dumps(public, ensure_ascii=False, indent=1))
+    # 公開する data.json は日付だけ（2026-12-28 T681）。動物の行も掲載元の行も入れない（だれでも 1 つのファイルで全部を持っていけたため）。
+    # 読むのは、更新が止まったのを見張る .github/workflows/v2-deadman.yml と ops/rollback.sh だけ
+    write(out, "data.json", json.dumps({"date": data.get("date")}))
     write(out, MARKER, f"{datetime.now().isoformat(timespec='seconds')} {data.get('date', '')}\n")
     return {"animals": len(animals), "prefectures": len(by_pref), "sources": len(data.get("sources", [])), "skipped": skipped}
 
@@ -1664,7 +1608,7 @@ def has_license(data: dict[str, Any]) -> bool:
 def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
           registry: Path | None = None) -> dict[str, int]:
     """ファイルから読んで build_site。cfg は dict か config.json のパス（None なら既定）。
-    registry を渡すと、台帳に無い掲載元を落とし、台帳の photo を合流させてから生成する（data.json も書き直す）。"""
+    registry を渡すと、台帳に無い掲載元を落とし、台帳の photo を合流させてから生成する。"""
     if not isinstance(cfg, dict):
         cfg = load_config(cfg if isinstance(cfg, Path) else DEFAULT_CONFIG)
     try:
@@ -1676,9 +1620,9 @@ def build(data_path: Path, out: Path, cfg: dict[str, Any] | Path | None = None,
     if registry is not None:
         # 台帳に無い掲載元（取り下げで外した行など）は、前の日の latest.json に残っていても出さない（held の日・rollback）
         data = registered_only(data, registry)
-        # 台帳を渡したときは常に合流後のデータで組む（link_site と link_label も台帳から入るため）。data.json は合流後の形で書き直す
-        return build_site(merge_registry_photo(data, registry), cfg, out, data_path=None)
-    return build_site(data, cfg, out, data_path=data_path)
+        # 台帳を渡したときは常に合流後のデータで組む（link_site と link_label も台帳から入るため）
+        data = merge_registry_photo(data, registry)
+    return build_site(data, cfg, out)
 
 
 def main(argv: list[str] | None = None) -> int:
