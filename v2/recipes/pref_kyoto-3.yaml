@@ -1,20 +1,23 @@
-# 京都府 山城南保健所（飼い主不明動物）— single_page（京都府 CMS 共通テンプレート、犬猫混在）
-# 収容中: div#tmp_contents 内に table が動物 1 頭 = 1 個で並ぶ想定。種類欄の「犬」「猫」で species を決める。
-# 現状（2026-09 確認）は 0 頭で「現在、当所で保護されている動物はありません。」の告知文のみ。
+# proposal: run の日付 2026-12-28・元の失敗理由 0 頭で empty_text も無い（行 1・捨てた 1）・取れた頭数 1・採用条件は次の行（人が差分を見て recipes/ へ反映する。今日の HTML は <slug>.today.html）
+# 採用条件: 合格 a 必須項目・b 重複・c 行数・v1 見出し語・v2 日付・v3 現行の指定を保つ / 飛ばした d 回帰（保存 HTML なし）・v4 旧新比較（旧レシピが読めた保存ページが無い） / 回帰未確認 / 半自動の対象外（旧新の比較ができていない。draft のまま人が見る）
+# claude note: 表の項目名は「保護日」「保護された場所」「種類・性別」「色・体格」「その他」で、旧 label（収容日・毛色・保護場所 等）が当たりませんでした。写真も無いため唯一の行が捨てられていたので、label を実際の項目名に合わせ、保護日を shelter_date に取るようにしました。「種類・性別」「色・体格」は regex で種類／性別と毛色／体格に分け、種別は「種類・性別」欄の犬・猫で決め、管理番号の無いページで電話番号にも当たりうる management_no の regex は外しました（0 頭の文言は従来のまま）。
+# claude model: claude-opus-5-5
+# 1 頭 = div#tmp_contents 内の table 1 個（縦並びの表: 保護日／保護された場所／種類・性別／色・体格／その他／掲載日）。
+# 写真が無い子も「保護日」を shelter_date に取って動物として通す。種別は「種類・性別」欄（成犬（雑種）・メス 等）の犬・猫で決める。
+# 0 頭の日は表が無く「現在、当所で保護されている動物はありません。」の文だけ（2026-09 確認）。
 rows: "div#tmp_contents table"
 image: "img@src"
 fields:
-  species: {label: "種類"}
-  breed: {label: "種類"}
-  color: {label: "毛色"}
-  sex: {label: "性別"}
-  size: {label: "体格"}
-  age: {label: "年齢"}
-  shelter_date: {label: "収容日"}
-  location: {label: "保護場所"}
-  management_no: {regex: "(\\d{2,}[-‐－–]\\d+)"}
+  species: {label: "種類・性別"}
+  breed: {label: "種類・性別", regex: "^\\s*(\\S+)・"}
+  sex: {label: "種類・性別", regex: "(オス|メス|雄|雌|♂|♀)"}
+  color: {label: "色・体格", regex: "^\\s*(\\S+)・"}
+  size: {label: "色・体格", regex: "・\\s*([^・\\s]+)\\s*$"}
+  shelter_date: {label: ["保護日", "収容日"]}
+  location: {label: ["保護された場所", "保護場所"]}
+  note: {label: ["その他", "特徴", "備考"]}
 species:
   from: field
-  map: {"犬": dog, "猫": cat}
+  map: {"犬": dog, "猫": cat, "イヌ": dog, "ネコ": cat, "いぬ": dog, "ねこ": cat}
 empty_text:
   - "当所で保護されている動物はありません"
