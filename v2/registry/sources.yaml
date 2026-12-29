@@ -2870,10 +2870,13 @@ sources:
   name: 岡山市（保護動物情報）
   municipality: 岡山市
   prefecture: 岡山県
-  phone: null
-  address: null
-  note: "2026-11-02 岡山市から、写真の表示はしてよいと返事（T630）。 2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
+  phone: 086-803-1259
+  address: 〒700-8546 岡山市北区鹿田町一丁目1番1号
+  note: "2026-11-02 岡山市から、写真の表示はしてよいと返事（T630）。 2026-12-29 入口の一覧には無いが、読んでいる保護犬・保護猫の一覧のページに電話と所在地が書いてあるので、戻した（T702。犬は「保健所にて保護されている」とあり、書いてある所在地も保健所）。 2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
   url: https://www.city.okayama.jp/kurashi/category/1-15-1-0-0-0-0-0-0-0.html
+  verified_at: '2026-12-29'
+  verified_phone_url: "https://www.city.okayama.jp/kurashi/0000016464.html"
+  verified_address_url: "https://www.city.okayama.jp/kurashi/0000016464.html"
   kind: sheltered
   species: mixed
   mode: recipe
@@ -2938,12 +2941,13 @@ sources:
   name: 島根県松江保健所（収容動物）
   municipality: 島根県松江保健所
   prefecture: 島根県
-  phone: null
-  address: 〒690-0011 島根県松江市東津田町1741-3（松江保健所。いきいきプラザ島根3階。電話は動物愛護推進課）
-  note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
+  phone: 0852-61-8875
+  address: 〒690-0011 島根県松江市東津田町1741-3（いきいきプラザ島根３階）
+  note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-12-29 電話を、同じ保健所の収容の一覧のページ（pref_shimane-2）に「保護・収容動物についてのお問い合わせ先」と書いてある動物愛護推進課の番号に戻した。このページには代表番号しか無い。所在地はページの書き方に直した（T702）。 2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
   url: https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/
-  verified_at: '2026-10-15'
-  verified_address_url: "https://www.pref.shimane.lg.jp/matsue_hoken/"
+  verified_at: '2026-12-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html"
   kind: sheltered
   species: mixed
   mode: recipe
@@ -2962,11 +2966,12 @@ sources:
   name: 島根県松江保健所（収容動物の表）
   municipality: 島根県松江保健所
   prefecture: 島根県
-  phone: null
-  address: 〒690-0011 島根県松江市東津田町1741-3（松江保健所。いきいきプラザ島根3階。電話は動物愛護推進課）
+  phone: 0852-61-8875
+  address: 〒690-0011 島根県松江市東津田町1741-3（いきいきプラザ島根３階）
   url: https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html
-  verified_at: '2026-10-15'
-  verified_address_url: "https://www.pref.shimane.lg.jp/matsue_hoken/"
+  verified_at: '2026-12-29'
+  verified_phone_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html"
+  verified_address_url: "https://www.pref.shimane.lg.jp/infra/nature/animal/matsue_hoken/doubutu/hogozyouhou_kakobunn/syuyouari.html"
   kind: sheltered
   species: mixed
   mode: recipe
@@ -2975,7 +2980,7 @@ sources:
   link_label: 島根県公式ホームページへ
   link_site: 島根県公式ホームページ
   photo: ok
-  note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-10-07 T521 ゲート（judgeB2 F-01）。2023〜2026-02 は収容した子をこの表のページに載せていた。pref_shimane（現行一覧から 1 頭 1 ページ）と別に、表の作りに戻る日に備えて読む。2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
+  note: "2026-10-27 松江保健所から、掲載・表示方法とも問題ないと返事（T630）。 2026-12-29 電話を、このページに「保護・収容動物についてのお問い合わせ先」と書いてある動物愛護推進課の番号に戻した。10/18 の突合は pref_shimane のページだけを見ていた。所在地はページの書き方に直した（T702）。 2026-10-07 T521 ゲート（judgeB2 F-01）。2023〜2026-02 は収容した子をこの表のページに載せていた。pref_shimane（現行一覧から 1 頭 1 ページ）と別に、表の作りに戻る日に備えて読む。2026-10-18 掲載元ページに電話が無いので外した（T628。別資料の値は載せない）"
 - slug: pref_shimane-3
   name: 島根県松江保健所（譲渡動物情報）
   municipality: 島根県松江保健所
@@ -5808,10 +5813,13 @@ sources:
   name: 茨城県（収容中の動物たち）
   municipality: 茨城県
   prefecture: 茨城県
-  phone: null
-  address: null
-  note: "2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
+  phone: 0296-72-1200
+  address: 〒309-1606 茨城県笠間市日沢47
+  note: "2026-12-29 いまのページの下の「このページに関するお問い合わせ」に動物指導センターの電話と所在地が書いてあるので、戻した（T702）。 2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
   url: https://www.pref.ibaraki.jp/hokenfukushi/doshise/hogo/syuuyou.html
+  verified_at: '2026-12-29'
+  verified_phone_url: "https://www.pref.ibaraki.jp/hokenfukushi/doshise/hogo/syuuyou.html"
+  verified_address_url: "https://www.pref.ibaraki.jp/hokenfukushi/doshise/hogo/syuuyou.html"
   kind: sheltered
   species: mixed
   mode: recipe
@@ -5829,10 +5837,13 @@ sources:
   name: 茨城県（迷い犬・猫情報）
   municipality: 茨城県
   prefecture: 茨城県
-  phone: null
-  address: null
-  note: "2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない） T656 直し 2 回目（2026-11-21）。返還済みの印「おうちに帰れたワン！」の文字が PDF で崩れる（雑種帰れた犬ワ猫種ン！）と除けず、26-0835 が 11/20 まで載っていたので、崩れても残る「帰れた」を捨てる印にした。"
+  phone: 0296-72-1200
+  address: 〒309-1606 茨城県笠間市日沢47
+  note: "2026-12-29 いまのページの下の「このページに関するお問い合わせ」に動物指導センターの電話と所在地が書いてあるので、戻した（T702）。 2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない） T656 直し 2 回目（2026-11-21）。返還済みの印「おうちに帰れたワン！」の文字が PDF で崩れる（雑種帰れた犬ワ猫種ン！）と除けず、26-0835 が 11/20 まで載っていたので、崩れても残る「帰れた」を捨てる印にした。"
   url: https://www.pref.ibaraki.jp/hokenfukushi/doshise/hogo/kouji.html
+  verified_at: '2026-12-29'
+  verified_phone_url: "https://www.pref.ibaraki.jp/hokenfukushi/doshise/hogo/kouji.html"
+  verified_address_url: "https://www.pref.ibaraki.jp/hokenfukushi/doshise/hogo/kouji.html"
   kind: stray
   species: mixed
   mode: recipe
@@ -5850,9 +5861,12 @@ sources:
   name: 茨城県（収容中の子犬・子猫たち）
   municipality: 茨城県
   prefecture: 茨城県
-  phone: null
-  address: null
+  phone: 0296-72-1200
+  address: 〒309-1606 茨城県笠間市日沢47
   url: https://www.pref.ibaraki.jp/hokenfukushi/doshise/kanri/20190418.html
+  verified_at: '2026-12-29'
+  verified_phone_url: "https://www.pref.ibaraki.jp/hokenfukushi/doshise/kanri/20190418.html"
+  verified_address_url: "https://www.pref.ibaraki.jp/hokenfukushi/doshise/kanri/20190418.html"
   kind: sheltered
   species: mixed
   mode: recipe
@@ -5860,7 +5874,7 @@ sources:
   enabled: true
   link_site: 茨城県公式ホームページ
   photo: pending
-  note: "2026-10-04 追加。成犬・成猫の PDF（pdf-1）に入っていない子犬・子猫が収容日ごとの koinu*.pdf にだけ載る（当日 9 頭）。2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない） T656 直し 2 回目（2026-11-21）。pref_ibaraki_pdf-2 と同じ形式なので、返還済みの印を崩れても残る「帰れた」に直した。"
+  note: "2026-12-29 いまのページの下の「このページに関するお問い合わせ」に動物指導センターの電話と所在地が書いてあるので、戻した（T702）。 2026-10-04 追加。成犬・成猫の PDF（pdf-1）に入っていない子犬・子猫が収容日ごとの koinu*.pdf にだけ載る（当日 9 頭）。2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない） T656 直し 2 回目（2026-11-21）。pref_ibaraki_pdf-2 と同じ形式なので、返還済みの印を崩れても残る「帰れた」に直した。"
 - slug: animal_net_nagasaki-1
   name: ながさき犬猫ネット（募集中一覧・保健所収容）
   municipality: ながさき犬猫ネット
@@ -6126,7 +6140,7 @@ sources:
   prefecture: 青森県
   phone: null
   address: null
-  note: "2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
+  note: "2026-12-29 電話は、子ごとの「連絡先」の欄（預かっている駐在の番号）から読む（T702）。所在地はページに無い。 2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
   url: http://www.aomori-animal.jp/01_MAIGO/Shuyo.html
   verified_at: '2026-10-15'
   kind: sheltered

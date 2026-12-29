@@ -166,11 +166,12 @@ def test_titles_and_alts_do_not_nest_parentheses(tmp_path: Path):
     assert 'alt="雑種の犬（オス）"' in h        # 写真の alt には種別を足す（読み上げで犬か猫か分かる。#123 F-03）。自治体名は本文にあるので重ねない
 
 
-def test_only_kumamoto_recipes_read_a_phone_per_animal():
-    # 子ごとの電話を読むのは熊本県動物愛護センターだけ。三重（mie_dakc）は運営元の電話・所在地の組なので読まない（#123 F-01）
+def test_only_kumamoto_and_aomori_recipes_read_a_phone_per_animal():
+    # 子ごとの電話を読むのは、預かっている施設の番号が子ごとに書いてある掲載元だけ（熊本県動物愛護センターと、2026-12-29 に足した
+    # 青森県動物愛護センターの収容情報。W006 T702）。三重（mie_dakc）は運営元の電話・所在地の組なので読まない（#123 F-01）
     have = sorted(p.stem for p in (ROOT / "recipes").glob("*.yaml") if re.search(r"(?m)^  phone:", p.read_text(encoding="utf-8")))
     # -9・-10 は 2026-11-17 に足した保護犬・保護猫（type_id:3）。同じテンプレートなので子ごとの電話を読む
-    assert have == ["kumamoto_doubutuaigo-1", "kumamoto_doubutuaigo-10", "kumamoto_doubutuaigo-2", "kumamoto_doubutuaigo-7",
+    assert have == ["aomori_animal", "kumamoto_doubutuaigo-1", "kumamoto_doubutuaigo-10", "kumamoto_doubutuaigo-2", "kumamoto_doubutuaigo-7",
                     "kumamoto_doubutuaigo-8", "kumamoto_doubutuaigo-9"]
 
 
