@@ -18,7 +18,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from .fetch import FakeFetcher
+from .fetch import FakeFetcher, FetchError
 from .registry import ROOT
 
 log = logging.getLogger("collector")
@@ -35,6 +35,7 @@ class RecordingFetcher:
     def __init__(self, inner: Any) -> None:
         self.inner = inner
         self.pages: dict[str, Any] = {}
+        self.failed: dict[str, int | None] = {}   # 開けなかった URL → HTTP の番号（AI への問いに添える。T704）
         self.rendered = False
         self._posts = 0
 
@@ -46,7 +47,11 @@ class RecordingFetcher:
         return page
 
     def get(self, url: str, *args: Any, **kw: Any) -> Any:
-        page = self.inner.get(url, *args, **kw)
+        try:
+            page = self.inner.get(url, *args, **kw)
+        except FetchError as e:
+            self.failed[url] = e.info.status
+            raise
         self.pages[url] = page
         return page
 

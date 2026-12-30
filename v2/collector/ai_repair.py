@@ -789,13 +789,15 @@ def repair(
     last_ok_count: int | None = None,
     attempt: dict | None = None,
     claude_ask: claude_fallback.Ask | None = None,
+    zero_ok: bool = True,
 ) -> RepairResult:
     """1 回だけ AI にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する（本体は _repair）。
     claude_ask（Claude API）を渡されたら Claude API だけを使い、agy は探さない・呼ばない・失敗しても agy でやり直さない。
-    claude_ask を渡すのは夜の収集（run.py）と、--claude を付けた `collector repair`。渡されなければ agy（2026-12-13）。"""
+    claude_ask を渡すのは夜の収集（run.py）と、--claude を付けた `collector repair`。渡されなければ agy（2026-12-13）。
+    zero_ok=False は、AI が先に「子がいる」と読んだ晩（night_ask。T704）。新レシピが 0 頭なら、0 頭の文の案も残さない。"""
     meta: dict[str, str] = {}
     r = _repair(source, fetcher, error, ask, save, run_date, proposals_dir, last_ok_dir, last_ok_count, attempt,
-                claude_ask, meta)
+                claude_ask, meta, zero_ok)
     r.llm = meta.get("llm", "agy")
     r.llm_note = meta.get("llm_note", "")
     return r
@@ -814,6 +816,7 @@ def _repair(
     attempt: dict | None = None,
     claude_ask: claude_fallback.Ask | None = None,
     meta: dict[str, str] | None = None,
+    zero_ok: bool = True,
 ) -> RepairResult:
     """1 回だけ AI（Claude API か agy）にレシピを書かせ、検査と試行を通った案を data/proposals/<slug>.yaml に保存する。
     recipes/<slug>.yaml は書かない。save=False なら案も書かない（試すだけ）。
@@ -935,6 +938,9 @@ def _repair(
     if attempt is not None:
         attempt["reached"] = "ran"
     empty: dict[str, Any] | None = None
+    if not res.animals and not zero_ok:
+        return RepairResult(slug, "failed", error=f"AI は子がいると読んだのに、新レシピは 0 頭（行 {res.rows}・捨てた {len(res.dropped)}）",
+                            recipe_text=recipe_text, note=note)
     if not res.animals:
         # 0 頭: AI のレシピは使わず、確かめた文だけを今のレシピに足した案にする（T671）。できなければ今までどおり捨てる
         try:
