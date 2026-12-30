@@ -21,8 +21,14 @@ species:
 steps:
   - follow_all: "div.list-area a[href*='/animal/no-']@href"
 rows: "body"
+# 2026-12-30（T705）方針 21: 備考に「☆（12/11）無事見つかったとの連絡がありました☆」と書かれた子は載せない（No.20286）。「見つかりましたら、ご連絡を」の子は載せる。
+# 全部の子が見つかった日は、個別ページの見出しの枠（empty_container。-1・-5 と同じ）が残っていることで 0 頭と確定する。
+row_filter:
+  field_lacks: {found: ["無事"]}
+empty_container: "ul.detail-header"
 image: "ul.detail-img img@src"
 fields:
+  found: {regex: "(無事[にも、]?(?:見つか|帰|戻|保護)[^。]{0,6}(?:った|ました|された)(?!ら))"}   # 除外判定用。animals には出ない
   management_no: {regex: "No\\.(\\d+)"}
   breed: {regex: "品種\\s*(\\S+)"}
   sex: {regex: "性別\\s*(\\S+)"}

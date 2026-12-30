@@ -11,12 +11,21 @@ steps:
   - follow_all: "#contents-in ul.level1col2 li.page a:not([href*='/lost/25529'])@href"
     skip_errors: true
 rows: "#contents-in div.cmstag:-soup-contains('収容日'), #contents-in div.wysiwyg:-soup-contains('収容日'):not(div.cmstag div.wysiwyg)"
+# 2026-12-30（T705）方針 21: 子ページの項目の中か h1 に「※無事飼い主の元へ戻りました」と書かれた子は載せない（2026-11-09 収容の犬）。
+# 載っている子が全部返った日は、子ページの項目の枠（empty_container）が残っていることで 0 頭と確定する。
+row_filter:
+  field_lacks: {returned: ["主"]}
+empty_container: "#contents-in div.cmstag, #contents-in div.wysiwyg"
 image: "img@src"
 species:
   from: heading
   selector: "h1"
   map: {"犬": dog, "猫": cat}
 fields:
+  returned:   # 除外判定用。animals には出ない
+    join:
+      - {regex: "(飼い?主[^。]{0,10}(?:戻りました|戻った|返還(?:しました|されました|済)))"}
+      - {from: heading, selector: "h1", regex: "(飼い?主[^。]{0,10}(?:戻りました|戻った|返還(?:しました|されました|済)))"}
   shelter_date: {regex: "収容日[:：]\\s*(\\S+)"}
   location: {regex: "収容場所[:：]\\s*(\\S+)"}
   size: {regex: "(?:体格・)?大きさ[:：]\\s*(\\S+)"}
