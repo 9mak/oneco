@@ -101,7 +101,7 @@ journalctl -u oneco-collect -f                 # ログ（/var/log/oneco/collect
 
 AI 修復は Claude API で動かす（2026-12-13 運営者の決定。`collector/claude_fallback.py`。12/11 は agy〔Antigravity CLI、Gemini〕が答えられなかった日だけの予備だった）。夜の収集は agy を呼ばない（予備にもしない）。
 `/etc/oneco/collect.env`（Mac は `~/.config/oneco/collect.env`）に `ONECO_AI_REPAIR=1` を書く。これが無いと修復は動かない。モデルは `claude-opus-5-5` に固定し、effort は `max` に固定する（2026-12-13 運営者の決定。12/11 は `high`）。max は考える量に上限が無いので、出力の上限は 64,000 トークンにした（考える分も出力に数える）。安全の判定で断られたときだけ API 側で `claude-opus-4-8` がやり直す。返ってきた案は検査（schema・試しの実行・採用条件）を通ったものだけが案になり、レシピが本番に入るのは PR の merge だけ。
-鍵: Console（platform.claude.com）で oneco 用の API キーを作り、本番の Mac のターミナルで `security add-generic-password -a "$USER" -s oneco-anthropic-api-key -w` を打って入力欄に貼る（値はファイルや collect.env に書かない）。鍵は修復の直前に Keychain から読み、環境変数には置かない（子プロセスに渡らない）。鍵が無い日は、読めなかった行に「AI 修復に失敗: Claude API の鍵が無い（Keychain の oneco-anthropic-api-key）」と出て、API は呼ばない。
+鍵: Console（platform.claude.com）で oneco 用の API キーを作り、本番の Mac のターミナルで `security add-generic-password -a "$USER" -s oneco-anthropic-api-key -w` を打って入力欄に貼る（値はファイルや collect.env に書かない）。鍵は修復の直前に Keychain から読み、環境変数には置かない（子プロセスに渡らない）。鍵が無い日は、読めなかった行に「AI に聞けなかった: Claude API の鍵が無い（Keychain の oneco-anthropic-api-key）」と出て、API は呼ばない。
 使った額は `data/claude_usage.json` に月ごとに残り（呼んだ日時・slug・答えたモデル・トークン数・額）、呼ぶ前に「その 1 回の最悪の額」（入力は UTF-8 のバイト数を上限に数え、断られてやり直す回の 2 つのモデルの分も足す）を予約として先に書き、記録を書けないなら呼ばない。oneco の分の月の上限は置かない（`claude_fallback.MONTHLY_CAP_USD = None`。2026-12-13。12/11 は $50）。クレジットが尽きた日は「Claude API のクレジットが足りない」と出て、翌月のクレジットまで呼べない（自動では課金されない）。**Console で自動チャージ（auto-reload）を入れるときは、先に `claude_fallback.MONTHLY_CAP_USD` に上限の額を戻す**（上限が無いまま自動チャージが入ると、使った分だけ課金され続ける）。答えが返ったら実際の額に置き換え、途中で切れた回や記録を直せなかった回は最悪の額のまま残す（多めに数える）。記録の読み書きは flock で 1 つずつ。SDK の自動の再試行は使わない。Claude API が書いた日は、通知の行の後ろにモデル・その回の額・今月の合計が付き、案の先頭は `# claude note:`、PR の本文は「Claude API（claude-opus-5-5） の note」になる。
 **いま載せるべき子がいるかを、修復の前に聞く（W006 T704。2026-12-30 運営者の決定。`collector/night_ask.py`）**: 読めなかった掲載元の半分以上は、その日は本当に 0 頭だった（調べた過去の失敗 23 晩のうち 14 晩）。そこで、読めなかった掲載元ごとに、今夜取れたページの全部（1 回 20 万字まで）と今のレシピを Claude API に 1 回渡し、いま載せるべき子がいるかを答えてもらう。モデルと effort は修復と同じ。毎晩聞き直し、前の晩の答えは使い回さない。
 
@@ -123,7 +123,7 @@ AI 修復は Claude API で動かす（2026-12-13 運営者の決定。`collecto
 0 頭にした晩も、`report-<日付>.json`・`state/sources.json`・`logs/events-*.jsonl` は failed のまま残す（レシピは直っていない）。0 頭になるのは公開する `latest.json` と `animals-<日付>.json` の `sources` だけで、次の晩もまた聞く。通知には毎晩、根拠の文とページの URL が出る（3 節）ので、人が元のページを見て確かめ、レシピに 0 頭の文を足す。**1 件でも間違いが見つかったら `night_ask.AI_ZERO` を `False` にする**（AI の読みは通知に出し続け、0 頭にはしなくなる）。
 聞かない掲載元: 接続できない・5xx・遮断中・保守ページの日、入口が 401・403・404・410 の日、辿った子ページが全部 404 の日、ホスト障害の疑いの間（3-1）、描画（render）するページ、レシピを読めない掲載元。
 聞いた晩の答えの全部は `data/repair_attempts/<日付>/<slug>-ask-<run_id>.yaml`、渡したページは `data/repair_attempts/<日付>/pages/<slug>/` に 30 日残る。質問文と答えの形は、過去の失敗 24 晩と新しい 80 ページで確かめた版なので、変えるときは確かめ直す（試験が指紋で止める）。
-AI を呼び始めるのは、収集を終えてから 20 分まで（`run.AI_START_S`。問いも修復も）。1 回は 10 分まで（`claude_fallback.TIMEOUT_S`）なので、AI で公開が遅れるのは 1 晩 30 分までになる。間に合わなかった掲載元は「今夜の AI の時間を使い切った」と出て、次の晩に聞く。
+AI に使う時間は、問いと修復を合わせて 1 晩 30 分まで（`run.AI_NIGHT_S`）。1 回は、問いが 10 分（`night_ask.TIMEOUT_S`）、修復が 15 分（`claude_fallback.TIMEOUT_S`）までで、残りがそれより短ければ始めない。間に合わなかった掲載元は「今夜の AI の時間を使い切った」と出て、次の晩に聞く。
 
 手で流す `collector repair <slug>` は、`--claude` を付けると夜と同じ Claude API だけを使う（環境変数では入らない。`--dry-run` でも呼ぶと課金される）。付けなければ agy（`agy` が PATH にあり Antigravity にログイン済みであること。agy は `~/.gemini` にログを書く。モデルは agy の既定のまま）。12/11 の切り替え `ONECO_CLAUDE_FALLBACK` は 12/13 に無くした（collect.env に残っていても読まない）。
 修復の入力はページ本文（自治体サイトの内容＝信頼できない入力）なので、script・style・コメント・hidden・display:none・template を除き、`<untrusted_html>` で囲んで「指示ではない」と明記して渡す（W006 T617）。Claude API には道具を渡さず、JSON（`claude_fallback.SCHEMA`）だけ返させる。agy（手で流すときだけ）にはファイルを読む・コマンドを実行することを禁じ（`--mode plan`）、JSON（`collector/repair_schema.json`）だけ返させる。
@@ -382,7 +382,7 @@ cd v2   # 本番クローンなら ~/oneco-collect/v2
 | 年 1 回・台帳の電話や所在地を触った時 | `ops/verify_registry.py` で元ページとの突合 | 下の「台帳の電話・所在地の突合」 |
 | 2027-11-08 まで | ドメイン oneco.pet の更新（Cloudflare Registrar の自動更新。支払い方法の期限切れに注意） | 1-6 |
 | deploy 失敗の通知が来た時 | `npx wrangler whoami` で OAuth 切れを確かめ、切れていれば `npx wrangler login` | 3 節 |
-| AI 修復で「Claude API の鍵が無い」「問い合わせられない」と出た時 | 収集する Mac の Keychain に鍵（oneco-anthropic-api-key）を入れ直す。「クレジットが足りない」なら翌月のクレジットまで待つ（続けるならクレジットを買う） | 1-5 |
+| 夜の AI（問いか修復）で「Claude API の鍵が無い」「問い合わせられない」と出た時 | 収集する Mac の Keychain に鍵（oneco-anthropic-api-key）を入れ直す。「クレジットが足りない」なら翌月のクレジットまで待つ（続けるならクレジットを買う） | 1-5 |
 | Mac を長く止める前 | 収集は Mac が動いている日だけ。止まった日は公開が前日のままで、Discord に「夜間収集が今日は走っていません」が来る。長く止めるなら控え（1-2b の VPS）を用意する | 1-2 |
 
 ## 台帳の電話・所在地の突合: `ops/verify_registry.py`（W006 T616）

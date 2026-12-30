@@ -496,7 +496,7 @@ def test_the_night_has_a_time_limit(tmp_path, monkeypatch):
     a, b = _src(tmp_path, "w1"), _src(tmp_path, "w2", "https://b.example.jp/")
     n = Night(tmp_path, monkeypatch, a, b)
     n.run("2026-12-01", {a.url: ANIMALS, b.url: ANIMALS})
-    monkeypatch.setattr(run_mod, "AI_START_S", 0.05)
+    monkeypatch.setattr(run_mod, "AI_NIGHT_S", night_ask.TIMEOUT_S + 0.05)   # 問いを始められるのは 0.05 秒まで
 
     def slow(system: str, user: str, label: str) -> dict:
         n.asked.append((label, user))
@@ -645,20 +645,34 @@ def test_the_question_uses_its_own_schema_and_the_same_model_and_effort(tmp_path
     assert calls[0]["model"] == "claude-opus-5-5"
 
 
-def test_a_call_that_does_not_come_back_is_given_up(tmp_path, monkeypatch):
+def test_a_call_that_does_not_come_back_is_given_up(tmp_path):
     """SDK の timeout は次の 1 バイトを待つ時間で、全体の時間は縛れない。過ぎたら待つのをやめ、最悪の額の予約を残す。"""
-    monkeypatch.setattr(claude_fallback, "TIMEOUT_S", 0.05)
     factory, _ = _client(lambda: time.sleep(1))
     t = time.monotonic()
-    with pytest.raises(RepairError, match="時間切れ"):
-        claude_fallback.ask("S", "U", label="w1", key="k", client_factory=factory, usage_file=tmp_path / "u.json", now=datetime(2026, 12, 31))
+    with pytest.raises(PaidRepairError, match="時間切れ"):   # 数える失敗。同じページで毎晩払い続けない（3 回で隔離）
+        claude_fallback.ask("S", "U", label="w1", key="k", client_factory=factory, usage_file=tmp_path / "u.json",
+                            now=datetime(2026, 12, 31), timeout_s=0.05)
     assert time.monotonic() - t < 0.8
     call = json.loads((tmp_path / "u.json").read_text(encoding="utf-8"))["2026-12"]["calls"][0]
     assert call["reserved"] is True and call["usd"] > 2
 
 
-def test_one_call_waits_at_most_ten_minutes():
-    assert claude_fallback.TIMEOUT_S == 600 and run_mod.AI_START_S + claude_fallback.TIMEOUT_S == 30 * 60   # 合わせて 1 晩 30 分まで
+def test_the_question_waits_ten_minutes_and_the_repair_fifteen(tmp_path, monkeypatch):
+    """修復は出力が長い（本番の 12 月は 6 万トークン・9〜10 分の回が 6 回）。問いと同じ 10 分で切ると、払った答えを捨てる。"""
+    seen: list[float] = []
+    monkeypatch.setattr(claude_fallback, "ask", lambda *a, timeout_s, **k: seen.append(timeout_s) or {})
+    claude_fallback.make_ask(night_ask.SCHEMA, "読んだ", night_ask.TIMEOUT_S)("S", "U", "w1")
+    claude_fallback.make_ask()("S", "U", "w1")
+    assert seen == [600, 900] and run_mod.AI_NIGHT_S == 30 * 60
+
+
+def test_a_repair_that_would_end_after_the_night_is_not_started(night, monkeypatch):
+    """問いは残り 10 分、修復は残り 15 分あるときだけ始める。どちらも 1 晩の 30 分を超えない。"""
+    night.run("2026-12-01", ANIMALS)
+    monkeypatch.setattr(run_mod, "AI_NIGHT_S", night_ask.TIMEOUT_S + 60)
+    night.run("2026-12-02", _page(_li("26-0101"), ul="cards"), _answer("animals", animals=1))
+    assert night.row("2026-12-02")["ai_read"]["state"] == "animals" and night.repaired == []
+    assert night.row("2026-12-02")["repair"] == f"AI 修復はしない（{run_mod.AI_TIME_UP}）"
 
 
 def test_the_schema_and_the_question_are_the_tested_ones():

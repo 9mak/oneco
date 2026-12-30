@@ -76,7 +76,7 @@ fi
 # 1. 収集（--date を渡さなければ collector 側が JST の今日を使う）
 step run "$PY" -m collector run
 
-# 2. 通知（直近の report を見て、異常があるときだけ Discord に 1 通）
+# 2. 通知（直近の report を見て、異常があるときだけ Discord に送る。長い日は最大 5 通）
 step notify "$PY" -m collector notify
 
 # 2b. AI が書いたレシピ案（data/proposals）を draft PR にする。merge はオーナー（ONECO_AI_REPAIR=1 のときだけ）

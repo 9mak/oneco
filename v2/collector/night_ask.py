@@ -32,6 +32,7 @@ log = logging.getLogger("collector")
 
 AI_ZERO = True
 MAX_CHARS = 200_000   # 1 回に渡すページの文字数（全部のページを合わせて）。有効な掲載元の 98% が収まる（12/30 実測）
+TIMEOUT_S = 600   # 1 回の問いの上限（試しでいちばん長かった 1 回は約 6 分）
 
 KIND = {"adoption": "里親募集（新しい飼い主を募集している子）", "sheltered": "保護中（保健所などが収容・保護している子）",
         "stray": "迷子（飼い主が分からないまま保護されている子）", "lost": "探しています（飼い主が探している子）"}
@@ -91,7 +92,7 @@ SCHEMA: dict[str, Any] = {
 
 def default_question() -> claude_fallback.Ask | None:
     """夜の収集が使う問い。いつも Claude API。試験では conftest が None に差し替える（None なら聞かず、今までどおり修復だけを呼ぶ）。"""
-    return claude_fallback.make_ask(SCHEMA, "読んだ")
+    return claude_fallback.make_ask(SCHEMA, "読んだ", TIMEOUT_S)
 
 
 # --- 渡す文 -----------------------------------------------------------------------------------

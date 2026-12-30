@@ -40,9 +40,9 @@ OUTAGE_MIN_RATIO = 0.10
 BREAKER_TRIP = 3
 # report の行のうち、通知と state のための内部の印。公開する latest.json・animals-*.json の sources には入れない
 INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked", "still_listed", "ai_read", "ai_zero"})
-# 夜の AI（問いと修復）を呼び始めるのは、収集を終えてからこの秒数まで（T704）。1 回は最長 claude_fallback.TIMEOUT_S（10 分）なので、
-# 合わせて 1 晩 30 分まで。公開はこの後なので、AI が遅い晩も朝までに出る
-AI_START_S = 20 * 60
+# 夜の AI（問いと修復）に使う時間は、1 晩でこの秒数まで（T704）。残りが 1 回の上限（問い 10 分・修復 15 分）より短ければ始めない。
+# 公開はこの後なので、AI が遅い晩も朝までに出る
+AI_NIGHT_S = 30 * 60
 AI_TIME_UP = "今夜の AI の時間を使い切った"
 
 
@@ -203,7 +203,7 @@ def _ask_phase(unread: list[tuple[int, Source, Collected]], report: list[dict[st
         save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 読めなかった晩のページ。後から同じ晩を試し直せる
         if repair_gate.skip_reason(state, s.slug, host_of(s.url), date, info, s.url, info.get("kind"), info.get("status"), None, ""):
             continue   # 入口か子のページが消えた日・同じサイトの複数の掲載元が一度に読めなくなった日。聞いても決められない
-        if time.monotonic() >= until:
+        if time.monotonic() + night_ask.TIMEOUT_S > until:
             row["ai_read"] = night_ask.not_asked(s, AI_TIME_UP)
             continue
         r = night_ask.read(s, rec, complete=c.complete, read_today=state["sources"].get(s.slug, {}).get("last_ok") == date,
@@ -235,7 +235,7 @@ def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
         read = row.get("ai_read")
         if read and read["state"] != "animals":
             continue   # いない・休止・決められない・聞けなかった。レシピを直しても出てくる子がいない（読みは通知に出る）
-        if time.monotonic() >= until:
+        if time.monotonic() + claude_fallback.TIMEOUT_S > until:
             row["repair"] = f"AI 修復はしない（{AI_TIME_UP}）"
             ev["repair_skip"] = "time_up"
             continue
@@ -443,7 +443,7 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
         if res and status != "ambiguous_empty":
             animals.extend(res.animals)
     if enabled:
-        until = time.monotonic() + AI_START_S
+        until = time.monotonic() + AI_NIGHT_S
         repair_gate.refresh_hosts(
             state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
         _ask_phase(unread, report, events, state, out_dir, date, run_id, until)
