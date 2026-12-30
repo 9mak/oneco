@@ -89,7 +89,7 @@ def test_ibaraki_banner_mixed_with_the_words_below_drops_that_animal(slug: str, 
 
 
 @pytest.mark.parametrize("slug", IBARAKI)
-@pytest.mark.parametrize("note", ["帰巣本能が強い", "飼い主が帰宅後に気づいた", "自力で帰れなくなったと思われる", "帰省中に保護された"])
+@pytest.mark.parametrize("note", ["帰巣本能が強い", "飼い主が帰宅後に気づいた", "自力で帰れなくなったと思われる", "帰省中に保護された", "家に帰れなかった様子", "発見者に連れて帰られた"])
 def test_ibaraki_keeps_the_animal_whose_note_only_contains_the_same_letter(slug: str, note: str) -> None:
     text = _ib_text().replace("備考\n", f"備考 {note}\n", 1)
     assert note in text
