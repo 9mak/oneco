@@ -25,9 +25,10 @@ from bs4.dammit import EntitySubstitution
 from bs4.formatter import HTMLFormatter
 
 from . import claude_fallback, empty_proposal
+from .ai_repair import _escape_untrusted
 from .empty_watch import file_name, fold, number_re, signs_on, usable
 from .last_ok import RecordingFetcher
-from .recipe import INLINE_TAGS, Doc, Executor, Recipe
+from .recipe import _JUNK_IMAGE, INLINE_TAGS, Doc, Executor, Recipe
 from .registry import Source, load_sources
 
 log = logging.getLogger("collector")
@@ -176,7 +177,7 @@ def prompt(source: Source, recipe_text: str, docs: list[Doc], failed: dict[str, 
         if rest > 0:
             cut, body = True, f"{body[:left]}\n（{left:,}字で切った。残り{rest:,}字）"
         left = max(0, -rest)
-        out += ["", f"### ページ{i}: {d.url}", "<untrusted_html>", body.replace("</untrusted_html", "&lt;/untrusted_html"), "</untrusted_html>"]
+        out += ["", f"### ページ{i}: {d.url}", "<untrusted_html>", _escape_untrusted(body), "</untrusted_html>"]
     out += [f"\n開けなかったページ: {u}" + (f"（HTTP {n}）" if n else "") for u, n in failed.items()]
     return "\n".join(out), cut
 
@@ -190,10 +191,21 @@ _NO = re.compile(
 # 言い切っていない文（条件つき）・休止などのお知らせ・子ではない人の話
 _NOT_FLAT_NO = re.compile(
     r"場合|とき|時は|なければ|ない日|(?<!あ)たら|[休中]止|停止|点検|メンテナンス|工事|移転|閉[鎖館]|休館|希望者|応募者|飼い主[がはも](?:い|おり)ません")
+# 子がいると書いた文。「犬はいませんが、猫は保護しています」のように、1 つの文に両方が入ることがある
+_HAS = re.compile(
+    r"[1-9]\d*(?:頭|匹|羽)(?!も)|[がもはに頭匹羽](?:い|おり|居)ます|(?:保護|収容|抑留|保管|募集)(?:して|されて|いたして)(?:い|おり)ます"
+    r"|(?<!0[頭匹件羽]の)情報[がはも](?:あり|ござい)ます")
+# 何がいないのかを書いた言葉。表のセルの「0頭」「現在いません」は隣のセル（犬・猫）と合わせないと読めず、「職員はおりません」は子の話ではない
+_ABOUT = re.compile("犬|猫|動物|ペット|情報|収容|保護|抑留|保管|掲載|譲渡|募集|対象|該当|里親|飼い?主|登録|データ|件中")
+# もう探していないと言い切る形だけ。「決まっていません」「決まるまで」「譲渡します」「飼い主が死亡したため保護」は当てない
 _DONE = re.compile(
-    r"(?:返還|返却|譲渡|引き?渡)(?:し?済|されま|しま|いたしま|完了|決定|[がに]?決ま)|譲渡先.{0,4}決|戻りました|戻った|帰りました|帰った|決まりました"
-    r"|決定しました|死亡|亡くな(?:りま|っ)|(?:募集|受付)を?(?:停止|終了|締め?切)|引き?取(?:られ|りまし)|飼い主.{0,6}(?:見つか|決ま)")
-_PENDING = re.compile(r"トライアル|お試し|検討中|相談中|商談中|マッチング中|予定")
+    r"(?:(?:返還|返却|譲渡|引き?渡し?)(?:し?済(?:み|(?!み))|(?:され|し|いたし)(?:ました|た(?![いら方子犬猫]))|[にと]なりました|完了|決定)"
+    r"|お返し(?:し|いたし)ました|決まりました|決まった(?![方子犬猫])|決定(?:し|いたし)ました|(?:先|里親|飼い?主)(?:さん|様)?決定"
+    r"|(?<!から)(?:戻り|帰り)ました|(?<!から)(?:戻|帰)った(?![方子犬猫])|引き?取(?:られ|り)ました|飼い?主.{0,6}見つかりました"
+    r"|(?<!主)(?<!主の)(?<![主様ん親犬猫]が)(?:死亡(?:しました|した|(?=[。)]|$))|亡くな(?:りました|った))"
+    r"|(?:募集|受付)[をは]?(?:一時)?(?:停止|終了)(?!\d)|締め?切りました)"
+    r"(?!ら|場合|時|とき|際|後|あと|前|まで|日|予定|します|する|[とに]な(?!りました|った))")
+_PENDING = re.compile(r"トライアル|お試し|検討中|相談中|商談中|マッチング中|予定|募集中|まだ")
 _ADOPTION = re.compile(r"譲渡|里親|飼い主(?:さん)?を?募集")
 _HELD = re.compile(r"収容|保護|迷い?[子犬猫]")
 _YOUNG = re.compile(r"(?<!迷)(?<!迷い)子[犬猫]|仔[犬猫]")
@@ -201,6 +213,7 @@ _ADULT = re.compile(r"[成老][犬猫]")
 _SPACE = re.compile(r"[\s\u200b\ufeff]+")
 _DATE = re.compile(r"\d+(?=[年月日時分./-])|(?<=[./-])\d+")
 _YMD = re.compile(r"\d+\s*[年月日]")
+_IMAGE_FILE = re.compile(r"\.(?:jpe?g|png|gif|webp|bmp)$")
 _CUT = "\ue000"           # ブロックの切れ目の印（ページの文字には出てこない私用の字）
 _GOES_ON = "、,はがのにをでと"   # この字で終わる行は、次の行へ続く文とみなす
 
@@ -256,6 +269,10 @@ def _weak(sentence: str, source: Source) -> str:
     別々に「いません」と書く自治体があるので、受け持ちの一部やほかの節の文は根拠にしない。"""
     if not _NO.search(sentence) or _NOT_FLAT_NO.search(sentence):
         return f"言い切る文でない「{sentence[:60]}」"
+    if _HAS.search(sentence):
+        return f"子がいると書いた文「{sentence[:60]}」"
+    if not _ABOUT.search(sentence):
+        return f"何がいないのか分からない文「{sentence[:60]}」"
     about = _kinds(sentence)
     own = {"dog": {"犬"}, "cat": {"猫"}}.get(source.species) or _kinds(source.name) or {"犬", "猫"}
     if about and not own <= about and ("その他" in about or not re.search("動物|ペット", sentence)):
@@ -276,8 +293,8 @@ def _why_not_said(source: Source, quote: str, pages: list[list[str]], saved: lis
     problems = [_weak(s, source) for rows in pages for s in _sentences(q, rows)]
     if not problems:
         return "引用がページに無い"
-    if all(problems):
-        return problems[0]
+    if weak := next(filter(None, problems), ""):   # 引用が短いと何か所にも当たる。1 か所でも弱ければ使わない
+        return weak
     if any(_DATE.sub("#", q) in _DATE.sub("#", "".join(_lines(d, hidden=True))) for d in saved):
         return "子がいた日にも出ている文"
     return ""
@@ -294,13 +311,19 @@ def _shape(no: str) -> re.Pattern[str]:
     return re.compile(r"(?<![0-9A-Za-z])(?<![0-9A-Za-z]-)" + r"\s*".join(parts) + r"(?!-?[0-9A-Za-z])", re.I)
 
 
+def _over(text: str) -> bool:
+    """もう探していないと言い切っているか。「ません」「場合」は、終わりの言葉と同じ文にあるときだけ打ち消しとみなす。"""
+    return any(_DONE.search(s) and not re.search("ません|場合|未定", s) for s in re.split("[。!]", text))
+
+
 def _done_marks(closed: list[dict[str, str]], pages: list[list[str]]) -> list[str]:
-    """もう探していないと確かめられた番号。番号と終わりの言葉が今夜のページの続いた文にあり、ほかの子の番号が混ざっていないもの。
-    名前や日付だけの印は数えない（まだ探している子が残っていても、同じ形の番号で見つけられない）。"""
+    """もう探していないと確かめられた番号。番号の後ろに終わりの言葉がある続いた文が今夜のページにあり、ほかの子の番号が混ざっていないもの。
+    番号より前の言葉は数えない（一覧の前の案内「飼い主が見つかりましたらご連絡ください」に当たる）。
+    名前や日付だけの印も数えない（まだ探している子が残っていても、同じ形の番号で見つけられない）。"""
     out = []
     for c in closed:
         mark, q = c["mark"], _flat(c["quote"])
-        if usable(_YMD.sub("", mark)) and _flat(mark) in q and _DONE.search(q) and not _PENDING.search(q) and any(q in "".join(rows) for rows in pages) \
+        if usable(_YMD.sub("", mark)) and _over(q[q.find(_flat(mark)):]) and _flat(mark) in q and not _PENDING.search(q) and any(q in "".join(rows) for rows in pages) \
                 and not {_flat(m.group(0)) for m in _shape(mark).finditer(fold(c["quote"]))} - {_flat(mark)}:
             out.append(mark)
     return out
@@ -329,6 +352,21 @@ def _still_open(docs: list[Doc], animals: list[dict[str, Any]], done: list[str],
         if usable(photo.rsplit(".", 1)[0]) and photo in files and not (usable(no) and _among(no, done)):
             left.append(photo)
     return left
+
+
+def _photos(docs: list[Doc], recipe: Recipe) -> set[str]:
+    """ページの本文にある写真のファイル名（名前が写真の形でない URL は、そのまま）。上下の枠と、飾りの画像は除く。"""
+    spec = recipe.image if isinstance(recipe.image, dict) else {}
+    allow, exclude = ([re.compile(x, re.I) for x in spec.get(k, [])] for k in ("allow", "exclude"))
+    out = set()
+    for el in (e for d in docs if d.soup is not None for e in d.soup.find_all(["img", "a"]) if not e.find_parent(["header", "nav", "footer"])):
+        for src in (str(el.get(k) or "") for k in (("href",) if el.name == "a" else ("src", "data-src", "data-original"))):
+            named = _IMAGE_FILE.search(file_name(src)) is not None
+            if not src or src.startswith("data:") or (el.name == "a" and not named) or any(p.search(src) for p in exclude) \
+                    or (_JUNK_IMAGE.search(src) and not any(p.search(src) for p in allow)):
+                continue
+            out.add(file_name(src) if named else src)
+    return out
 
 
 def _unmarked(animals: list[dict[str, Any]]) -> int:
@@ -372,21 +410,26 @@ def _doubts(answer: dict[str, Any], docs: list[Doc], cut: bool) -> list[str]:
 
 def why_not_sure(source: Source, recipe: Recipe, answer: dict[str, Any], docs: list[Doc], *, cut: bool, data_dir: Path, date: str) -> list[str]:
     """レシピで 0 頭と読めた晩に、AI の「いない」で知らせを止めない理由。空なら止めてよい。0 頭の根拠はレシピが確かめてあるので、
-    ここで見るのは、AI が全部のページを読めたかと、前にいた子の印が残っていないかだけ。"""
+    ここで見るのは、AI が全部のページを読めたかと、子がまだいる跡が無いかだけ。"""
     why = _doubts(answer, docs, cut)
     try:
         if last := _last_animals(data_dir, source.slug, date):
             _, saved = empty_proposal.saved_docs(data_dir / "last_ok", source.slug, recipe)
-            if left := _still_open(docs, last[1], _done_marks(answer["closed"], [_lines(d) for d in docs]), saved):
-                why.append(_left(left))
+            why += _traces(docs, saved, saved, last[1], _done_marks(answer["closed"], [_lines(d) for d in docs]), recipe)
     except Exception:
         log.exception("%s: 子がいた日の控えを読めない", source.slug)
         why.append("子がいた日のページの控えを読めない")
     return why
 
 
-def _left(marks: list[str]) -> str:
-    return f"前にいた子の写真か、同じ形の番号が残っている（{'・'.join(marks[:3])}）"
+def _traces(docs: list[Doc], saved: list[Doc], known: list[Doc], animals: list[dict[str, Any]], done: list[str], recipe: Recipe) -> list[str]:
+    """今夜のページに、子がまだいるかもしれない跡があれば、その理由。saved は子がいた日のページ、known はそのうち番号の見比べに使う分。"""
+    why = []
+    if left := _still_open(docs, animals, done, known):
+        why.append(f"前にいた子の写真か、同じ形の番号が残っている（{'・'.join(left[:3])}）")
+    if new := sorted(_photos(docs, recipe) - _photos(saved, recipe)):   # 番号の無い掲載元で、AI が見落とした新しい子を拾う
+        why.append(f"子がいた日には無かった写真がある（{'・'.join(new[:3])}）")
+    return why
 
 
 def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: list[Doc], *, complete: bool, cut: bool,
@@ -420,8 +463,7 @@ def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: l
     said = _why_not_said(source, answer["quote"], pages, saved)
     if said and not (done and len(done) == len(answer["closed"])):   # 残っている子が全部終わっていれば、文は無くてもよい
         why.append(said)
-    if left := _still_open(docs, animals, done, [] if said else saved):
-        why.append(_left(left))
+    why += _traces(docs, saved, [] if said else saved, animals, done, recipe)
     if not zero_since and (n := _unmarked(animals)):
         why.append(f"前にいた子のうち、番号も写真も無くて照らし合わせられない子が {n} 頭")
     return why

@@ -143,6 +143,15 @@ def test_a_changed_page_that_still_has_nobody_is_not_told(night, answer, told):
     assert (msg == "") if not told else ("0 頭のまま本文が変わった自治体 1 件" in msg and "の 0 頭の日と比べて）" + told in msg)
 
 
+def test_a_photo_never_seen_before_keeps_the_notice(night):
+    """番号の無い新しい子を、レシピも AI も見落とした晩かもしれない。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", CALM, _answer(quote=OLD))
+    night.run("2026-12-10", _page(text=OLD + "。次の譲渡会は 1 月です<img src='/img/b9.jpg'>"), _answer(quote=OLD))
+    msg = night.message("2026-12-10")
+    assert "0 頭のまま本文が変わった自治体 1 件" in msg and "子がいた日には無かった写真がある（b9.jpg）" in msg
+
+
 def test_a_page_too_long_to_pass_whole_keeps_the_notice(night, monkeypatch):
     monkeypatch.setattr(night_ask, "MAX_CHARS", 60)
     night.run("2026-12-01", CALM)
