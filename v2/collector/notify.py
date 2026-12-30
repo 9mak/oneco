@@ -3,6 +3,7 @@
 規則は 1 つ: 読めない slug（failed・ambiguous_empty）が 1 件でもある日は、顔ぶれが前日と同じでも毎日送る（POLICY.md 方針 25）。
 新たに読めなくなった／読めるようになった／引き続き読めない（名前も一覧に出す）に分けて書く。
 AI が「いない」と読んで 0 頭にした slug（ai_zero。T704）は別の一覧にして、根拠の文つきで毎晩出す。
+0 頭の見張りに当たった slug は、AI も「いない」と読んで確かめられた晩だけ知らせない。AI が子を見つけたら、直るまで毎晩知らせる（ai_saw）。
 回線断の日は先頭に 1 行足す。state は読むだけで書かない。
 """
 
@@ -56,14 +57,28 @@ def _quote(read: dict[str, Any]) -> str:
     return f"「{_page_text(read['quote'] or '・'.join(read['closed']))}」"
 
 
+def _calm(r: dict[str, Any]) -> bool:
+    """0 頭の見張りに当たったが、AI も「いない」と読み、確かめも通った行。"""
+    read = r.get("ai_read") or {}
+    return read.get("state") == "none" and not read["why_not"]
+
+
+def _found(r: dict[str, Any]) -> str:
+    """レシピは 0 頭と読んだのに AI が見つけた子。今夜は見つけられなかった・聞けなかった晩は、前に見つけた日。"""
+    read = r["ai_read"]
+    if read["state"] != "animals":
+        return f"{r['ai_saw']} に見つけた{_why(r)}"
+    return f"{read['count']} 件" + (f"（{_page_text('・'.join(read['who']))}）" if read["who"] else "")
+
+
 def _why(r: dict[str, Any]) -> str:
-    """読めない行の後ろに付ける、AI の読み（T704）と AI 修復の結果。"""
+    """読めない行と 0 頭の見張りの行の後ろに付ける、AI の読み（T704）と AI 修復の結果。"""
     read, out = r.get("ai_read"), ""
     if read:
         reason = _page_text(read["reason"])
         out = {"animals": f"（AI の読み: {read['count']} 件いる）", "notice": f"（AI の読み: 休止などのお知らせ。{reason}）",
                "unclear": f"（AI の読み: 決められない。{reason}）", "failed": f"（AI に聞けなかった: {reason}）",
-               "none": f"（AI の読み: いない{_quote(read)}。0 頭にしなかった理由: {_page_text('・'.join(read['why_not']), 200)}）"}[read["state"]]
+               "none": f"（AI の読み: いない{_quote(read)}。{'0 頭にしなかった' if r['status'] in FAILING else '知らせを止めなかった'}理由: {_page_text('・'.join(read['why_not']), 200)}）"}[read["state"]]
     return out + (f"（{r['repair']}）" if r.get("repair") else "")
 
 
@@ -80,23 +95,28 @@ def full_message(report: list[dict[str, Any]], state: dict[str, Any] | None = No
     # AI 修復を隔離した（同じ失敗で 3 回試して直らない。T635）日は、1 回だけ知らせる
     quarantined = [r for r in report if r.get("quarantine_started")]
     # empty のまま本文が変わった（行の読み方が崩れて子がいるのに 0 頭と出ているかもしれない。T632）。誤報の率を測る最初の週は quiet=True で記録だけ
-    changed = [r for r in report if r.get("empty_changed") and not r["empty_changed"].get("quiet")]
+    saw = [r for r in report if r.get("ai_saw")]
+    watched = [r for r in report if not r.get("ai_saw") and not _calm(r)]
+    changed = [r for r in watched if r.get("empty_changed") and not r["empty_changed"].get("quiet")]
     # 0 頭に変わったのに、前に読めた子の番号（使えなければ写真のファイル名）が今夜のページに残っている（T669）。変わった晩に 1 回だけ
-    listed = [r for r in report if r.get("still_listed")]
+    listed = [r for r in watched if r.get("still_listed")]
     ai_zero = [r for r in report if r.get("ai_zero")]
-    if not any([*ev.values(), held, quarantined, changed, listed, ai_zero]):
+    if not any([*ev.values(), held, quarantined, changed, listed, saw, ai_zero]):
         return None
     lines = []
     if held:
         tr = sum(1 for r in report if (r.get("error_info") or {}).get("kind") in {"dns", "connect", "tls", "timeout"})
         lines.append(f"接続できなかったページが複数のサイトにまたがって多い（{tr} 件）。回線断などとみなし、"
                      "サイトは前日のまま。収集サーバーの回線を確かめて、直ったら手で収集し直す")
+    if saw:
+        lines.append(f"0 頭と読んだが、AI が子を見つけた自治体 {len(saw)} 件（行の読み方が崩れた可能性が高い。元のページを見て確かめる）")
+        lines.extend(f"- {r['name']}: {_found(r)} <{r['ai_read']['url']}>" for r in saw)
     if listed:   # 1 回しか出ないので、1900 字で切れない先頭に置く
         lines.append(f"0 頭に変わったが、前にいた子の番号か写真がページに残っている自治体 {len(listed)} 件（子がいるのに読めていない可能性。元のページを見て確かめる）")
         for r in listed:
             w = r["still_listed"]
             more = f" ほか {len(w['found']) - 3} 件" if len(w["found"]) > 3 else ""
-            lines.append(f"- {r['name']}: 前に読めた {w['from']} は {w['count']} 頭、今日は 0 頭。残っているのは {'・'.join(w['found'][:3])}{more}")
+            lines.append(f"- {r['name']}: 前に読めた {w['from']} は {w['count']} 頭、今日は 0 頭。残っているのは {'・'.join(w['found'][:3])}{more}{_why(r)}")
     if ai_zero:
         lines.append(f"AI が「いない」と読んで 0 頭にした自治体 {len(ai_zero)} 件（元のページを見て確かめる）")
         lines.extend(f"- {r['name']}: {_quote(r['ai_read'])} <{r['ai_read']['url']}>" for r in ai_zero)
@@ -113,7 +133,7 @@ def full_message(report: list[dict[str, Any]], state: dict[str, Any] | None = No
         lines.append(f"0 頭のまま本文が変わった自治体 {len(changed)} 件（子がいるのに読めていない可能性。元のページを見て確かめる）")
         for r in changed:
             before, after = r["empty_changed"].get("chars") or [None, None]
-            lines.append(f"- {r['name']}: 本文 {before}→{after} 字（{r['empty_changed'].get('from')} の 0 頭の日と比べて）")
+            lines.append(f"- {r['name']}: 本文 {before}→{after} 字（{r['empty_changed'].get('from')} の 0 頭の日と比べて）{_why(r)}")
     if ev["still_failing"]:
         lines.append(f"引き続き読めない {len(ev['still_failing'])} 件")
         lines.extend(f"- {r['name']}: {r['error']}{_why(r)}" for r in ev["still_failing"])
