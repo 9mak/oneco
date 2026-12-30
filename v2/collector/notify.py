@@ -66,6 +66,8 @@ def _calm(r: dict[str, Any]) -> bool:
 def _found(r: dict[str, Any]) -> str:
     """レシピは 0 頭と読んだのに AI が見つけた子。今夜は見つけられなかった・聞けなかった晩は、前に見つけた日。"""
     read = r["ai_read"]
+    if _calm(r):
+        return f"{r['ai_saw']} に見つけた子は、今夜は見つからない（AI の読み: いない{_quote(read)}。続けては知らせない）"
     if read["state"] != "animals":
         return f"{r['ai_saw']} に見つけた{_why(r)}"
     return f"{read['count']} 件" + (f"（{_page_text('・'.join(read['who']))}）" if read["who"] else "")

@@ -145,7 +145,7 @@ def clean_html(html: str) -> str:
     return re.sub(rf"\s*(</(?:{_CLOSE})>)", r"\n\1", text).strip()
 
 
-_ABOUT_ZERO = re.compile(r"0 ?頭|empty|いません|ありません|おりません|ゼロ")
+_ABOUT_ZERO = re.compile(r"(?<!\d)0 ?頭|empty|いません|ありません|おりません|ゼロ")
 
 
 def without_zero_rules(recipe_text: str) -> str:
@@ -302,8 +302,8 @@ def _why_not_said(source: Source, quote: str, pages: list[list[str]], saved: lis
 
 def _shape(no: str) -> re.Pattern[str]:
     """no と同じ形の番号。数字の桁と、ほかの字が同じもの。最後の数字だけは 1 桁の違いも拾う（R7-9 の次の R7-10）。
-    電話番号の途中（0297-72-1200 の 72-1200）は拾わない。"""
-    runs = re.findall(r"\d+|\D", _flat(no))
+    電話番号の途中（0297-72-1200 の 72-1200）は拾わない。空白の入った番号（「1 2026.11.9」）は、空白の有無のどちらも拾う。"""
+    runs = [r for part in _SPACE.split(fold(no)) for r in re.findall(r"\d+|\D", part)]
     parts = [rf"\d{{{len(r)}}}" if r.isdigit() else re.escape(r) for r in runs]
     if len(runs) > 1:   # 数字だけの番号は、桁まで同じものに限る（関係の無い数字に当たりすぎる）
         last = max(i for i, r in enumerate(runs) if r.isdigit())

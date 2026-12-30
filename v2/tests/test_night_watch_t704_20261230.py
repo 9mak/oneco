@@ -18,7 +18,7 @@ from collector import run as run_mod
 from collector.claude_fallback import RepairError
 from collector.registry import ROOT
 from collector.state import load_state
-from test_night_ask_t704_20261230 import ANIMALS, NEW, URL, Night, _answer, _li, _page, _src
+from test_night_ask_t704_20261230 import ANIMALS, NEW, RECIPE, URL, Night, _answer, _li, _page, _src
 
 OLD = "現在、保護している犬はいません"   # レシピの empty_text の文。これが出ていれば、レシピは 0 頭と読む
 CALM = _page(text=OLD)
@@ -88,6 +88,7 @@ empty_text:
 
 # 0 頭の文は 2 つある
 # 電話は個体ごとに違う
+# 10 頭ごとに次のページへ続く。募集を止めた２０頭は載せない
 fields: {phone: "td"}   # 0 頭の日は出ない
 """
     assert night_ask.without_zero_rules(text) == """# 1 頭 = 表の行
@@ -95,6 +96,7 @@ rows: "tr"
 # 枠だけの行は子ではない
 row_filter: {min_text_length: 5}
 # 電話は個体ごとに違う
+# 10 頭ごとに次のページへ続く。募集を止めた２０頭は載せない
 fields: {phone: "td"}   # 0 頭の日は出ない
 """
 
@@ -130,6 +132,14 @@ def test_the_old_notice_stays_unless_the_ai_is_sure(night, answer, text):
     night.run("2026-12-02", LEFT, answer)
     msg = night.message("2026-12-02")
     assert "- w1市: 前に読めた 2026-12-01 は 2 頭、今日は 0 頭。残っているのは 26-0101" in msg and text in msg
+
+
+def test_a_number_with_a_space_in_it_is_found_on_the_page(tmp_path, monkeypatch):
+    """「1 2026.11.9」のように空白の入った番号（一宮市）も、残っていれば知らせを止めない。"""
+    night = Night(tmp_path, monkeypatch, _src(tmp_path, recipe=RECIPE.replace(r"番号\\s*(\\S+)", r"番号\\s*(\\S+ \\S+)")))
+    night.run("2026-12-01", _page(_li("1 2026.11.9")))
+    night.run("2026-12-02", _page(_li("1 2026.11.9"), text=OLD, ul="cards"), _answer(quote=OLD))
+    assert "同じ形の番号が残っている（12026.11.9）" in night.message("2026-12-02")
 
 
 @pytest.mark.parametrize(("answer", "told"), [
@@ -179,10 +189,25 @@ def test_animals_the_recipe_missed_are_told_every_night_until_it_reads_them(nigh
                 f"- w1市: 2 件（26-0201・26-0202） <{URL}>\n") in night.message(day)
     night.run("2026-12-04", HIDDEN, RepairError("クレジットが足りない"))
     assert f"- w1市: 2026-12-03 に見つけた（AI に聞けなかった: クレジットが足りない） <{URL}>" in night.message("2026-12-04")
-    night.run("2026-12-05", CALM, _answer(quote=OLD))
-    assert night.message("2026-12-05") == ""
+    night.run("2026-12-05", CALM, _answer(quote=OLD))   # いないと確かめられた晩に、最後の 1 回を知らせる（黙って消さない）
+    assert (f"- w1市: 2026-12-03 に見つけた子は、今夜は見つからない（AI の読み: いない「{OLD}」。続けては知らせない） <{URL}>\n"
+            in night.message("2026-12-05"))
     night.run("2026-12-06", CALM)
+    assert night.message("2026-12-06") == ""
     assert night.asked == []   # いないと確かめられたので、もう聞かない
+
+
+def test_a_finding_is_told_also_on_a_night_without_the_ai(night, monkeypatch):
+    """鍵が無い・手で AI なしで流した晩も、見つけたことを黙って消さない。見張りを止めたら（AI_WATCH）知らせない。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", HIDDEN, _seen("26-0201"))
+    monkeypatch.setattr(night_ask, "default_question", lambda: None)
+    out = night.run("2026-12-03", HIDDEN)
+    assert f"- w1市: 2026-12-02 に見つけた（AI に聞けなかった: 今夜は聞いていない） <{URL}>" in night.message("2026-12-03")
+    assert not KEYS & set(out["w1"])
+    monkeypatch.setattr(night_ask, "AI_WATCH", False)
+    night.run("2026-12-04", HIDDEN)
+    assert night.message("2026-12-04") == ""
 
 
 def test_reading_animals_by_itself_forgets_the_finding(night):

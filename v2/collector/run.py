@@ -230,14 +230,14 @@ def _watched(slug: str, row: dict[str, Any], state: dict[str, Any], turned: set[
 
 def _remember_saw(state: dict[str, Any], row: dict[str, Any], date: str) -> None:
     """レシピは 0 頭と読んだのに AI が子を見つけた日を、state に覚える。いないと確かめられるか、レシピで子を読めるまで消さない
-    （0 頭が続くと見張りには当たらなくなり、間違った 0 頭に誰も気づかなくなる）。"""
+    （0 頭が続くと見張りには当たらなくなり、間違った 0 頭に誰も気づかなくなる）。消す晩も、最後に 1 回だけ知らせる。"""
     st, read = state["sources"].setdefault(row["slug"], {}), row["ai_read"]
     if read["state"] == "animals":
         st["ai_saw"] = date
-    elif read["state"] == "none" and not read["why_not"]:
-        st.pop("ai_saw", None)
     if "ai_saw" in st:
         row["ai_saw"] = st["ai_saw"]
+    if read["state"] == "none" and not read["why_not"]:
+        st.pop("ai_saw", None)
 
 
 def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
@@ -479,6 +479,11 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
         _repair_phase(report, events, candidates, state, fetcher, out_dir, date, run_id, until)
         if night_ask.AI_WATCH:
             _ask_phase([z for z in zeros if _watched(z[1].slug, report[z[0]], state, turned)], report, events, state, out_dir, date, run_id, until)
+    if night_ask.AI_WATCH:
+        for s, r in zip(sources, report, strict=True):
+            if r["status"] == "empty" and "ai_read" not in r and "ai_saw" in state["sources"].get(s.slug, {}):
+                r["ai_read"] = night_ask.not_asked(s, "今夜は聞いていない")   # AI を動かさない晩も、前に見つけたことを黙って消さない
+                _remember_saw(state, r, date)
     held = outage(report)
     by_slug = {r["slug"]: r for r in report}
     out = {"run_id": run_id, "date": date, "generated_seconds": round(time.monotonic() - t0), "animals": animals,
