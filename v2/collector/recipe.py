@@ -239,7 +239,7 @@ class Row:
 
 # --- 文字の連結 ---------------------------------------------------------------
 # 見た目で文字が続くインライン要素。この境目には空白を入れない（佐世保市「<span>令</span>和8年…」）
-_INLINE_TAGS = frozenset({
+INLINE_TAGS = frozenset({
     "a", "abbr", "b", "bdi", "bdo", "big", "cite", "code", "data", "del", "dfn", "em", "font", "i", "ins", "kbd",
     "label", "mark", "nobr", "q", "rb", "ruby", "s", "samp", "small", "span", "strike", "strong", "sub", "sup",
     "time", "tt", "u", "var", "wbr",
@@ -266,7 +266,7 @@ def visible_text(el: Tag) -> str:
                 gap = True
             continue
         if isinstance(c, Tag):
-            inline = c.name in _INLINE_TAGS
+            inline = c.name in INLINE_TAGS
             if not inline:
                 gap = True
             stack.append((iter(c.children), not inline))

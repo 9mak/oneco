@@ -15,7 +15,7 @@ from typing import Any
 
 import yaml
 
-from . import empty_watch, repair_gate
+from . import empty_watch, night_ask, repair_gate
 from .errors import TRANSPORT_KINDS, ErrorInfo, error_to_dict, host_of
 from .extract import Result, build, empty_hits
 from .fetch import Fetcher, FetchError, page_gone
@@ -39,7 +39,11 @@ OUTAGE_MIN_RATIO = 0.10
 # 落ちているサイトに 1 ホスト数十件のリクエストを送り続けて遅くなる・迷惑をかけるのを避ける。
 BREAKER_TRIP = 3
 # report の行のうち、通知と state のための内部の印。公開する latest.json・animals-*.json の sources には入れない
-INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked", "still_listed"})
+INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked", "still_listed", "ai_read", "ai_zero"})
+# 夜の AI（問いと修復）に使う時間は、1 晩でこの秒数まで（T704）。残りが 1 回の上限（問い 10 分・修復 15 分）より短ければ始めない。
+# 公開はこの後なので、AI が遅い晩も朝までに出る
+AI_NIGHT_S = 30 * 60
+AI_TIME_UP = "今夜の AI の時間を使い切った"
 
 
 def outage(report: list[dict[str, Any]]) -> bool:
@@ -60,7 +64,8 @@ class Collected:
     error: str | None = None
     trace: list[str] = field(default_factory=list)
     error_info: dict[str, Any] | None = None
-    recorder: RecordingFetcher | None = None   # ok のとき、取得した文書（last_ok に保存する素材。T618）
+    recorder: RecordingFetcher | None = None   # ok のとき、取得した文書（last_ok に保存する素材。T618）。読めなかった日は AI に見せる文書（T704）
+    complete: bool = False   # 読めなかった日に、辿るページを最後まで開けていたか（途中で止まった日は、AI が「いない」と読んでも 0 頭にしない。T704）
     empty_fp: dict[str, Any] | None = None   # empty のとき、0 頭の根拠が成立した文書の本文の指紋（T632。empty_watch.fingerprint）
     pages: list[Any] | None = None   # empty のとき、今夜読んだ文書（前に読めた子がまだあるかを見る。T669）
 
@@ -84,22 +89,25 @@ def collect_one(source: Source, fetcher: Fetcher) -> Collected:
     if not source.recipe_path.exists():
         return Collected("failed", error=f"レシピが無い: {source.recipe_path.name}", error_info=ErrorInfo("recipe", phase="parse").to_dict())
     ex: Executor | None = None
+    rec = RecordingFetcher(fetcher)
+    complete = False
     try:
         recipe = Recipe.load(source.recipe_path)
-        rec = RecordingFetcher(fetcher)
         ex = Executor(rec, recipe)
         docs = ex.resolve(source.url)
+        complete = True
         res = build(source, recipe, docs, getattr(ex, "visited", None))
     except (FetchError, RecipeError) as e:
         if isinstance(e, FetchError) and ex is not None and _all_children_gone(ex.trace, e):
             # 辿った子が全部 404（掲載期限切れで市が個別ページだけ消す日）。レシピの問題ではないと分かるよう kind=http・404 にし、
             # 印を付ける（recipe.py は子の失敗の ErrorInfo を渡さず other になっていた）。url は入れない（入口の 404 と区別する）
             info = ErrorInfo("http", status=404, host=host_of(source.url), phase="fetch").to_dict()
-            return Collected("failed", error=str(e), trace=ex.trace, error_info={**info, "children_gone": True})
-        return Collected("failed", error=str(e), error_info=error_to_dict(e))
+            return Collected("failed", error=str(e), trace=ex.trace, error_info={**info, "children_gone": True}, recorder=rec)
+        return Collected("failed", error=str(e), error_info=error_to_dict(e), recorder=rec, complete=complete)
     except Exception as e:
         log.exception("%s", source.slug)
-        return Collected("failed", error=f"{type(e).__name__}: {e}", error_info=ErrorInfo("other", phase="parse").to_dict())
+        return Collected("failed", error=f"{type(e).__name__}: {e}", error_info=ErrorInfo("other", phase="parse").to_dict(),
+                         recorder=rec, complete=complete)
     if res.animals:
         return Collected("ok", res, trace=ex.trace, recorder=rec)
     if res.empty_confirmed:
@@ -111,8 +119,8 @@ def collect_one(source: Source, fetcher: Fetcher) -> Collected:
     if getattr(res, "ambiguous_empty", False):   # 0 頭に見えるが肯定的な証拠が無い（extract 側が判定）
         reason = getattr(res, "ambiguous_reason", None)
         return Collected("ambiguous_empty", res, f"{msg}。{reason}" if reason else msg, ex.trace,
-                         ErrorInfo("ambiguous_empty", phase="parse", host=host).to_dict())
-    return Collected("failed", res, msg, ex.trace, ErrorInfo("parser", phase="parse", host=host).to_dict())
+                         ErrorInfo("ambiguous_empty", phase="parse", host=host).to_dict(), recorder=rec, complete=True)
+    return Collected("failed", res, msg, ex.trace, ErrorInfo("parser", phase="parse", host=host).to_dict(), recorder=rec, complete=True)
 
 
 def _empty_fp(recipe: Recipe, docs: list[Any], visited: list[Any] | None, slug: str) -> dict[str, Any] | None:
@@ -179,21 +187,58 @@ def _entry_sha(fetcher: Fetcher, url: str) -> str | None:
         return None
 
 
-def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: list[dict[str, Any]],
+def _ask_phase(unread: list[tuple[int, Source, Collected]], report: list[dict[str, Any]], events: list[dict[str, Any]],
+               state: dict[str, Any], out_dir: Path, date: str, run_id: str, until: float) -> None:
+    """読めなかった slug に、いま載せるべき子がいるかを AI に聞く（T704。night_ask.py）。読みは report の ai_read に入れ、
+    「いない」と確かめられた行に ai_zero を付ける（行は失敗のまま。公開の JSON を作るときだけ 0 頭にする）。"""
+    question = night_ask.default_question()
+    if question is None:
+        return
+    for idx, s, c in unread:
+        row, ev, rec = report[idx], events[idx], c.recorder
+        info = row["error_info"] or {}
+        if rec is None:
+            continue
+        attempts = out_dir / "repair_attempts"
+        save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 読めなかった晩のページ。後から同じ晩を試し直せる
+        if repair_gate.skip_reason(state, s.slug, host_of(s.url), date, info, s.url, info.get("kind"), info.get("status"), None, ""):
+            continue   # 入口か子のページが消えた日・同じサイトの複数の掲載元が一度に読めなくなった日。聞いても決められない
+        if time.monotonic() + night_ask.TIMEOUT_S > until:
+            row["ai_read"] = night_ask.not_asked(s, AI_TIME_UP)
+            continue
+        r = night_ask.read(s, rec, complete=c.complete, read_today=state["sources"].get(s.slug, {}).get("last_ok") == date,
+                           data_dir=out_dir, date=date, question=question)
+        row["ai_read"] = night_ask.summary(s, r)
+        ev["ai_state"] = r["state"]
+        if r["zero"]:
+            row["ai_zero"] = ev["ai_zero"] = True
+        log.info("%-28s AI の読み: %s%s %s", s.slug, r["state"], "（0 頭にする）" if r["zero"] else "", "・".join(r["why_not"]) or r["reason"])
+        try:
+            write_attempt(attempts, date, s.slug, f"ask-{run_id}", {"slug": s.slug, "run_id": run_id, "date": date, "collect_error": row["error"], **r})
+        except (OSError, yaml.YAMLError) as e:
+            log.warning("%s: AI の読みの記録を書けない: %s", s.slug, e)
+
+
+def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
                   candidates: list[tuple[int, Source, str | None, dict[str, Any] | None]], state: dict[str, Any],
-                  fetcher: Fetcher, out_dir: Path, date: str, run_id: str) -> None:
+                  fetcher: Fetcher, out_dir: Path, date: str, run_id: str, until: float) -> None:
     """読めなかった slug のうち、直す対象のある slug にだけ AI 修復を呼ぶ（T635。理由は repair_gate.py）。
-    report の repair 欄と events に結果を書き戻す。"""
+    AI に聞けた晩は「いる」と読んだ slug だけ（T704）。report の repair 欄と events に結果を書き戻す。"""
     from . import claude_fallback
     from .ai_repair import repair
     from .empty_proposal import quoted
 
     claude_ask = claude_fallback.default_ask()   # 夜の AI 修復は Claude API だけ（2026-12-13。agy は呼ばない）
     code = repair_gate.context_hash()
-    repair_gate.refresh_hosts(
-        state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
     for idx, s, err, info in candidates:
         row, ev = report[idx], events[idx]
+        read = row.get("ai_read")
+        if read and read["state"] != "animals":
+            continue   # いない・休止・決められない・聞けなかった。レシピを直しても出てくる子がいない（読みは通知に出る）
+        if time.monotonic() + claude_fallback.TIMEOUT_S > until:
+            row["repair"] = f"AI 修復はしない（{AI_TIME_UP}）"
+            ev["repair_skip"] = "time_up"
+            continue
         kind, http_status = (info or {}).get("kind"), (info or {}).get("status")
         host = host_of(s.url)
         ctx = f"{code}-{repair_gate.recipe_hash(s.recipe_path)}"
@@ -216,7 +261,7 @@ def _repair_phase(sources: list[Source], report: list[dict[str, Any]], events: l
         attempt: dict[str, Any] = {}
         r = repair(s, fetcher=fetcher, error=err, last_ok_dir=out_dir / "last_ok",
                    last_ok_count=state["sources"].get(s.slug, {}).get("last_ok_count"), attempt=attempt,
-                   claude_ask=claude_ask)
+                   claude_ask=claude_ask, zero_ok=read is None)
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)
         ev["repair_called"] = True
         if r.status == "ok" and r.empty_texts:
@@ -282,6 +327,13 @@ def _record_attempt(out_dir: Path, date: str, run_id: str, slug: str, r: Any, er
         log.warning("%s: 試行の記録を書けない: %s", slug, e)
 
 
+def _public_row(row: dict[str, Any]) -> dict[str, Any]:
+    """公開する JSON の行。内部の印を除く。AI が「いない」と読んで確かめも通った行（ai_zero）は、レシピで 0 頭と読めた日と同じ形にする（T704）。
+    report・state・events は失敗のまま残す: レシピは直っていないので、次の晩も聞き、通知にも出す。"""
+    out = {k: v for k, v in row.items() if k not in INTERNAL_ROW_KEYS}
+    return {**out, "status": "empty", "error": None, "error_info": None} if row.get("ai_zero") else out
+
+
 def _events(log_dir: Path, date: str, rows: list[dict[str, Any]]) -> None:
     """slug ごと 1 行の構造化ログ（T615）。落ちても収集は止めない。"""
     try:
@@ -323,6 +375,7 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
     report: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
     candidates: list[tuple[int, Source, str | None, dict[str, Any] | None]] = []
+    unread: list[tuple[int, Source, Collected]] = []   # 読めなかったうち、AI に見せるページがあるもの（T704）
     t0 = time.monotonic()
     for s in sources:
         t = time.monotonic()
@@ -356,11 +409,14 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
                     breaker[host] = {"opened": breaker.get(host, {}).get("opened", date), "failures": streak[host]}
             else:
                 streak[host] = 0
-        # 接続系・遮断中・保守ページ（content）は読めない原因がサイト側なので、レシピの AI 修復はしない。
-        # 修復は全 slug を読み終えてから（同じホストの同じ日の失敗を見てから）決める
-        if status == "failed" and s.enabled and s.mode == "recipe" and not _is_trip_failure(info) \
+        # 接続系・遮断中・保守ページ（content）は読めない原因がサイト側なので、AI には聞かず、レシピの AI 修復もしない。
+        # どちらも全 slug を読み終えてから（同じホストの同じ日の失敗を見てから）決める
+        if status in FAILING and s.enabled and s.mode == "recipe" and not _is_trip_failure(info) \
                 and not skipped_by_breaker and (info or {}).get("kind") != "content":
-            candidates.append((len(report), s, err, info))
+            if status == "failed":
+                candidates.append((len(report), s, err, info))
+            if c.recorder is not None and c.recorder.pages and not c.recorder.rendered:   # 描画したページは控えが無いので聞かない
+                unread.append((len(report), s, c))
         if status == "ok" and c.recorder is not None:
             save_last_ok(out_dir / "last_ok", s.slug, date, c.recorder, count=len(res.animals) if res else None)
         n = len(res.animals) if (res and status != "ambiguous_empty") else 0
@@ -387,14 +443,17 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
         if res and status != "ambiguous_empty":
             animals.extend(res.animals)
     if enabled:
-        _repair_phase(sources, report, events, candidates, state, fetcher, out_dir, date, run_id)
+        until = time.monotonic() + AI_NIGHT_S
+        repair_gate.refresh_hosts(
+            state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
+        _ask_phase(unread, report, events, state, out_dir, date, run_id, until)
+        _repair_phase(report, events, candidates, state, fetcher, out_dir, date, run_id, until)
     _watch_empty(state, report, events, date)
     held = outage(report)
     by_slug = {r["slug"]: r for r in report}
     out = {"run_id": run_id, "date": date, "generated_seconds": round(time.monotonic() - t0), "animals": animals,
            "held": held,
-           "sources": [{**{k: v for k, v in asdict(s).items() if k != "legacy"},
-                        **{k: v for k, v in by_slug[s.slug].items() if k not in INTERNAL_ROW_KEYS}} for s in sources]}
+           "sources": [{**{k: v for k, v in asdict(s).items() if k != "legacy"}, **_public_row(by_slug[s.slug])} for s in sources]}
     if held:
         log.warning("接続系の失敗が複数ホストに広がったので回線断とみなし、latest.json を書き換えない（サイトは前日のまま）")
     manifest = build_manifest(run_id, date, report, len(animals), held)

@@ -1,7 +1,8 @@
-"""異常のある日だけ Discord に 1 通。平常時は何も送らない。
+"""異常のある日だけ Discord に送る（長い日は何通かに分ける）。平常時は何も送らない。
 
 規則は 1 つ: 読めない slug（failed・ambiguous_empty）が 1 件でもある日は、顔ぶれが前日と同じでも毎日送る（POLICY.md 方針 25）。
 新たに読めなくなった／読めるようになった／引き続き読めない（名前も一覧に出す）に分けて書く。
+AI が「いない」と読んで 0 頭にした slug（ai_zero。T704）は別の一覧にして、根拠の文つきで毎晩出す。
 回線断の日は先頭に 1 行足す。state は読むだけで書かない。
 """
 
@@ -15,8 +16,12 @@ from typing import Any
 
 import httpx
 
+from .extract import mask_contacts
 from .run import DATA_DIR, outage
 from .state import FAILING, GOOD, JST, STATE_DIR, load_state
+
+LIMIT = 1900     # 1 通の字数（Discord は 2,000 字まで）
+MAX_POSTS = 5    # 1 晩に送る通数（Discord は続けて送りすぎると断る）。超えた分は report に残っている
 
 
 class WebhookMissingError(RuntimeError):
@@ -26,11 +31,13 @@ class WebhookMissingError(RuntimeError):
 def decide(report: list[dict[str, Any]], state: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """読めない行を前日との関係で 3 つに分けて返す。state の prev_status が前日（update_sources が run の最後に書く）。
     new_failing: 今日読めず、前日は読めていた or 記録なし / recovered: 今日読めて、前日は読めなかった /
-    still_failing: 前日も今日も読めない（名前も出す）。"""
+    still_failing: 前日も今日も読めない（名前も出す）。AI が 0 頭にした行（ai_zero）はどれにも入れない（別の一覧に出す）。"""
     sources = state.get("sources", {})
     out: dict[str, list[dict[str, Any]]] = {"new_failing": [], "recovered": [], "still_failing": []}
     for r in report:
         prev = sources.get(r["slug"], {}).get("prev_status")
+        if r.get("ai_zero"):
+            continue
         if r["status"] in FAILING:
             out["still_failing" if prev in FAILING else "new_failing"].append(r)
         elif r["status"] in GOOD and prev in FAILING:
@@ -38,7 +45,35 @@ def decide(report: list[dict[str, Any]], state: dict[str, Any]) -> dict[str, lis
     return out
 
 
+def _page_text(text: str, limit: int = 120) -> str:
+    """ページや AI の文を通知に出す形にする。連絡先を伏せ、改行を除き、「@」は全角にし（@everyone で全員が呼ばれる）、長ければ切る。"""
+    t = " ".join((mask_contacts(text)[0] or "").split()).replace("@", "＠")
+    return t if len(t) <= limit else f"{t[:limit]}…"
+
+
+def _quote(read: dict[str, Any]) -> str:
+    """AI が「いない」の根拠にした文。文が無い日は、終わったと確かめた子の文。"""
+    return f"「{_page_text(read['quote'] or '・'.join(read['closed']))}」"
+
+
+def _why(r: dict[str, Any]) -> str:
+    """読めない行の後ろに付ける、AI の読み（T704）と AI 修復の結果。"""
+    read, out = r.get("ai_read"), ""
+    if read:
+        reason = _page_text(read["reason"])
+        out = {"animals": f"（AI の読み: {read['count']} 件いる）", "notice": f"（AI の読み: 休止などのお知らせ。{reason}）",
+               "unclear": f"（AI の読み: 決められない。{reason}）", "failed": f"（AI に聞けなかった: {reason}）",
+               "none": f"（AI の読み: いない{_quote(read)}。0 頭にしなかった理由: {_page_text('・'.join(read['why_not']), 200)}）"}[read["state"]]
+    return out + (f"（{r['repair']}）" if r.get("repair") else "")
+
+
 def build_message(report: list[dict[str, Any]], state: dict[str, Any] | None = None) -> str | None:
+    """1 通に収めた通知（LIMIT 字で切る）。送るときは切らずに分ける（notify）。"""
+    msg = full_message(report, state)
+    return msg[:LIMIT] if msg else None
+
+
+def full_message(report: list[dict[str, Any]], state: dict[str, Any] | None = None) -> str | None:
     """通知する内容が無ければ None。state が None なら記録なしとして、読めない slug を全部新規扱いにする。"""
     ev = decide(report, state or {})
     held = outage(report)
@@ -48,7 +83,8 @@ def build_message(report: list[dict[str, Any]], state: dict[str, Any] | None = N
     changed = [r for r in report if r.get("empty_changed") and not r["empty_changed"].get("quiet")]
     # 0 頭に変わったのに、前に読めた子の番号（使えなければ写真のファイル名）が今夜のページに残っている（T669）。変わった晩に 1 回だけ
     listed = [r for r in report if r.get("still_listed")]
-    if not ev["new_failing"] and not ev["recovered"] and not ev["still_failing"] and not held and not quarantined and not changed and not listed:
+    ai_zero = [r for r in report if r.get("ai_zero")]
+    if not any([*ev.values(), held, quarantined, changed, listed, ai_zero]):
         return None
     lines = []
     if held:
@@ -61,10 +97,12 @@ def build_message(report: list[dict[str, Any]], state: dict[str, Any] | None = N
             w = r["still_listed"]
             more = f" ほか {len(w['found']) - 3} 件" if len(w["found"]) > 3 else ""
             lines.append(f"- {r['name']}: 前に読めた {w['from']} は {w['count']} 頭、今日は 0 頭。残っているのは {'・'.join(w['found'][:3])}{more}")
+    if ai_zero:
+        lines.append(f"AI が「いない」と読んで 0 頭にした自治体 {len(ai_zero)} 件（元のページを見て確かめる）")
+        lines.extend(f"- {r['name']}: {_quote(r['ai_read'])} <{r['ai_read']['url']}>" for r in ai_zero)
     if ev["new_failing"]:
         lines.append(f"新たに読めなくなった自治体 {len(ev['new_failing'])} 件")
-        for r in ev["new_failing"]:
-            lines.append(f"- {r['name']}: {r['error']}" + (f"（{r['repair']}）" if r.get("repair") else ""))
+        lines.extend(f"- {r['name']}: {r['error']}{_why(r)}" for r in ev["new_failing"])
     if ev["recovered"]:
         lines.append(f"読めるようになった自治体 {len(ev['recovered'])} 件")
         lines.extend(f"- {r['name']}（{r['count']} 頭）" for r in ev["recovered"])
@@ -78,10 +116,26 @@ def build_message(report: list[dict[str, Any]], state: dict[str, Any] | None = N
             lines.append(f"- {r['name']}: 本文 {before}→{after} 字（{r['empty_changed'].get('from')} の 0 頭の日と比べて）")
     if ev["still_failing"]:
         lines.append(f"引き続き読めない {len(ev['still_failing'])} 件")
-        lines.extend(f"- {r['name']}: {r['error']}" + (f"（{r['repair']}）" if r.get("repair") else "") for r in ev["still_failing"])
+        lines.extend(f"- {r['name']}: {r['error']}{_why(r)}" for r in ev["still_failing"])
     ok = sum(r["count"] for r in report if r["status"] == "ok")
     lines.append(f"（公開 {ok} 頭・成功 {sum(1 for r in report if r['status'] in GOOD)} ページ）")
-    return "\n".join(lines)[:1900]
+    return "\n".join(lines)
+
+
+def _posts(msg: str) -> list[str]:
+    """1 通 LIMIT 字までに、行の切れ目で分ける。1 行が長すぎるときだけ、その行の途中で分ける。MAX_POSTS 通で打ち切り、残りの通数を書く。"""
+    out = [""]
+    for line in msg.split("\n"):
+        for i in range(0, max(len(line), 1), LIMIT):
+            chunk = line[i:i + LIMIT]
+            if out[-1] and len(out[-1]) + 1 + len(chunk) > LIMIT:
+                out.append(chunk)
+            else:
+                out[-1] += ("\n" if out[-1] else "") + chunk
+    if len(out) > MAX_POSTS:
+        note = f"\n（長いのでここまで。残り {len(out) - MAX_POSTS} 通分は report を見る）"
+        out[MAX_POSTS - 1:] = [out[MAX_POSTS - 1][:LIMIT - len(note)] + note]
+    return out
 
 
 def send_discord(msg: str) -> None:
@@ -108,7 +162,7 @@ def notify(dry_run: bool = False, data_dir: Path = DATA_DIR, state_dir: Path = S
         return 1
     report = json.loads(path.read_text(encoding="utf-8"))
     state = load_state(state_dir)
-    msg = build_message(report, state)
+    msg = full_message(report, state)
     if msg is None:
         print(f"{path.name}: 通知するものなし。送らない")
         return 0
@@ -116,7 +170,8 @@ def notify(dry_run: bool = False, data_dir: Path = DATA_DIR, state_dir: Path = S
     if dry_run:
         return 0
     try:
-        send_discord(msg)
+        for post in _posts(msg):
+            send_discord(post)
     except WebhookMissingError as e:
         print(e)
         return 1

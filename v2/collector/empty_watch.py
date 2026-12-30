@@ -156,24 +156,24 @@ _DASH = str.maketrans(dict.fromkeys("‐‑‒–—―−ー", "-"))  # 番号�
 _URL_ATTRS = ("src", "data-src", "data-original", "href")
 
 
-def _fold(text: str) -> str:
+def fold(text: str) -> str:
     return unicodedata.normalize("NFKC", text).translate(_DASH)
 
 
-def _usable(sign: str) -> bool:
+def usable(sign: str) -> bool:
     """目印に使えるか。数字が無いもの（「の」・la.jpg）と 1〜2 桁の数字だけのもの（「1」「62」・01.jpg）は、関係の無い所に当たるので使わない。"""
-    s = re.sub(r"\s+", "", _fold(sign))
+    s = re.sub(r"\s+", "", fold(sign))
     return re.search(r"\d", s) is not None and re.fullmatch(r"\d{1,2}", s) is None
 
 
-def _number_re(no: str) -> re.Pattern[str]:
+def number_re(no: str) -> re.Pattern[str]:
     """番号の前後に英数字が続くとき（26-0123 の中の 26-012、2026-11-05 の中の 2026-11）は別の番号とみなす。
     数字と記号の間の空白（タグの境目。「26- 0123」）は許す。"""
-    body = r"\s*".join(re.escape(p) for p in re.split(r"\s+|(?<=\D)|(?=\D)", _fold(no)) if p)
+    body = r"\s*".join(re.escape(p) for p in re.split(r"\s+|(?<=\D)|(?=\D)", fold(no)) if p)
     return re.compile(r"(?<![0-9A-Za-z])" + body + r"(?!-?[0-9A-Za-z])", re.I)
 
 
-def _file_name(url: str) -> str:
+def file_name(url: str) -> str:
     return unquote(re.split(r"[?#]", url, maxsplit=1)[0]).rsplit("/", 1)[-1].lower()
 
 
@@ -193,23 +193,29 @@ def last_children(data_dir: Path, slug: str, date: str) -> tuple[str, list[dict[
     return None
 
 
-def still_listed(pool: list[Doc], children: list[dict[str, Any]]) -> list[str]:
-    """children（前に読めた日の子）の目印のうち、今夜読んだ文書（pool）にまだあるもの。目印は管理番号、使えない子は写真の
-    ファイル名（置き場所が変わっても残る）。番号は本文・PDF の本文・img の alt に、写真は img と a の URL に当てる。"""
+def signs_on(pool: list[Doc]) -> tuple[list[str], set[str]]:
+    """文書（pool）にある目印の素。番号を当てる文字（本文・PDF の本文・img の alt）と、写真のファイル名（img と a の URL）。"""
     texts: list[str] = []
     files: set[str] = set()
     for d in pool:
-        texts.append(_fold(d.text()))
+        texts.append(fold(d.text()))
         for el in d.soup.find_all(["img", "a"]) if d.soup is not None else []:
-            texts.append(_fold(str(el.get("alt") or "")))
-            files.update(_file_name(str(el[k])) for k in _URL_ATTRS if el.get(k))
+            texts.append(fold(str(el.get("alt") or "")))
+            files.update(file_name(str(el[k])) for k in _URL_ATTRS if el.get(k))
+    return texts, files
+
+
+def still_listed(pool: list[Doc], children: list[dict[str, Any]]) -> list[str]:
+    """children（前に読めた日の子）の目印のうち、今夜読んだ文書（pool）にまだあるもの。目印は管理番号、使えない子は写真の
+    ファイル名（置き場所が変わっても残る）。"""
+    texts, files = signs_on(pool)
     found = []
     for a in children:
-        no, photo = str(a.get("management_no") or ""), _file_name(str(a.get("image_url") or ""))
-        if _usable(no):
-            number = _number_re(no)
+        no, photo = str(a.get("management_no") or ""), file_name(str(a.get("image_url") or ""))
+        if usable(no):
+            number = number_re(no)
             if any(number.search(t) for t in texts):   # 1 つずつ見る（つなぐと、別の文書の端どうしが 1 つの番号に見える）
                 found.append(no)
-        elif _usable(photo.rsplit(".", 1)[0]) and photo in files:
+        elif usable(photo.rsplit(".", 1)[0]) and photo in files:
             found.append(photo)
     return list(dict.fromkeys(found))

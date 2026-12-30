@@ -84,7 +84,7 @@ def _context(phrase: str, docs: list[Doc]) -> str:
     return ""
 
 
-def _saved(root: Path, slug: str, recipe: Recipe) -> tuple[dict[str, Any], list[Doc]]:
+def saved_docs(root: Path, slug: str, recipe: Recipe) -> tuple[dict[str, Any], list[Doc]]:
     """子がいた直近の日に保存した文書の全部を、今のレシピの文字コードと PDF の読み方で読む。
     一度も保存が無ければ date が None で、文書は空。保存があるのに読めなければ EmptyProposalError（確かめたことにしない）。"""
     replay = load_replay(root, slug)
@@ -121,7 +121,7 @@ def check(source: Source, original: str | None, new: Recipe, fetcher: Fetcher, l
         raise EmptyProposalError("足した文が今日のページに無い")
     # 1 つのレシピを使う掲載元が複数あれば、全部の保存ページを見る（足した文は全部に効く）
     peers = [s.slug for s in load_sources() if s.recipe_path == source.recipe_path and s.slug != source.slug]
-    saved = [_saved(last_ok_dir, slug, old) for slug in (source.slug, *peers)]
+    saved = [saved_docs(last_ok_dir, slug, old) for slug in (source.slug, *peers)]
     on_saved = {h.detail for _, ds in saved for h in empty_hits(probe, ds) if h.kind == "empty_text"}
     # 足す文は公開の PR とレシピに残るので、連絡先に見えるものが入った文も使わない
     texts = [t for t in today if t not in on_saved and not _BAD_DIGITS.search(t) and not mask_contacts(t)[1]]

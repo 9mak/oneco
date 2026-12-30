@@ -10,6 +10,7 @@
 - 使った額は data/claude_usage.json に月ごとに残す。呼ぶ前に「この 1 回の最悪の額」を予約として書き込み（書けなければ呼ばない）、
   答えが返ったら実際の額に置き換える。途中で切れた回・記録を直せなかった回は、最悪の額のまま残す（多めに数える側）。
   読み・書きは flock で 1 つずつ（夜の収集と手で流した repair が重なっても足し算が消えない）。
+- 呼び方は 2 つ: レシピ案を書かせる（ai_repair）と、「いま載せるべき子がいるか」を聞く（night_ask。W006 T704）。答えの形（schema）だけが違う。
 - 本物を呼ぶのは、呼び出し元が claude_ask を渡したときだけ: 夜の収集（run.py。ONECO_AI_REPAIR=1 で AI 修復が動く日）と、
   --claude を付けて手で流す `collector repair`。鍵は呼ぶ直前に macOS の Keychain（oneco-anthropic-api-key）から読み、
   環境変数には置かない（子プロセスに渡らない）。
@@ -23,7 +24,9 @@ import fcntl
 import json
 import logging
 import math
+import queue
 import subprocess
+import threading
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -41,7 +44,7 @@ class RepairError(Exception):
 
 
 class PaidRepairError(RepairError):
-    """答えは返った（課金された）のに案にならなかった失敗（断られた・上限で切れた・本文が無い・JSON でない）。
+    """課金されたのに案にならなかった失敗（断られた・上限で切れた・本文が無い・JSON でない・待ちきれなかった）。
     usage_note はその回の額と今月の合計の 1 行（通知と PR に出す）。夜の収集は「同じ失敗で直らなかった」試行に数え、
     3 回で隔離する（直せないページに毎晩払い続けない。2026-12-13 reviewer major 1・2）。鍵が無い・クレジット切れ・受け付けで
     断られた・通信が切れた回は RepairError のまま（数えない）。"""
@@ -55,7 +58,7 @@ MODEL = "claude-opus-5-5"
 FALLBACK_MODEL = "claude-opus-4-8"
 EFFORT = "max"   # 2026-12-13 夜の運営者の決定（12/11 は high）。max は考える量に上限が無い
 MAX_TOKENS = 64_000   # 考える分も出力に数えるので、答えの分と合わせた余裕を取る（公式の目安 64K。12/11 は 32,000）
-TIMEOUT_S = 900
+TIMEOUT_S = 900   # 1 回の上限。出力の上限まで使った修復は約 10 分かかる（2026-12 の本番）
 MAX_RETRIES = 0  # SDK の自動の再試行は、課金されうる呼び出しを増やすので使わない（翌日の収集でまた試す）
 MONTHLY_CAP_USD: float | None = None   # oneco の分の月の上限。None は上限なし（2026-12-13 運営者の決定。12/11 は 50.0）
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -94,11 +97,11 @@ def keychain_key() -> str | None:
     return key or None
 
 
-def make_ask() -> Ask:
-    """本物の Claude API に問い合わせる関数（鍵は呼ぶたびに Keychain から読む）。"""
+def make_ask(schema: dict[str, Any] = SCHEMA, done: str = "書いた", timeout_s: float = TIMEOUT_S) -> Ask:
+    """本物の Claude API に問い合わせる関数（鍵は呼ぶたびに Keychain から読む）。schema は答えの形、done は額の 1 行の動詞。"""
 
     def _ask(system: str, user: str, label: str) -> dict:
-        return ask(system, user, label=label, key=keychain_key())
+        return ask(system, user, label=label, key=keychain_key(), schema=schema, done=done, timeout_s=timeout_s)
 
     return _ask
 
@@ -261,10 +264,32 @@ def _credit_exhausted(e: Exception) -> bool:
     return getattr(e, "status_code", None) == 402 or "credit balance is too low" in str(e).lower()
 
 
+def _within(seconds: float, fn: Callable[[], Any]) -> Any:
+    """fn の答えを seconds 秒だけ待つ。過ぎたら TimeoutError（走っている分は裏に残り、プロセスが終われば消える）。
+    SDK の timeout は「次の 1 バイトを待つ時間」で、少しずつ届く間は全体の時間を縛れないため。"""
+    box: queue.Queue[tuple[Any, BaseException | None]] = queue.Queue(1)
+
+    def work() -> None:
+        try:
+            box.put((fn(), None))
+        except BaseException as e:  # 呼んだ側のスレッドで投げ直す
+            box.put((None, e))
+
+    threading.Thread(target=work, daemon=True).start()
+    try:
+        value, error = box.get(timeout=seconds)
+    except queue.Empty:
+        raise TimeoutError from None
+    if error is not None:
+        raise error
+    return value
+
+
 def ask(system: str, user: str, *, label: str, key: str | None,
         client_factory: Callable[..., Any] | None = None, usage_file: Path | None = None,
-        now: datetime | None = None) -> dict:
-    """Claude API にレシピ案を 1 回だけ書かせ、{"recipe_yaml", "note", "_usage_note", "_model"} を返す。
+        now: datetime | None = None, schema: dict[str, Any] = SCHEMA, done: str = "書いた",
+        timeout_s: float = TIMEOUT_S) -> dict:
+    """Claude API に 1 回だけ聞き、schema の形の答え（既定はレシピ案 {"recipe_yaml", "note"}）に "_usage_note" と "_model" を足して返す。
     _usage_note は通知と PR に出す 1 行（モデル・その回の額・今月の合計。上限を置いたときは上限も）、_model は答えたモデル。"""
     if not key:
         raise RepairError(f"Claude API の鍵が無い（Keychain の {KEYCHAIN_SERVICE}）")
@@ -280,18 +305,24 @@ def ask(system: str, user: str, *, label: str, key: str | None,
 
     import anthropic
 
-    client = (client_factory or _anthropic_client)(api_key=key, max_retries=MAX_RETRIES, timeout=TIMEOUT_S)
-    try:
+    client = (client_factory or _anthropic_client)(api_key=key, max_retries=MAX_RETRIES, timeout=timeout_s)
+
+    def call() -> Any:
         with client.beta.messages.stream(
             model=MODEL,
             max_tokens=MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": user}],
-            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
+            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
             betas=[FALLBACK_BETA],
             fallbacks=[{"model": FALLBACK_MODEL}],
         ) as stream:
-            msg = stream.get_final_message()
+            return stream.get_final_message()
+
+    try:
+        msg = _within(timeout_s, call)
+    except TimeoutError as e:
+        raise PaidRepairError(f"Claude API の答えが時間切れ（{timeout_s / 60:g} 分。最悪の額 ${worst:.2f} で数える）") from e
     except (anthropic.BadRequestError, anthropic.AuthenticationError, anthropic.PermissionDeniedError,
             anthropic.NotFoundError, anthropic.RateLimitError) as e:
         # 受け付けの段階で断られた（生成は始まっていない）ので予約を 0 に戻す。戻せなければ最悪の額のまま
@@ -346,6 +377,6 @@ def ask(system: str, user: str, *, label: str, key: str | None,
         raise PaidRepairError(f"Claude API の返答が JSON でない: {text[:200]}", usage_note=paid) from e
     if not isinstance(answer, dict):
         raise PaidRepairError("Claude API の返答が JSON オブジェクトでない", usage_note=paid)
-    answer["_usage_note"] = f"Claude API（{model}）で書いた（${usd:.2f}・{month_note}）"
+    answer["_usage_note"] = f"Claude API（{model}）で{done}（${usd:.2f}・{month_note}）"
     answer["_model"] = model
     return answer
