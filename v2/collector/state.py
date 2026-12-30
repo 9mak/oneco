@@ -1,7 +1,7 @@
 """収集の状態を日をまたいで持つ（W006 T607）。state/sources.json（git 管理外）。
 
 slug ごと: empty_watch（0 頭と確定した日の本文の指紋。T632。中身は empty_watch.py）/ last_ok / last_ok_count / consecutive_failures（日数）/ first_failed / last_status /
-           last_error_kind / last_host / last_date / prev_status
+           last_error_kind / last_host / last_date / prev_status / ai_saw（レシピは 0 頭と読んだのに AI が子を見つけた日。T704）
 全体: empty_watch_since（見張りの最初の記録日。この日から 7 日は通知しない）
 ホストごと: breaker[host] = {opened: 日付, failures: 件数}（T603）
 AI 修復の呼び出し制御（T635。中身は repair_gate.py）: sources[slug].repair / repair_hosts[host]
@@ -104,6 +104,8 @@ def update_sources(state: dict[str, Any], report: list[dict[str, Any]], date: st
             st.update(last_ok=date, last_ok_count=r.get("count", 0), consecutive_failures=0, first_failed=None,
                       last_error_kind=None)
             st.pop("repair", None)   # 読めるようになったら AI 修復の試行回数・隔離を忘れる（T635）
+            if status == "ok":
+                st.pop("ai_saw", None)   # レシピで子を読めた
         else:
             info = r.get("error_info") or {}
             st["consecutive_failures"] = prev_n + 1
