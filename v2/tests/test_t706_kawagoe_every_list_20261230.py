@@ -30,8 +30,11 @@ def _nos(res: Result) -> list[str | None]:
     return [a["management_no"] for a in res.animals]
 
 
+REAL = "t706_kawagoe_hogo_20261106.html"   # 2026-11-06 の実ページ（本文の枠だけ）。保護犬は 0 頭、保護猫は 2 頭
+
+
 def _kawagoe(dogs: list[str], cats: list[str]) -> str:
-    """1 頭ごとに ul が分かれ、PDF のリンクの ul が続く作り（2026-11-06 の実ページ）。0 頭の節は文だけ。"""
+    """実ページと同じ作りで、頭数だけを変えたページ。0 頭の節は文だけ。"""
     def section(name: str, nos: list[str]) -> str:
         body = "".join(
             f"<ul>\n<li>{no} 11月2日収容（竹野）　雑種　おす　キジ白　年齢不明</li>\n</ul>\n"
@@ -45,20 +48,21 @@ def _kawagoe(dogs: list[str], cats: list[str]) -> str:
         "</div></body></html>")
 
 
+def test_kawagoe_reads_both_cats_of_the_real_page() -> None:
+    dogs, cats = _build("city_kawagoe-1", _fx(REAL)), _build("city_kawagoe-2", _fx(REAL))
+    assert _nos(dogs) == [] and dogs.empty_confirmed
+    assert [{k: a[k] for k in ("management_no", "shelter_date", "location", "breed", "sex", "color", "age")} for a in cats.animals] == [
+        {"management_no": "No005", "shelter_date": "8月24日", "location": "鯨井", "breed": "雑種", "sex": None, "color": "白に茶混じり", "age": "年齢不明"},
+        {"management_no": "No008", "shelter_date": "11月2日", "location": "竹野", "breed": "雑種", "sex": "おす", "color": "キジ白", "age": "年齢不明"}]
+
+
 def test_kawagoe_reads_every_animal_when_each_one_has_its_own_list() -> None:
     html = _kawagoe(["No011", "No012", "No013"], ["No005", "No008"])
     assert _nos(_build("city_kawagoe-1", html)) == ["No011", "No012", "No013"]
     assert _nos(_build("city_kawagoe-2", html)) == ["No005", "No008"]
 
 
-def test_kawagoe_sex_written_between_breed_and_color_is_not_read_as_the_color() -> None:
-    a = _build("city_kawagoe-2", _kawagoe([], ["No005", "No008"])).animals[1]
-    assert {k: a[k] for k in ("management_no", "shelter_date", "location", "breed", "sex", "color", "age")} == {
-        "management_no": "No008", "shelter_date": "11月2日", "location": "竹野", "breed": "雑種", "sex": "おす", "color": "キジ白", "age": "年齢不明"}
-    # 性別の無い行（ふだんの書き方）は今までどおり
-    b = _build("city_kawagoe-2", _fx("t519_kawagoe_hogo_20261005.html")).animals[0]
-    assert (b["breed"], b["sex"], b["color"], b["age"]) == ("雑種", None, "白に茶混じり", "年齢不明")
-    # 年齢が無い行の性別を毛色にしない
+def test_kawagoe_sex_is_not_read_as_the_color_when_the_age_is_missing() -> None:
     short = _build("city_kawagoe-2", _kawagoe([], ["No008"]).replace("おす　キジ白　年齢不明", "おす　キジ白")).animals[0]
     assert (short["sex"], short["color"], short["age"]) == ("おす", None, None)
 

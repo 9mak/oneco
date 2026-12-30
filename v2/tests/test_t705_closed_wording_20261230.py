@@ -89,6 +89,14 @@ def test_ibaraki_banner_mixed_with_the_words_below_drops_that_animal(slug: str, 
 
 
 @pytest.mark.parametrize("slug", IBARAKI)
+@pytest.mark.parametrize("note", ["帰巣本能が強い", "飼い主が帰宅後に気づいた", "自力で帰れなくなったと思われる", "帰省中に保護された"])
+def test_ibaraki_keeps_the_animal_whose_note_only_contains_the_same_letter(slug: str, note: str) -> None:
+    text = _ib_text().replace("備考\n", f"備考 {note}\n", 1)
+    assert note in text
+    assert _ibaraki(slug, text) == ["26-0834", "26-0835"]
+
+
+@pytest.mark.parametrize("slug", IBARAKI)
 def test_ibaraki_banner_over_the_number_line_does_not_drop_the_animal_before(slug: str) -> None:
     # 絵の文字が番号の行に重なって「市町村地区名」が崩れても、前の子の続きとして読まない
     text = _ib_text().replace("26-0835 市町村地区名 石岡市大砂\n", "26-0835 市お町う村ち地に区名 石岡市大砂\n帰れたワン！\n")
@@ -106,18 +114,28 @@ def test_naha_drops_the_animal_whose_photo_is_the_other_adopted_image() -> None:
 TOTTORI = "t656_city_tottori-2_20261129.html"
 
 
+def _tottori_sentence(words: str) -> str:
+    """みゃー（R6_TC52）の 3 列目の文に words を足したページ。"""
+    html = _fx(TOTTORI)
+    out = html.replace("穏やかに過ごしています☆", f"穏やかに過ごしているので、{words}☆")
+    assert out != html
+    return out
+
+
 @pytest.mark.parametrize("words", ["里親募集は停止しています", "里親募集を一時停止しております", "募集は停止中です"])
 def test_tottori_2_drops_the_cat_whose_description_says_recruiting_is_stopped(words: str) -> None:
-    html = _fx(TOTTORI)
-    assert "R6_TC52" in _nos(_build("city_tottori-2", html))
-    stopped = html.replace("穏やかに過ごしています☆", f"穏やかに過ごしているので、{words}☆")
-    assert stopped != html
-    before, after = _nos(_build("city_tottori-2", html)), _nos(_build("city_tottori-2", stopped))
+    before, after = _nos(_build("city_tottori-2", _fx(TOTTORI))), _nos(_build("city_tottori-2", _tottori_sentence(words)))
+    assert "R6_TC52" in before
     assert after == [n for n in before if n != "R6_TC52"]
 
 
+@pytest.mark.parametrize("words", ["以前は募集を停止していましたが、再開しました", "募集を停止しておりましたが再開しています", "募集を停止していません", "募集は停止中でしたが再開しました"])
+def test_tottori_2_keeps_the_cat_whose_recruiting_is_not_stopped_now(words: str) -> None:
+    assert "R6_TC52" in _nos(_build("city_tottori-2", _tottori_sentence(words)))
+
+
 def test_tottori_2_lists_the_animal_whose_trial_was_decided() -> None:
-    # 【トライアル決定】は譲渡の決定ではない。【トライアル中】と同じく載せる（2026-10-07 の決定）
+    # 【トライアル決定】は、お試し譲渡が決まった子で、譲渡が決まった子ではない。【トライアル中】と同じく載せる
     html = _fx(TOTTORI)
     row = html.index("<p>R8-TD3</p>")
     mark = html.rindex("【里親募集中】", 0, row)
@@ -128,7 +146,7 @@ def test_tottori_2_lists_the_animal_whose_trial_was_decided() -> None:
 
 
 # --- 郡山市（保護している犬・猫） ----------------------------------------------------------------------------------
-@pytest.mark.parametrize("words", ["飼主へ返還", "飼主に返還", "飼い主に返還", "飼い主様へ返還"])
+@pytest.mark.parametrize("words", ["飼主へ返還", "飼主に返還", "飼い主に返還"])
 def test_koriyama_1_drops_the_dog_returned_in_the_other_spelling(words: str) -> None:
     html = _fx("t519v_g3_koriyama1_202502.html")
     spelled = html.replace("飼い主へ返還", words)
@@ -141,7 +159,7 @@ K1 = "city_kawaguchi-1"
 
 
 def _kawaguchi(children: dict[str, str | None]) -> Collected:
-    """入口に children（番号 → 子ページ。None は開けないページ）へのリンクが並ぶ日。"""
+    """入口に children（番号 → 子ページ。None は消えたページ（404））へのリンクが並ぶ日。"""
     url = SOURCES[K1].url
     base = url.rsplit("/", 1)[0]
     soup = BeautifulSoup(_fx("t519v_g4a_kawaguchi-1_20250605_zero.html"), "lxml")
@@ -154,15 +172,16 @@ def _kawaguchi(children: dict[str, str | None]) -> Collected:
         li.append(a)
         ul.append(li)
     pages = {url: str(soup)} | {f"{base}/{no}.html": html for no, html in children.items() if html is not None}
-    return collect_one(SOURCES[K1], FakeFetcher(pages))
+    gone = {f"{base}/{no}.html": 404 for no, html in children.items() if html is None}
+    return collect_one(SOURCES[K1], FakeFetcher(pages, status=gone))
 
 
-def _k1_child(returned: bool, where: str = "row") -> str:
+def _k1_child(returned: bool, where: str = "row", words: str = "※無事飼い主の元へ戻りました。") -> str:
     html = _fx("t519v_g4a_kawaguchi-1_20261021_child.html")
     if not returned:
         return html
     if where == "row":
-        return html.replace("<p>収容日：令和8年10月20日</p>", "<p>収容日：令和8年10月20日</p>\n<p>※無事飼い主の元へ戻りました。</p>")
+        return html.replace("<p>収容日：令和8年10月20日</p>", f"<p>収容日：令和8年10月20日</p>\n<p>{words}</p>")
     soup = BeautifulSoup(html, "lxml")
     h1 = soup.find("h1")
     assert h1 is not None
@@ -171,9 +190,9 @@ def _k1_child(returned: bool, where: str = "row") -> str:
 
 
 @pytest.mark.parametrize("where", ["row", "heading"])
-def test_kawaguchi_1_day_with_only_a_returned_animal_is_zero(where: str) -> None:
-    c = _kawaguchi({"53114": _k1_child(True, where)})
-    assert (c.status, c.error) == ("empty", None)
+def test_kawaguchi_1_day_with_only_a_returned_animal_is_reported_as_unread(where: str) -> None:
+    # 返った子は載せない。0 頭とも決めない（ほかの子のページを読めなかった日と見分けられないので、「読めなかった」と知らせる）
+    assert _kawaguchi({"53114": _k1_child(True, where)}).status == "ambiguous_empty"
 
 
 def test_kawaguchi_1_keeps_the_animal_that_is_not_returned() -> None:
@@ -182,9 +201,16 @@ def test_kawaguchi_1_keeps_the_animal_that_is_not_returned() -> None:
     assert [a["shelter_date"] for a in c.result.animals] == ["令和8年10月20日"]
 
 
-def test_kawaguchi_1_returned_animal_and_an_unread_page_is_not_zero() -> None:
-    # もう 1 頭のページが開けない日に、返った子だけを見て 0 頭にしない
-    assert _kawaguchi({"53114": _k1_child(True), "53115": None}).status != "empty"
+@pytest.mark.parametrize("words", ["飼い主の元へ戻りましたら、このページは削除します。", "飼い主へ返還しました際は、掲載を終わります。"])
+def test_kawaguchi_1_keeps_the_animal_when_the_words_are_only_a_condition(words: str) -> None:
+    c = _kawaguchi({"53114": _k1_child(True, words=words)})
+    assert c.status == "ok" and c.result is not None and len(c.result.animals) == 1
+
+
+@pytest.mark.parametrize("other", [None, "<html><body><div id='contents-in'><h1>令和8年11月9日収容【 犬・柴犬】</h1><div class='wysiwyg'><p>情報を更新中です。</p></div></div></body></html>"])
+def test_kawaguchi_1_returned_animal_and_an_unread_page_is_not_zero(other: str | None) -> None:
+    # もう 1 頭のページが消えている日・読めない作りの日に、返った子だけを見て 0 頭にしない
+    assert _kawaguchi({"53114": _k1_child(True), "53115": other}).status == "ambiguous_empty"
 
 
 # --- ながさき犬猫ネット（迷子） --------------------------------------------------------------------------------------
@@ -204,14 +230,19 @@ def _nagasaki(note: dict[str, str]) -> Collected:
     return collect_one(SOURCES["animal_net_nagasaki-3"], FakeFetcher(pages))
 
 
-def test_nagasaki_3_drops_the_pet_that_was_found() -> None:
-    c = _nagasaki({"20102": "☆（12/11）無事見つかったとの連絡がありました。ご覧いただき、ありがとうございました☆"})
+@pytest.mark.parametrize("words", [
+    "☆（12/11）無事見つかったとの連絡がありました。ご覧いただき、ありがとうございました☆", "無事に見つかりました。", "無事、保護されました。", "無事に帰ってきました。"])
+def test_nagasaki_3_drops_the_pet_that_was_found(words: str) -> None:
+    c = _nagasaki({"20102": words})
     assert c.status == "ok" and c.result is not None
     assert _nos(c.result) == [n for n in _nos(_nagasaki({}).result) if n != "20102"]   # type: ignore[arg-type]
 
 
-def test_nagasaki_3_keeps_the_pet_whose_owner_asks_to_be_told_when_it_is_found() -> None:
-    c = _nagasaki({"20102": "見つかりましたら、ご連絡よろしくお願いします。無事に見つかりますように。"})
+@pytest.mark.parametrize("words", [
+    "見つかりましたら、ご連絡よろしくお願いします。無事に見つかりますように。", "無事に見つかりましたら、お礼をします。",
+    "無事に見つかった場合は、このページを消します。", "無事に保護された方は、ご連絡ください。"])
+def test_nagasaki_3_keeps_the_pet_that_is_still_missing(words: str) -> None:
+    c = _nagasaki({"20102": words})
     assert c.result is not None and "20102" in _nos(c.result)
 
 

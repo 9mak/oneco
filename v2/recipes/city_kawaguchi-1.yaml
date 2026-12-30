@@ -12,10 +12,9 @@ steps:
     skip_errors: true
 rows: "#contents-in div.cmstag:-soup-contains('収容日'), #contents-in div.wysiwyg:-soup-contains('収容日'):not(div.cmstag div.wysiwyg)"
 # 2026-12-30（T705）方針 21: 子ページの項目の中か h1 に「※無事飼い主の元へ戻りました」と書かれた子は載せない（2026-11-09 収容の犬）。
-# 載っている子が全部返った日は、子ページの項目の枠（empty_container）が残っていることで 0 頭と確定する。
+# 返った子しか載っていない日は 0 頭と決めず、「読めなかった」と知らせる: 子ページに「収容日」の文が無いと行にならないので、ほかの子のページを読めなかった日と見分けられない。
 row_filter:
   field_lacks: {returned: ["主"]}
-empty_container: "#contents-in div.cmstag, #contents-in div.wysiwyg"
 image: "img@src"
 species:
   from: heading
@@ -24,8 +23,8 @@ species:
 fields:
   returned:   # 除外判定用。animals には出ない
     join:
-      - {regex: "(飼い?主[^。]{0,10}(?:戻りました|戻った|返還(?:しました|されました|済)))"}
-      - {from: heading, selector: "h1", regex: "(飼い?主[^。]{0,10}(?:戻りました|戻った|返還(?:しました|されました|済)))"}
+      - {regex: "(飼い?主[^。]{0,10}(?:(?:戻り|返還し|返還され)ました(?!ら|際|場合)|返還済))"}
+      - {from: heading, selector: "h1", regex: "(飼い?主[^。]{0,10}(?:(?:戻り|返還し|返還され)ました(?!ら|際|場合)|返還済))"}
   shelter_date: {regex: "収容日[:：]\\s*(\\S+)"}
   location: {regex: "収容場所[:：]\\s*(\\S+)"}
   size: {regex: "(?:体格・)?大きさ[:：]\\s*(\\S+)"}
