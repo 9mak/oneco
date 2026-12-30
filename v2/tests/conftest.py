@@ -15,8 +15,12 @@ def _no_real_claude_api(monkeypatch):
     - 「いま載せるべき子がいるか」の問い（night_ask.default_question。W006 T704）も None にする。None の晩は聞かず、今までどおり修復だけを呼ぶ。
     - Keychain の鍵は読めないことにする（default_ask を本物に戻した試験でも、本物の鍵で API を呼ばない）。
     """
-    from collector import claude_fallback, night_ask
+    from collector import claude_fallback
 
     monkeypatch.setattr(claude_fallback, "default_ask", lambda: None)
-    monkeypatch.setattr(night_ask, "default_question", lambda: None)
     monkeypatch.setattr(claude_fallback, "keychain_key", lambda: None)
+    try:
+        from collector import night_ask
+    except ModuleNotFoundError:   # CI の pii-scan は httpx などを入れずに、収集を動かさない試験だけを走らせる
+        return
+    monkeypatch.setattr(night_ask, "default_question", lambda: None)
