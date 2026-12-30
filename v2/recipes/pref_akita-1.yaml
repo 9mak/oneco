@@ -20,7 +20,7 @@ fields:
   color: {label: "毛の色", header_row: true}
   note: {label: "備考", header_row: true}
 image: "img@src"
-# 枠（説明文）があり、案内（pages/archive/78）のほかに項目・リンク・表・写真が 1 つも無い日だけ 0 頭
+# 枠（説明文）があり、案内（pages/archive/78）のほかに一覧・項目・リンク・表・写真が 1 つも無い日だけ 0 頭（中身の無い一覧だけの日も 0 頭にしない）
 empty_absent:
   page: ":is(.page-body, .p-page-body) p:-soup-contains('収容している犬を掲載しています')"
-  none: ":is(.page-body, .p-page-body) :is(li:not(:has(a[href$='/pages/archive/78'])), a:not([href$='/pages/archive/78']), table, img)"
+  none: ":is(.page-body, .p-page-body) :is(:is(ul.c-list--archive, li):not(:has(a[href$='/pages/archive/78'])), a:not([href$='/pages/archive/78']), table, img)"

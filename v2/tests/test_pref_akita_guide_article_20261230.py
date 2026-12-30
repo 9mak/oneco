@@ -92,7 +92,8 @@ NEW, PDF = f"{ARCHIVE}101700", "https://www.pref.akita.lg.jp/uploads/public/dogs
     _list(GUIDE).replace(f"</li>{TAIL}", f'<a href="{PDF}">収容犬一覧（PDF）</a></li>{TAIL}'),
     _list(GUIDE).replace(TAIL, f"<li>柴犬 オス（大仙市で保護）</li>{TAIL}"),
     _list(GUIDE).replace(END, f"<table><tr><td>柴犬 オス</td></tr></table>{END}"),
-], ids=["unknown", "guide+unknown", "guide_words_elsewhere", "url_ending_78", "pdf", "pdf_in_guide_item", "text_item", "table"])
+    _list(),
+], ids=["unknown", "guide+unknown", "guide_words_elsewhere", "url_ending_78", "pdf", "pdf_in_guide_item", "text_item", "table", "empty_list"])
 def test_list_with_anything_but_the_guide_is_never_zero(page: str) -> None:
     kid = '<html><body><div class="page-body"><p>柴犬 オス 12月30日 大仙市</p></div></body></html>'
     c, _ = _collect(page, _101700=kid, _178=kid)
