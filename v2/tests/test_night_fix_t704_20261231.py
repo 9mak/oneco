@@ -88,11 +88,20 @@ def test_a_value_that_swallowed_other_text_is_not_shown(field, long):
     assert _match({**ONE, "shelter_date": "令和8年12月1日（火曜日）午後5時頃"}, TWO) == ([], [])
 
 
+@pytest.mark.parametrize("field, written, read", [("color", "黒白", "白"), ("location", "本町1丁目", "1丁目"), ("breed", "柴", "柴茶"), ("age", "約3歳", "3歳")])
+def test_a_rule_the_ai_changed_must_read_whole_words(field, written, read):
+    """「黒白」を「白」、「本町1丁目」を「1丁目」と読む指定を AI が書いた。人の指定がもとから短く読んでいるなら、いつもの値なので出す。"""
+    listed = [{**ONE, field: written}, TWO]
+    assert _match({**ONE, field: read}, TWO, listed=listed) == ([], [])
+    assert _match({**ONE, field: read}, TWO, listed=listed, changed=field) == ([f"1番目の子の{FIELDS[field]}が一覧と違う: 読み「{read}」 一覧「{written}」"], [])
+
+
 def test_a_value_the_list_does_not_have():
     listed = [{**ONE, "location": "", "photo": ""}, TWO]
     place, photo = "1番目の子の場所「本町1丁目」が、一覧には無い", "1番目の子の写真「https://www.city.example.jp/img/a1.jpg」が、一覧には無い"
-    assert _match(ONE, TWO, listed=listed) == ([photo], [f"{place}ので出していない"])
-    assert _match(ONE, TWO, listed=listed, changed="location") == ([place, photo], [])
+    assert _match(ONE, TWO, listed=listed) == ([], [f"{photo}ので出していない", f"{place}ので出していない"])
+    assert HIDDEN == [(0, "location", None), (0, "image_url", None), (0, "photo_withheld", True)]
+    assert _match(ONE, TWO, listed=listed, changed="location photo") == ([place, photo], [])
     # 列の順や regex で読む指定は、書いた字が同じでも、表の作りが変わると別の値を読む（場所に犬種、番号に電話の一部）。どの項目も、一覧に無ければ出さない
     bare = {k: "" if k in FIELDS else v for k, v in ONE.items()}
     assert _match(ONE, TWO, listed=[bare, TWO])[0] == [] and HIDDEN == [(0, f, None) for f in FIELDS]
@@ -107,14 +116,18 @@ def test_what_is_told_about_many_animals_is_put_together():
                      "1番目の子の場所「本町1丁目」が、一覧には無いので出していない（ほか 2 頭も）"]
 
 
-def test_a_value_of_another_animal_always_stops_the_draft():
+def test_a_value_of_another_animal_is_never_shown():
     said = "1番目の子の毛色「黒白」は、一覧ではほかの子の値"
     assert _match({**ONE, "color": "黒白"}, TWO) == ([said], [])
-    assert _match({**ONE, "color": "黒白"}, TWO, listed=[{**ONE, "color": ""}, TWO]) == ([said], [])
     assert _match({**ONE, "name": "ハナ"}, TWO)[0] == ["1番目の子の名前「ハナ」は、一覧ではほかの子の値"]
-    # 「黒」と「黒白」のように、片方がもう片方を含む値の入れ替わりも見つける
+    # その子の値が一覧に無いときと、片方がもう片方を含むときは、たまたま同じだけのこともある（「雑種」や「茶」）。人の指定のままなら、値を空にして載せる
+    listed = [{**ONE, "color": ""}, TWO]
+    assert _match({**ONE, "color": "黒白"}, TWO, listed=listed) == ([], ["1番目の子の毛色「黒白」が、一覧には無いので出していない"]) and HIDDEN == [(0, "color", None)]
+    assert _match({**ONE, "color": "黒白"}, TWO, listed=listed, changed="color") == ([said], [])
     a, b = {**ONE, "color": "黒"}, {**TWO, "color": "黒白"}
-    assert _match({**a, "color": "黒白"}, {**b, "color": "黒"}, listed=[a, b])[0] == [f"{i}番目の子の毛色「{v}」は、一覧ではほかの子の値" for i, v in ((1, "黒白"), (2, "黒"))]
+    swapped = {**a, "color": "黒白"}, {**b, "color": "黒"}
+    assert _match(*swapped, listed=[a, b]) == ([], ["1番目の子の毛色が一覧と違うので出していない: 読み「黒白」 一覧「黒」（ほか 1 頭も）"]) and HIDDEN == [(0, "color", None), (1, "color", None)]
+    assert _match(*swapped, listed=[a, b], changed="color")[0] == [f"{i}番目の子の毛色「{v}」は、一覧ではほかの子の値" for i, v in ((1, "黒白"), (2, "黒"))]
 
 
 def test_the_same_animal_in_two_sources():
@@ -156,16 +169,20 @@ def test_a_photo_that_is_not_shown_on_purpose_is_not_lost():
 
 
 def test_another_photo_is_never_shown():
-    """1 頭に何枚もある子の別の 1 枚か、「募集中」の印の画像かは、機械には分からない。同じ行の中なら写真だけを出さず、そうでなければ案を使わない。"""
+    """1 頭に何枚もある子の別の 1 枚か、「募集中」の印の画像かは、機械には分からない。人の指定のままか、同じ行の中の別の 1 枚なら、写真だけを出さない。
+    AI が変えた指定が、行の中に無い写真を読んだら、案を使わない（直させる）。"""
     second = {**ONE, "photo": "/img/a1-back.jpg"}
     said = "1番目の子の写真が一覧と違う: 読み「https://www.city.example.jp/img/a1-back.jpg」 一覧「/img/a1.jpg」"
-    assert _match(second, TWO) == ([said], []) and HIDDEN == []                                   # 一覧の写真が行の中に無い
-    assert _match(second, TWO, more="<img src='/img/a1.jpg'>", listed=[ONE]) [0][0].startswith("一覧に無いのに")
-    assert _match(second, more="<img src='/img/a1.jpg'>", listed=[ONE]) == ([], [said.replace("違う", "違うので出していない")])   # 行の中のもう 1 枚
+    hidden = [], [said.replace("違う", "違うので出していない")]
+    assert _match(second, TWO) == hidden and HIDDEN == [(0, "image_url", None), (0, "photo_withheld", True)]
+    assert _match(second, TWO, changed="photo") == ([said], []) and HIDDEN == []                  # 一覧の写真が行の中に無い
+    assert _match(second, TWO, more="<img src='/img/a1.jpg'>", listed=[ONE], changed="photo")[0][0].startswith("一覧に無いのに")
+    assert _match(second, more="<img src='/img/a1.jpg'>", listed=[ONE], changed="photo") == hidden   # 行の中のもう 1 枚
     assert HIDDEN == [(0, "image_url", None), (0, "photo_withheld", True)]
     both = "<img src='/img/a1.jpg'><img src='/img/a2.jpg'>"                                       # 行が隣の子の写真も含む
-    assert said in _match(second, {**TWO, "photo": "/img/a2-back.jpg"}, more=both)[0]
-    assert _match({**ONE, "photo": "/img/a2.jpg"}, TWO)[0] == ["1番目の子の写真「https://www.city.example.jp/img/a2.jpg」は、一覧ではほかの子の値"]
+    assert said in _match(second, {**TWO, "photo": "/img/a2-back.jpg"}, more=both, changed="photo")[0]
+    for changed in ("", "photo"):
+        assert _match({**ONE, "photo": "/img/a2.jpg"}, TWO, changed=changed)[0] == ["1番目の子の写真「https://www.city.example.jp/img/a2.jpg」は、一覧ではほかの子の値"]
 
 
 def test_photos_are_told_apart_by_the_whole_path():

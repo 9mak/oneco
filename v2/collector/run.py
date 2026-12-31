@@ -245,8 +245,9 @@ FIX_STOPPED = "3 晩直せなかったので、レシピかコードが変わる
 
 
 def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[dict[str, Any]], state: dict[str, Any],
-               animals: list[dict[str, Any]], out_dir: Path, date: str, run_id: str, until: float) -> None:
+               animals: list[dict[str, Any]], others: list[dict[str, Any]], out_dir: Path, date: str, run_id: str, until: float) -> None:
     """AI が子を見つけた slug のレシピを AI に直させ、読めた子を今夜の公開データに足す（T704。night_fix.py）。
+    others は、同じ子を 2 か所に出さないように見比べる、今夜読めた子（直した分は、値を空にする前の写し）。
     足した行には ai_fixed を付ける。status は元のまま（レシピの正本は直っていない）で、公開の JSON を作るときだけ、読めた日と同じ形にする。
     足せなかった行は、理由を repair に入れる（下書きだけの AI 修復は、続けて呼ばない）。"""
     fixer, question = night_fix.default_fix() if night_fix.AI_FIX else None, night_ask.default_question()
@@ -261,13 +262,14 @@ def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[di
         opened = len(rec.pages)
         look = partial(night_ask.read, s, rec, complete=True, read_today=True, data_dir=out_dir, date=date, question=question, watched=row["status"] == "empty")
         r = night_fix.fix(s, rec, listed, error=row["error"] or empty_watch.SAW, ask=None if skip else fixer, look=look, until=until, data_dir=out_dir,
-                          date=date, last_ok_count=st.get("last_ok_count"), others=animals)
+                          date=date, last_ok_count=st.get("last_ok_count"), others=others)
         cost = night_fix.total([row["ai_read"]["note"], r["cost"]])   # 問いの分も足す
         attempts = out_dir / "repair_attempts"
         if len(rec.pages) > opened:
             save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 案が新しく開いたページも残す
         if r["animals"]:
             animals.extend(r["animals"])
+            others.extend(r["as_read"])
             row["ai_fixed"] = {"count": len(r["animals"]), "who": [w for a in r["animals"] if (w := a["management_no"] or a["name"])][:3],
                                "day": r["day"], "notes": r["notes"], "cost": cost, "url": s.url}
             ev["ai_fixed"] = len(r["animals"])
@@ -583,10 +585,11 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
         until = time.monotonic() + AI_NIGHT_S
         repair_gate.refresh_hosts(
             state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
-        _fix_phase(_ask_phase(unread, report, events, state, out_dir, date, run_id, until), report, events, state, animals, out_dir, date, run_id, until)
+        others = list(animals)
+        _fix_phase(_ask_phase(unread, report, events, state, out_dir, date, run_id, until), report, events, state, animals, others, out_dir, date, run_id, until)
         _repair_phase(report, events, candidates, state, fetcher, out_dir, date, run_id, until)
         if night_ask.AI_WATCH:
-            _fix_phase(_ask_phase(watch, report, events, state, out_dir, date, run_id, until), report, events, state, animals, out_dir, date, run_id, until)
+            _fix_phase(_ask_phase(watch, report, events, state, out_dir, date, run_id, until), report, events, state, animals, others, out_dir, date, run_id, until)
         _save_zero_days([*watch, *unread], report, out_dir, date)
     if night_ask.AI_WATCH:
         for s, r in zip(sources, report, strict=True):
