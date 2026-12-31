@@ -554,6 +554,17 @@ def test_pages_only_an_earlier_draft_opened_are_left_out(night):
     assert [d["url"] for d in docs] == [URL]
 
 
+def test_a_draft_may_read_only_some_of_the_pages_the_ai_saw(listed):
+    """終わった子のリンクを辿らない正しい案。AI に見せたページは減っていないので、聞き直さない。"""
+    pages = {URL: _entry(f"1={C1}", f"2={C2}").replace(f"<li><a href='{C2}'>", f"<li class='done'>決まりました <a href='{C2}'>"),
+             C1: _child(1, box="item"), C2: _child(2, box="item")}
+    fixed = LIST.replace("div.card", "div.card, div.item").replace("ul.list a@href", "ul.list li:not(.done) a@href")
+    listed.run("2026-12-02", pages, _found("26-0101"), _draft(fixed))
+    assert listed.numbers("2026-12-02") == ["26-0101"] and len(listed.asked) == 1
+    docs = json.loads((listed.data / "last_fix" / "w1" / "index.json").read_text(encoding="utf-8"))["docs"]
+    assert [d["url"] for d in docs] == [URL, C1, C2]
+
+
 @pytest.mark.parametrize("again, why, usd", [
     (_answer(quote=DONE), "「いない」だった: 理由の文", 0.48), (_found("26-0101", need=("/p2.html",)), "「この一覧では確かめられない」だった: AI がほかのページも見たいと答えた", 0.48),
     (RepairError("混んでいる"), "「聞けなかった」だった: 混んでいる", 0.39)])
