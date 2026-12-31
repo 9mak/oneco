@@ -378,7 +378,7 @@ def ask(system: str, user: str, *, label: str, key: str | None,
         raise PaidRepairError(f"Claude API の返答が JSON でない: {text[:200]}", usage_note=paid) from e
     if not isinstance(answer, dict):
         raise PaidRepairError("Claude API の返答が JSON オブジェクトでない", usage_note=paid)
-    answer = json.loads(json.dumps(answer, ensure_ascii=False).encode("utf-8", "replace"))   # 絵文字の半分だけの字は、どのファイルにも書けない
-    answer["_usage_note"] = f"Claude API（{model}）で{done}（${usd:.2f}・{month_note}）"
-    answer["_model"] = model
-    return answer
+    clean: dict[str, Any] = json.loads(json.dumps(answer, ensure_ascii=False).encode("utf-8", "replace"))   # 絵文字の半分だけの字は、どのファイルにも書けない
+    clean["_usage_note"] = f"Claude API（{model}）で{done}（${usd:.2f}・{month_note}）"
+    clean["_model"] = model
+    return clean

@@ -382,7 +382,7 @@ def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
             log.info("%-28s %s", s.slug, row["repair"])
             continue
         attempt: dict[str, Any] = {}
-        r = repair(s, fetcher=_Until(fetcher, until), error=err, last_ok_dir=out_dir / "last_ok",
+        r = repair(s, fetcher=_Until(fetcher, until), error=err, last_ok_dir=out_dir / "last_ok",  # type: ignore[arg-type]
                    last_ok_count=state["sources"].get(s.slug, {}).get("last_ok_count"), attempt=attempt,
                    claude_ask=claude_ask, zero_ok=read is None)
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)
