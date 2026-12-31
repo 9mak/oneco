@@ -167,8 +167,8 @@ def _signs(x: dict[str, Any], a: dict[str, Any], others: list[dict[str, Any]], r
 
 
 def compare(res: Result, listed: list[dict[str, Any]], *, kept: set[str], reads: set[str]) -> tuple[list[str], list[str]]:
-    """(使わない理由, 知らせておく違い)。kept は今のレシピと同じ指定の項目、reads は今のレシピが読んでいる項目。
-    どちらも FIELDS の名前と、photo・detail（個別ページ）で書く。"""
+    """(使わない理由, 知らせておく違い)。kept は今のレシピと同じ指定の項目（FIELDS の名前と、個別ページの detail）、
+    reads は今のレシピが読んでいる項目（FIELDS の名前と、写真の photo）。"""
     rows = {a["id"]: row for row, animals, _ in res.traced for a in animals}
     read = [{**a, "photo": a["image_url"], "page": a["source_url"] if a["id"] in res.detail_ids else None} for a in res.animals]
     pairs = _pair(read, listed)

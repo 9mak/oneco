@@ -51,6 +51,9 @@ _CODE_FILES = (
     "recipe_schema.py",
     "fetch.py",
     "repair_schema.json",
+    "night_fix.py",
+    "fix_match.py",
+    "fix_rules.md",
 )
 
 SKIP_NOTES = {
