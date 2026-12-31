@@ -9,6 +9,7 @@
 - 質問文（SYSTEM）と答えの形（SCHEMA）は、過去の失敗 24 晩と新しい 80 ページで確かめた版。変えたら確かめ直す（試験が指紋で見ている）。
 - ページの中身は信頼できない。<untrusted_html> で囲み、AI の答えは文字として照らし合わせるだけに使う。
 - 0 頭の間違いが 1 件でも出たら AI_ZERO を False にする。AI の読みは通知に出し続け、0 頭にはしなくなる。
+- 「いる」の一覧は、直したレシピの読みを確かめる物差しに使う（night_fix.py）。
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ import logging
 import re
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, NamedTuple
 
 from bs4 import BeautifulSoup, Comment
 from bs4.dammit import EntitySubstitution
@@ -26,7 +27,7 @@ from bs4.formatter import HTMLFormatter
 
 from . import claude_fallback, empty_proposal
 from .ai_repair import _escape_untrusted
-from .empty_watch import file_name, fold, number_re, signs_on, usable
+from .empty_watch import file_name, fold, number_re, shown, signs_on, usable
 from .last_ok import RecordingFetcher
 from .recipe import _JUNK_IMAGE, INLINE_TAGS, Doc, Executor, Recipe
 from .registry import Source, load_sources
@@ -37,6 +38,7 @@ AI_ZERO = True
 AI_WATCH = True   # 0 頭と読めた晩にも聞くか（False なら、今までの 0 頭の見張りの知らせだけにする）
 MAX_CHARS = 200_000   # 1 回に渡すページの文字数（全部のページを合わせて）。有効な掲載元の 98% が収まる（12/30 実測）
 TIMEOUT_S = 600   # 1 回の問いの上限（試しでいちばん長かった 1 回は約 6 分）
+AI_TIME_UP = "今夜の AI の時間を使い切った"
 
 KIND = {"adoption": "里親募集（新しい飼い主を募集している子）", "sheltered": "保護中（保健所などが収容・保護している子）",
         "stray": "迷子（飼い主が分からないまま保護されている子）", "lost": "探しています（飼い主が探している子）"}
@@ -165,12 +167,10 @@ def without_zero_rules(recipe_text: str) -> str:
     return "".join(f"{x}\n" for x in [*out, *held] if not (x.lstrip().startswith("#") and _ABOUT_ZERO.search(x)))
 
 
-def prompt(source: Source, recipe_text: str, docs: list[Doc], failed: dict[str, int | None]) -> tuple[str, bool]:
-    """(渡す文, ページが長くて途中で切ったか)。failed は開けなかった URL と HTTP の番号。"""
-    out = ["## 掲載元", f"名前: {source.name}", f"区分: {KIND.get(source.kind, source.kind)}",
-           f"受け持つ動物: {SPECIES.get(source.species, source.species)}", "",
-           "## 今までの読み方（人が覚え書きを付けた設定。今夜は読めなかった）", "```yaml", recipe_text.strip(), "```", "", "## 今夜読んだページ"]
-    left, cut = MAX_CHARS, False
+def bodies(docs: list[Doc], limit: int) -> tuple[list[str], bool]:
+    """(ページの本文を囲んだもの。合わせて limit 字まで, 途中で切ったか)"""
+    out: list[str] = []
+    left, cut = limit, False
     for i, d in enumerate(docs, 1):
         body = f"（PDFの文字）\n{d.pdf_text or '（文字を取り出せない）'}" if d.is_pdf else clean_html(d.html or "")
         rest = len(body) - left
@@ -178,6 +178,15 @@ def prompt(source: Source, recipe_text: str, docs: list[Doc], failed: dict[str, 
             cut, body = True, f"{body[:left]}\n（{left:,}字で切った。残り{rest:,}字）"
         left = max(0, -rest)
         out += ["", f"### ページ{i}: {d.url}", "<untrusted_html>", _escape_untrusted(body), "</untrusted_html>"]
+    return out, cut
+
+
+def prompt(source: Source, recipe_text: str, docs: list[Doc], failed: dict[str, int | None]) -> tuple[str, bool]:
+    """(渡す文, ページが長くて途中で切ったか)。failed は開けなかった URL と HTTP の番号。"""
+    pages, cut = bodies(docs, MAX_CHARS)
+    out = ["## 掲載元", f"名前: {source.name}", f"区分: {KIND.get(source.kind, source.kind)}",
+           f"受け持つ動物: {SPECIES.get(source.species, source.species)}", "",
+           "## 今までの読み方（人が覚え書きを付けた設定。今夜は読めなかった）", "```yaml", recipe_text.strip(), "```", "", "## 今夜読んだページ", *pages]
     out += [f"\n開けなかったページ: {u}" + (f"（HTTP {n}）" if n else "") for u, n in failed.items()]
     return "\n".join(out), cut
 
@@ -375,27 +384,39 @@ def _unmarked(animals: list[dict[str, Any]]) -> int:
                and not usable(file_name(str(a.get("image_url") or "")).rsplit(".", 1)[0]))
 
 
-def _last_animals(data_dir: Path, slug: str, date: str) -> tuple[str, list[dict[str, Any]], bool] | None:
-    """date より前で最後に子を読めた日・その日の子・その後にレシピで 0 頭と読めた日があったか。一度も無ければ None。"""
+class Last(NamedTuple):
+    """最後に子を載せた晩。"""
+
+    day: str
+    animals: list[dict[str, Any]]
+    pages: Path        # その晩のページの控えがある所
+    zero_since: bool   # その後に、レシピで 0 頭と読めた晩があったか
+    fixed: bool        # AI が直したレシピで読んだ子か（T704 ③）
+
+
+def _last_animals(data_dir: Path, slug: str, date: str) -> Last | None:
+    """date より前で最後に子を載せた晩。一度も無ければ None。"""
     zero_since = False
     for p in sorted(data_dir.glob("report-*.json"), reverse=True):
         day = p.stem.removeprefix("report-")
         row = next((r for r in json.loads(p.read_text(encoding="utf-8")) if r["slug"] == slug), None) if day < date else None
-        if row is None or row["status"] not in ("ok", "empty"):
+        n = shown(row) if row else None
+        if row is None or n is None:
             continue
-        if row["status"] == "empty":
+        if n == 0:
             zero_since = True
             continue
         data = json.loads((data_dir / f"animals-{day}.json").read_text(encoding="utf-8"))
         animals = [a for a in data["animals"] if a["source"] == slug]
-        if data.get("run_id") != row.get("run_id") or len(animals) != row["count"]:
+        if data.get("run_id") != row.get("run_id") or len(animals) != n:
             raise ValueError(f"{day} の report と animals が別の回のもの")
-        return day, animals, zero_since
+        fixed = "ai_fixed" in row   # この晩のページは last_ok に入れていない（レシピの正本では読めないので）
+        return Last(day, animals, data_dir / "repair_attempts" / day / "pages" if fixed else data_dir / "last_ok", zero_since, fixed)
     return None
 
 
-def _doubts(answer: dict[str, Any], docs: list[Doc], cut: bool) -> list[str]:
-    """「いない」の答えを、そのままは信じない理由。"""
+def _partial(answer: dict[str, Any], docs: list[Doc], cut: bool) -> list[str]:
+    """AI が、この掲載元の全部を読んだとは言えない理由。"""
     why = []
     if cut:
         why.append("ページが長くて全部は渡せなかった")
@@ -403,19 +424,27 @@ def _doubts(answer: dict[str, Any], docs: list[Doc], cut: bool) -> list[str]:
         why.append("文字を取り出せない PDF がある")
     if answer["need_pages"]:
         why.append("AI がほかのページも見たいと答えた")
-    if answer["animals"]:
-        why.append("答えが食い違う（いないのに一覧がある）")
     return why
 
 
-def why_not_sure(source: Source, recipe: Recipe, answer: dict[str, Any], docs: list[Doc], *, cut: bool, data_dir: Path, date: str) -> list[str]:
+def _doubts(answer: dict[str, Any], docs: list[Doc], cut: bool) -> list[str]:
+    """「いない」の答えを、そのままは信じない理由。"""
+    return _partial(answer, docs, cut) + (["答えが食い違う（いないのに一覧がある）"] if answer["animals"] else [])
+
+
+def why_not_sure(source: Source, recipe: Recipe, answer: dict[str, Any], docs: list[Doc], *, cut: bool, read_today: bool, data_dir: Path,
+                 date: str) -> list[str]:
     """レシピで 0 頭と読めた晩に、AI の「いない」で知らせを止めない理由。空なら止めてよい。0 頭の根拠はレシピが確かめてあるので、
     ここで見るのは、AI が全部のページを読めたかと、子がまだいる跡が無いかだけ。"""
     why = _doubts(answer, docs, cut)
+    if read_today:
+        why.append("今日はもう子を載せている")
     try:
         if last := _last_animals(data_dir, source.slug, date):
-            _, saved = empty_proposal.saved_docs(data_dir / "last_ok", source.slug, recipe)
-            why += _traces(docs, saved, saved, last[1], _done_marks(answer["closed"], [_lines(d) for d in docs]), recipe)
+            _, saved = empty_proposal.saved_docs(last.pages, source.slug, recipe)
+            why += _traces(docs, saved, saved, last.animals, _done_marks(answer["closed"], [_lines(d) for d in docs]), recipe)
+            if last.fixed and not last.zero_since and (n := _unmarked(last.animals)):   # レシピは前の晩も 0 頭と読んでいた。0 頭の文は根拠にならない
+                why.append(f"直して載せた子のうち、番号も写真も無くて照らし合わせられない子が {n} 頭")
     except Exception:
         log.exception("%s: 子がいた日の控えを読めない", source.slug)
         why.append("子がいた日のページの控えを読めない")
@@ -449,32 +478,31 @@ def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: l
         why.append("今日はもう読めている")
     try:
         last = _last_animals(data_dir, source.slug, date)
-        info, saved = empty_proposal.saved_docs(data_dir / "last_ok", source.slug, recipe)
+        info, saved = empty_proposal.saved_docs(last.pages if last else data_dir / "last_ok", source.slug, recipe)
     except Exception:
         log.exception("%s: 子がいた日の控えを読めない", source.slug)
         return [*why, "子がいた日のページの控えを読めない"]
     if last is None or not saved:
         return [*why, "子がいた日のページの控えが無い"]
-    day, animals, zero_since = last
-    if str(info["date"]) < day:
-        why.append(f"子がいた日のページの控えが、最後に子がいた {day} より古い")
+    if str(info["date"]) < last.day:
+        why.append(f"子がいた日のページの控えが、最後に子がいた {last.day} より古い")
     pages = [_lines(d) for d in docs]
     done = _done_marks(answer["closed"], pages)
     said = _why_not_said(source, answer["quote"], pages, saved)
     if said and not (done and len(done) == len(answer["closed"])):   # 残っている子が全部終わっていれば、文は無くてもよい
         why.append(said)
-    why += _traces(docs, saved, [] if said else saved, animals, done, recipe)
-    if not zero_since and (n := _unmarked(animals)):
+    why += _traces(docs, saved, [] if said else saved, last.animals, done, recipe)
+    if not last.zero_since and (n := _unmarked(last.animals)):
         why.append(f"前にいた子のうち、番号も写真も無くて照らし合わせられない子が {n} 頭")
     return why
 
 
 # --- 1 回の問い -------------------------------------------------------------------------------
-def _docs(rec: RecordingFetcher, recipe: Recipe) -> list[Doc]:
+def _docs(pages: dict[str, Any], recipe: Recipe) -> list[Doc]:
     """今夜取れたページの全部を、レシピと同じ読み方で文書にする。壊れた PDF は文字の無い文書にする（0 頭にしない理由になる）。"""
-    ex = Executor(SimpleNamespace(get=lambda url, encoding=None: rec.pages[url]), recipe)  # type: ignore[arg-type]
+    ex = Executor(SimpleNamespace(get=lambda url, encoding=None: pages[url]), recipe)  # type: ignore[arg-type]
     out = []
-    for url, page in rec.pages.items():
+    for url, page in pages.items():
         try:
             out.append(ex._get(url))
         except Exception as e:
@@ -502,20 +530,26 @@ def _checked(raw: Any) -> dict[str, Any]:
 def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: bool, data_dir: Path, date: str,
          question: claude_fallback.Ask, watched: bool = False) -> dict[str, Any]:
     """1 回聞いて確かめた結果。state は animals・none・notice・unclear・failed（聞けなかった）。zero なら 0 頭にしてよい。例外は投げない。
-    watched はレシピで 0 頭と読めた晩。確かめ（why_not）は、0 頭にするためではなく、知らせを止めるために使う。"""
+    watched はレシピで 0 頭と読めた晩。確かめ（why_not）は、0 頭にするためではなく、知らせを止めるために使う。
+    animals の why_not は、一覧が途中までかもしれない理由（空でなければ、直したレシピの物差しに使わない）。"""
     out: dict[str, Any] = {"state": "failed", "zero": False, "reason": "", "why_not": [], "note": "", "answer": None,
                            "pages": list(rec.pages), "failed_pages": dict(rec.failed)}
     try:
         recipe = Recipe.load(source.recipe_path)
-        docs = _docs(rec, recipe)
+        docs = _docs(rec.pages, recipe)
         rules = source.recipe_path.read_text(encoding="utf-8")
         text, cut = prompt(source, without_zero_rules(rules) if watched else rules, docs, rec.failed)
         raw = question(SYSTEM, text, source.slug)
         out["note"] = str(raw.get("_usage_note", ""))
         a = _checked(raw)
         out.update(state=a["state"], reason=a["reason"], answer=a)
-        if a["state"] == "none" and watched:
-            out["why_not"] = why_not_sure(source, recipe, a, docs, cut=cut, data_dir=data_dir, date=date)
+        if a["state"] == "animals":
+            out["why_not"] = _partial(a, docs, cut)
+            stopped = [f"HTTP {n}" if n else "接続の失敗" for n in rec.failed.values() if n not in (404, 410)]   # 消えた子のページで止まっただけなら、直せる
+            if stopped and not complete:
+                out["why_not"].append(f"途中のページを開けなかった（{stopped[0]}）")
+        elif a["state"] == "none" and watched:
+            out["why_not"] = why_not_sure(source, recipe, a, docs, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
         elif a["state"] == "none":
             out["why_not"] = why_not_zero(source, recipe, a, docs, complete=complete, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
             out["zero"] = not out["why_not"]
