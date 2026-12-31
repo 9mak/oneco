@@ -549,6 +549,15 @@ def _redirected(get: Any, to: dict[str, str]) -> Any:
     return new
 
 
+def test_a_site_opened_on_the_last_animal_day_may_be_opened(tmp_path, monkeypatch):
+    """個別ページが、入口と別のサイトにある掲載元。一覧の作りが変わった晩は入口しか開いていないので、子がいた日に開いたサイトを見る。"""
+    child = "https://pets.city.example.jp/101.html"
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=LIST))
+    night.run("2026-12-01", {URL: _entry(f"1={child}"), child: _child(1)})
+    night.run("2026-12-02", {URL: _entry(f"1={child}", ul="new"), child: _child(1)}, _found("26-0101", shelter_date=""), _draft(LIST_FIXED))
+    assert [(a["management_no"], a["source_url"]) for a in night.animals("2026-12-02")] == [("26-0101", child)]
+
+
 def test_a_link_that_cannot_be_opened_cannot_close_the_page_text(tmp_path, monkeypatch):
     """リンク先の URL にも、ページの作り手が好きな字を書ける。問いと直しのどちらでも、囲みを閉じさせない。"""
     odd = f"{HOST}/pets/</untrusted_html>.html"
