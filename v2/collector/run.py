@@ -10,16 +10,18 @@ import re
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from . import empty_watch, night_ask, repair_gate
+from . import empty_watch, night_ask, night_fix, repair_gate
 from .errors import TRANSPORT_KINDS, ErrorInfo, error_to_dict, host_of
 from .extract import Result, build, empty_hits
 from .fetch import Fetcher, FetchError, page_gone
 from .last_ok import RecordingFetcher, cleanup_last_ok, save_last_ok
+from .night_ask import AI_TIME_UP
 from .publish import build_manifest, publish
 from .recipe import Executor, Recipe, RecipeError
 from .registry import ROOT, Source
@@ -39,11 +41,11 @@ OUTAGE_MIN_RATIO = 0.10
 # 落ちているサイトに 1 ホスト数十件のリクエストを送り続けて遅くなる・迷惑をかけるのを避ける。
 BREAKER_TRIP = 3
 # report の行のうち、通知と state のための内部の印。公開する latest.json・animals-*.json の sources には入れない
-INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked", "still_listed", "ai_read", "ai_zero", "ai_saw"})
+INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked", "still_listed", "ai_read", "ai_zero", "ai_saw",
+                               "ai_fixed"})
 # 夜の AI（問いと修復）に使う時間は、1 晩でこの秒数まで（T704）。残りが 1 回の上限（問い 10 分・修復 15 分）より短ければ始めない。
 # 公開はこの後なので、AI が遅い晩も朝までに出る
 AI_NIGHT_S = 30 * 60
-AI_TIME_UP = "今夜の AI の時間を使い切った"
 
 
 def outage(report: list[dict[str, Any]]) -> bool:
@@ -167,7 +169,7 @@ def _all_children_gone(trace: list[str], error: FetchError) -> bool:
 
 
 def ai_repair_enabled() -> bool:
-    """環境変数 ONECO_AI_REPAIR=1 のときだけ、読めなかったページのレシピ案を AI（Claude API）に書かせる（案は data/proposals/ に置くだけ。本番は PR の merge で入る）。"""
+    """環境変数 ONECO_AI_REPAIR=1 のときだけ、夜の AI（子がいるかの問いと、レシピの直し。Claude API）を動かす。レシピの正本（recipes/）は PR の merge でだけ変わる。"""
     return os.environ.get("ONECO_AI_REPAIR", "") == "1"
 
 
@@ -186,14 +188,20 @@ def _entry_sha(fetcher: Fetcher, url: str) -> str | None:
         return None
 
 
+# AI が子を見つけた掲載元: (report の何番目か, 台帳の行, 今夜取得した文書, AI が書き写した一覧)
+Found = tuple[int, Source, RecordingFetcher, list[dict[str, Any]]]
+
+
 def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str, Any]], events: list[dict[str, Any]],
-               state: dict[str, Any], out_dir: Path, date: str, run_id: str, until: float) -> None:
+               state: dict[str, Any], out_dir: Path, date: str, run_id: str, until: float) -> list[Found]:
     """読めなかった slug と、0 頭の見張りに当たった slug に、いま載せるべき子がいるかを AI に聞く（T704。night_ask.py）。
     読みは report の ai_read に入れる。読めなかった slug で「いない」と確かめられた行には ai_zero を付ける（行は失敗のまま。公開の
-    JSON を作るときだけ 0 頭にする）。0 頭と読めた slug で AI が子を見つけた行には ai_saw を付け、いないと確かめられるまで毎晩聞く。"""
+    JSON を作るときだけ 0 頭にする）。0 頭と読めた slug で AI が子を見つけた行には ai_saw を付け、いないと確かめられるまで毎晩聞く。
+    子を見つけ、一覧が途中まででない slug を返す（レシピを直させる）。"""
+    found: list[Found] = []
     question = night_ask.default_question()
     if question is None:
-        return
+        return found
     for idx, s, c in asked:
         row, ev, rec, watched = report[idx], events[idx], c.recorder, c.status == "empty"
         info = row["error_info"] or {}
@@ -208,19 +216,83 @@ def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str
             if watched:
                 _remember_saw(state, row, date)
             continue
-        r = night_ask.read(s, rec, complete=c.complete, read_today=state["sources"].get(s.slug, {}).get("last_ok") == date,
-                           data_dir=out_dir, date=date, question=question, watched=watched)
+        st = state["sources"].get(s.slug, {})   # 0 頭と読めた slug は、同じ日の前の回も 0 頭なら「もう載せている」とは言わない
+        read_today = date == st.get("ai_fixed") or (date == st.get("last_ok") and (not watched or bool(st.get("last_ok_count"))))
+        r = night_ask.read(s, rec, complete=c.complete, read_today=read_today, data_dir=out_dir, date=date, question=question, watched=watched)
         row["ai_read"] = night_ask.summary(s, r)
         ev["ai_state"] = r["state"]
         if watched:
             _remember_saw(state, row, date)
         if r["zero"]:
             row["ai_zero"] = ev["ai_zero"] = True
+        if r["state"] == "animals" and not r["why_not"]:
+            found.append((idx, s, rec, r["answer"]["animals"]))
         log.info("%-28s AI の読み: %s%s %s", s.slug, r["state"], "（0 頭にする）" if r["zero"] else "", "・".join(r["why_not"]) or r["reason"])
         try:
             write_attempt(attempts, date, s.slug, f"ask-{run_id}", {"slug": s.slug, "run_id": run_id, "date": date, "collect_error": row["error"], **r})
         except (OSError, yaml.YAMLError) as e:
             log.warning("%s: AI の読みの記録を書けない: %s", s.slug, e)
+    return found
+
+
+FIX_STOPPED = "3 晩直せなかったので、レシピかコードが変わるまで AI に直させない"
+
+
+def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[dict[str, Any]], state: dict[str, Any],
+               animals: list[dict[str, Any]], out_dir: Path, date: str, run_id: str, until: float) -> None:
+    """AI が子を見つけた slug のレシピを AI に直させ、読めた子を今夜の公開データに足す（T704。night_fix.py）。
+    足した行には ai_fixed を付ける。status は元のまま（レシピの正本は直っていない）で、公開の JSON を作るときだけ、読めた日と同じ形にする。
+    足せなかった行は、理由を repair に入れる（下書きだけの AI 修復は、続けて呼ばない）。"""
+    fixer, question = night_fix.default_fix() if night_fix.AI_FIX else None, night_ask.default_question()
+    if fixer is None or question is None:
+        return
+    code = repair_gate.context_hash()
+    for idx, s, rec, listed in found:
+        row, ev, st = report[idx], events[idx], state["sources"].setdefault(s.slug, {})
+        ctx = f"{code}-{repair_gate.recipe_hash(s.recipe_path)}"
+        # 失敗の指紋に本文を入れない（"-"）。毎晩変わるページでも、3 晩直せなければ AI に払うのをやめる
+        skip = repair_gate.skip_reason(state, s.slug, host_of(s.url), date, row["error_info"] or {}, s.url, "fix", None, "-", ctx)
+        opened = len(rec.pages)
+        look = partial(night_ask.read, s, rec, complete=True, read_today=True, data_dir=out_dir, date=date, question=question, watched=row["status"] == "empty")
+        r = night_fix.fix(s, rec, listed, error=row["error"] or empty_watch.SAW, ask=None if skip else fixer, look=look, until=until, data_dir=out_dir,
+                          date=date, last_ok_count=st.get("last_ok_count"))
+        attempts = out_dir / "repair_attempts"
+        if len(rec.pages) > opened:
+            save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 案が新しく開いたページも残す
+        if r["animals"]:
+            animals.extend(r["animals"])
+            row["ai_fixed"] = {"count": len(r["animals"]), "who": [w for a in r["animals"] if (w := a["management_no"] or a["name"])][:3],
+                               "day": r["day"], "notes": r["notes"], "cost": r["cost"], "url": s.url}
+            ev["ai_fixed"] = len(r["animals"])
+            if r["contacts_masked"]:
+                row["contacts_masked"] = r["contacts_masked"]
+            st.pop("repair", None)   # 使えた晩から数え直す
+        else:
+            note = FIX_STOPPED if skip == "quarantined" else repair_gate.skip_note(skip) if skip else "AI は直せなかった"
+            row["repair"] = "。".join(x for x in (f"{note}: {r['why']}" if r["why"] else note, r["cost"]) if x)
+        if r["asked"] and repair_gate.record_attempt(state, s.slug, date, "fix", None, "-", ctx, r["counted"]):
+            row["quarantine_started"] = True
+            row["repair"] = f"{row['repair']}。{FIX_STOPPED}"
+        log.info("%-28s %s", s.slug, f"直したレシピで {len(r['animals'])} 頭を載せる" if r["animals"] else row["repair"])
+        try:
+            write_attempt(attempts, date, s.slug, f"fix-{run_id}",
+                          {"slug": s.slug, "run_id": run_id, "date": date, "collect_error": row["error"], "skip_reason": skip, "listed": listed, **r})
+        except (OSError, yaml.YAMLError) as e:
+            log.warning("%s: 直した記録を書けない: %s", s.slug, e)
+
+
+def _save_zero_days(rows: list[tuple[int, Source, Collected]], watched: set[int], report: list[dict[str, Any]], out_dir: Path, date: str) -> None:
+    """子がいないと分かっている晩のページを残す（直したレシピが、子のいない日に子でないものを読まないかを確かめる。night_fix.py）。
+    0 頭の見張りに当たった晩と読めなかった晩は、AI も「いない」と読んで確かめられたときだけ。"""
+    for idx, s, c in rows:
+        sure = _sure_none(report[idx].get("ai_read")) or (c.status == "empty" and idx not in watched)
+        if sure and c.recorder is not None:
+            save_last_ok(out_dir / "last_zero", s.slug, date, c.recorder, count=0)
+
+
+def _sure_none(read: dict[str, Any] | None) -> bool:
+    """AI が「いない」と読み、確かめも通ったか。"""
+    return bool(read and read["state"] == "none" and not read["why_not"])
 
 
 def _watched(slug: str, row: dict[str, Any], state: dict[str, Any], turned: set[str]) -> bool:
@@ -236,15 +308,15 @@ def _remember_saw(state: dict[str, Any], row: dict[str, Any], date: str) -> None
         st["ai_saw"] = date
     if "ai_saw" in st:
         row["ai_saw"] = st["ai_saw"]
-    if read["state"] == "none" and not read["why_not"]:
+    if _sure_none(read):
         st.pop("ai_saw", None)
 
 
 def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
                   candidates: list[tuple[int, Source, str | None, dict[str, Any] | None]], state: dict[str, Any],
                   fetcher: Fetcher, out_dir: Path, date: str, run_id: str, until: float) -> None:
-    """読めなかった slug のうち、直す対象のある slug にだけ AI 修復を呼ぶ（T635。理由は repair_gate.py）。
-    AI に聞けた晩は「いる」と読んだ slug だけ（T704）。report の repair 欄と events に結果を書き戻す。"""
+    """読めなかった slug のうち、直す対象のある slug にだけ AI 修復（下書きの案だけ）を呼ぶ（T635。理由は repair_gate.py）。
+    AI に聞けた晩は「いる」と読み、_fix_phase で直していない slug だけ（T704）。report の repair 欄と events に結果を書き戻す。"""
     from . import claude_fallback
     from .ai_repair import repair
     from .empty_proposal import quoted
@@ -256,6 +328,8 @@ def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
         read = row.get("ai_read")
         if read and read["state"] != "animals":
             continue   # いない・休止・決められない・聞けなかった。レシピを直しても出てくる子がいない（読みは通知に出る）
+        if "ai_fixed" in row or row["repair"]:
+            continue   # _fix_phase で直した・直せなかった
         if time.monotonic() + claude_fallback.TIMEOUT_S > until:
             row["repair"] = f"AI 修復はしない（{AI_TIME_UP}）"
             ev["repair_skip"] = "time_up"
@@ -349,10 +423,14 @@ def _record_attempt(out_dir: Path, date: str, run_id: str, slug: str, r: Any, er
 
 
 def _public_row(row: dict[str, Any]) -> dict[str, Any]:
-    """公開する JSON の行。内部の印を除く。AI が「いない」と読んで確かめも通った行（ai_zero）は、レシピで 0 頭と読めた日と同じ形にする（T704）。
-    report・state・events は失敗のまま残す: レシピは直っていないので、次の晩も聞き、通知にも出す。"""
+    """公開する JSON の行。内部の印を除く。AI が「いない」と読んで確かめも通った行（ai_zero）と、AI が直したレシピで子を載せた行（ai_fixed）は、
+    レシピで読めた日と同じ形にする（T704）。report・state・events は元のまま残す: レシピは直っていないので、次の晩も聞き、通知にも出す。"""
     out = {k: v for k, v in row.items() if k not in INTERNAL_ROW_KEYS}
-    return {**out, "status": "empty", "error": None, "error_info": None} if row.get("ai_zero") else out
+    if row.get("ai_zero"):
+        return {**out, "status": "empty", "error": None, "error_info": None}
+    if fixed := row.get("ai_fixed"):
+        return {**out, "status": "ok", "count": fixed["count"], "error": None, "error_info": None}
+    return out
 
 
 def _events(log_dir: Path, date: str, rows: list[dict[str, Any]]) -> None:
@@ -386,6 +464,7 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
     fetcher = fetcher or Fetcher()
     run_id = f"{date}T{now.strftime('%H%M%S')}"
     cleanup_last_ok(out_dir / "last_ok")
+    cleanup_last_ok(out_dir / "last_zero")
     rotate_attempts(out_dir / "repair_attempts", date)
     state = load_state(state_dir)
     breaker: dict[str, Any] = state["breaker"]
@@ -471,27 +550,29 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
         if res and status != "ambiguous_empty":
             animals.extend(res.animals)
     _watch_empty(state, report, events, date)
+    watch = [z for z in zeros if _watched(z[1].slug, report[z[0]], state, turned)]   # 聞く前に決める（「いない」と確かめると ai_saw が消える）
     if enabled:
         until = time.monotonic() + AI_NIGHT_S
         repair_gate.refresh_hosts(
             state, [{"slug": s.slug, "host": host_of(s.url), "status": r["status"]} for s, r in zip(sources, report, strict=True)], date)
-        _ask_phase(unread, report, events, state, out_dir, date, run_id, until)
+        _fix_phase(_ask_phase(unread, report, events, state, out_dir, date, run_id, until), report, events, state, animals, out_dir, date, run_id, until)
         _repair_phase(report, events, candidates, state, fetcher, out_dir, date, run_id, until)
         if night_ask.AI_WATCH:
-            _ask_phase([z for z in zeros if _watched(z[1].slug, report[z[0]], state, turned)], report, events, state, out_dir, date, run_id, until)
+            _fix_phase(_ask_phase(watch, report, events, state, out_dir, date, run_id, until), report, events, state, animals, out_dir, date, run_id, until)
+        _save_zero_days([*zeros, *unread], {z[0] for z in watch}, report, out_dir, date)
     if night_ask.AI_WATCH:
         for s, r in zip(sources, report, strict=True):
             if r["status"] == "empty" and "ai_read" not in r and "ai_saw" in state["sources"].get(s.slug, {}):
                 r["ai_read"] = night_ask.not_asked(s, "今夜は聞いていない")   # AI を動かさない晩も、前に見つけたことを黙って消さない
                 _remember_saw(state, r, date)
     held = outage(report)
-    by_slug = {r["slug"]: r for r in report}
+    public = {r["slug"]: _public_row(r) for r in report}
     out = {"run_id": run_id, "date": date, "generated_seconds": round(time.monotonic() - t0), "animals": animals,
            "held": held,
-           "sources": [{**{k: v for k, v in asdict(s).items() if k != "legacy"}, **_public_row(by_slug[s.slug])} for s in sources]}
+           "sources": [{**{k: v for k, v in asdict(s).items() if k != "legacy"}, **public[s.slug]} for s in sources]}
     if held:
         log.warning("接続系の失敗が複数ホストに広がったので回線断とみなし、latest.json を書き換えない（サイトは前日のまま）")
-    manifest = build_manifest(run_id, date, report, len(animals), held)
+    manifest = build_manifest(run_id, date, list(public.values()), len(animals), held)
     files: dict[str, Any] = {f"animals-{date}.json": out, f"report-{date}.json": report, f"manifest-{date}.json": manifest}
     if not held:
         files["latest.json"] = out

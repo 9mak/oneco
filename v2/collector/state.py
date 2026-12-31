@@ -103,15 +103,18 @@ def update_sources(state: dict[str, Any], report: list[dict[str, Any]], date: st
         if status in GOOD:
             st.update(last_ok=date, last_ok_count=r.get("count", 0), consecutive_failures=0, first_failed=None,
                       last_error_kind=None)
-            st.pop("repair", None)   # 読めるようになったら AI 修復の試行回数・隔離を忘れる（T635）
             if status == "ok":
                 st.pop("ai_saw", None)   # レシピで子を読めた
+            if "ai_saw" not in st:       # 0 頭と読み違えている間（T704）は、直せなかった回数を忘れない
+                st.pop("repair", None)   # 読めるようになったら AI 修復の試行回数・隔離を忘れる（T635）
         else:
             info = r.get("error_info") or {}
             st["consecutive_failures"] = prev_n + 1
             st["first_failed"] = st.get("first_failed") or date
             st["last_error_kind"] = info.get("kind")
             st["last_host"] = info.get("host")
+        if r.get("ai_fixed"):
+            st["ai_fixed"] = date   # AI が直したレシピで子を載せた（T704）。上の記録は元の失敗か 0 頭のまま
         empty_watch.update(st, r, date)   # empty の日は本文の指紋を基準にする・ok の日は忘れる（T632）
         if r.get("empty_fp"):
             state.setdefault("empty_watch_since", date)   # 見張りの最初の記録日。この日から QUIET_DAYS 日は通知しない
