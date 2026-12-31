@@ -187,7 +187,7 @@ def test_the_draft_is_left_for_a_pull_request(night):
     text = p.read_text(encoding="utf-8")
     assert Recipe.load(p).rows == "ul.animals li, ul.cards li" and "ul class='cards'" in p.with_name("w1.today.html").read_text(encoding="utf-8")
     assert "run の日付 2026-12-02・元の失敗理由 0 頭で empty_text も無い（行 0・捨てた 0）・取れた頭数 1" in text
-    assert "# 採用条件: 合格 a 必須項目" in text and "# claude model: claude-opus-5-5" in text and "その晩のサイトに載せた" in text
+    assert "# 採用条件: 合格 a 必須項目" in text and "# claude model: claude-opus-5-5" in text and "AI が書き写した今夜の一覧と、1 頭ずつ合った案" in text
     assert propose.latest_status("w1", night.data) == "failed"   # 載せた晩も、レシピの正本はまだ直っていない
 
 

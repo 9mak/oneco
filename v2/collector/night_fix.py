@@ -480,7 +480,7 @@ def _leave_draft(case: Case, v: Verdict, date: str, error: str, model: str) -> s
     s = case.source
     if _shared(s):
         return "同じレシピを使う掲載元がほかにもあるので、下書き PR は作らない"
-    note = page_text("。".join(["この案で読めた子を、その晩のサイトに載せた", *v.notes]), 300)
+    note = page_text("。".join(["AI が書き写した今夜の一覧と、1 頭ずつ合った案", *v.notes]), 300)
     head = _proposal_header(error, date, note, len(v.read.result.animals) if v.read and v.read.result else 0, " ".join(v.adoption.split()), "claude", model,
                             base=case.recipe_yaml)
     try:

@@ -86,10 +86,10 @@ class Hub:
         arg = {k: cmd[cmd.index(k) + 1] for k in ("--head", "--title", "--body") if k in cmd}
         out = ""
         if cmd[2] == "list":
-            out = "".join(f"{p['url']}\t{p['title']}\n" for b, p in self.prs.items() if b == arg["--head"])
+            out = "".join(f"{p['url']}\t{p['draft']}\t{p['title']}\n" for b, p in self.prs.items() if b == arg["--head"])
         elif cmd[2] == "create":
             branch = self.git("-C", str(kw["cwd"]), "branch", "--show-current")
-            self.prs[branch] = {"url": f"https://github.test/pr/{len(self.gh)}", "title": arg["--title"], "body": arg["--body"]}
+            self.prs[branch] = {"url": f"https://github.test/pr/{len(self.gh)}", "draft": "true", "title": arg["--title"], "body": arg["--body"]}
             out = self.prs[branch]["url"] + "\n"
         elif cmd[2] == "edit":
             next(p for p in self.prs.values() if p["url"] == cmd[3]).update(title=arg["--title"], body=arg["--body"])
@@ -216,6 +216,16 @@ def test_a_branch_with_a_commit_of_a_person_is_left_alone(hub, still_open):
     hub.draft(AGAIN)
     assert hub.propose("20270102") == 0
     assert hub.recipe() == HUMAN and hub.put(".") == ["w1.yaml"] and hub.gh.count("create") == 1 and "edit" not in hub.gh
+
+
+def test_a_pull_request_taken_out_of_draft_is_left_alone(hub):
+    """人が見て、自動試験が通ったら merge する所まで進めた PR。中身を替えると、誰も見ていない案が merge される。"""
+    hub.draft()
+    hub.propose()
+    hub.prs["repair/w1"]["draft"] = "false"
+    hub.draft(AGAIN)
+    assert hub.propose("20270102") == 0
+    assert hub.recipe() == FIXED and hub.put(".") == ["w1.yaml"] and "edit" not in hub.gh
 
 
 def test_a_closed_pull_request_does_not_stop_a_new_one(hub):

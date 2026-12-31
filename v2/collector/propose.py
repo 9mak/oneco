@@ -2,7 +2,7 @@
 
 本番 clone には書かない。作業用 clone（ONECO_REPAIR_CLONE、既定 <v2>/../.repair-clone）で
 origin/main から repair/<slug>（日付なし。同じ slug は常に同じブランチ）を切り、台帳がその掲載元に使うレシピへ案を置いて push → gh pr create --draft。
-開いたままの PR があれば、main から作り直して新しい案に替える（W006 T704。人のコミットがあるブランチには触らない）。
+開いたままの PR があれば、main から作り直して新しい案に替える（W006 T704。人のコミットがあるブランチと、draft を外した PR には触らない）。
 0 頭の文の案（W006 T671）はファイルを置き換えず、origin/main のレシピに文だけを足す（差分は足す文の行だけ）。
 PR の merge はしない（差分を元のページと見比べた人が merge する。翌日の収集から本番に入る。採らないなら close）。
 """
@@ -270,9 +270,10 @@ def propose(
             continue
         try:
             _ensure_clone(clone)
-            query = ["--state", "open", "--json", "url,title", "-q", '.[] | "\\(.url)\\t\\(.title)"']
-            url, _, title = _run(["gh", "pr", "list", "--head", branch, *query], cwd=clone).partition("\n")[0].partition("\t")
-            if url and (empty or not title.endswith(DRAFT)):   # 0 頭の文の案と普通の案は、互いに上書きしない
+            query = ["--state", "open", "--json", "url,isDraft,title", "-q", '.[] | "\\(.url)\\t\\(.isDraft)\\t\\(.title)"']
+            url, _, seen = _run(["gh", "pr", "list", "--head", branch, *query], cwd=clone).partition("\n")[0].partition("\t")
+            # 0 頭の文の案と普通の案は、互いに上書きしない。draft でなくなった PR は人が merge に進めたもので、替えると、見ていない案が入る
+            if url and (empty or not (seen.startswith("true\t") and seen.endswith(DRAFT))):
                 print(f"{slug}: open な PR が既にある。飛ばす")
                 continue
             c = str(clone)
