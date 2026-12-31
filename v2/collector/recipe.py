@@ -88,6 +88,16 @@ def cpu_limit() -> Iterator[None]:
         signal.signal(signal.SIGPROF, before)
 
 
+@contextmanager
+def _no_cpu_limit() -> Iterator[None]:
+    """中の計算は、cpu_limit に数えず、途中で止めない。描画の途中で止めると、ブラウザの返事を待ったまま戻らず、収集の全部が止まる。"""
+    left = signal.setitimer(signal.ITIMER_PROF, 0)[0]
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_PROF, left)   # 残りの時間で再開する（上限の外なら 0 で、何も起きない）
+
+
 @dataclass
 class Recipe:
     steps: list[dict[str, Any]] = field(default_factory=list)
@@ -425,7 +435,8 @@ class Executor:
 
     def _get(self, url: str, render: bool = False, capture: str | None = None) -> Doc:
         if render:
-            page = self.fetcher.render(url, capture=capture, **self._render_opts())
+            with _no_cpu_limit():
+                page = self.fetcher.render(url, capture=capture, **self._render_opts())
             d = _make_doc(page.final_url, page.html or "")
             d.rendered = True
             d.captured = list(page.captured)
