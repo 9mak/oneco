@@ -1,0 +1,234 @@
+"""W006 T704 ④: AI が直したレシピを下書き PR にする。人の直しを巻き戻さず、開いたままの PR は新しい案に替える。
+
+git は手元の本物のリポジトリで動かし、GitHub（gh）だけを偽物にする。ネットワークには出ない。
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+from collector import propose as pr
+from collector.registry import Source
+from collector.repair_gate import recipe_hash
+
+NOW = '# 人が書いたコメント\nrows: "ul.old li"\nfields:\n  sex: "span"\n'
+FIXED = NOW.replace("ul.old", "ul.new")
+AGAIN = NOW.replace("ul.old", "ul.newer")
+HUMAN = NOW.replace("ul.old", "ul.human")
+TEXT = "保護犬はいません"
+ZERO = NOW + f'empty_text:\n  - "{TEXT}"\n'
+INFO = {"texts": [TEXT], "context": [TEXT], "urls": ["https://x.test/"], "rows": 0, "saved": [], "peers": []}
+
+
+class Hub:
+    """手元の bare リポジトリと、gh の偽物。prod は本番の clone、desk は人の作業場所。"""
+
+    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        for k, v in {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x.test", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@x.test",
+                     "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "ONECO_REPAIR_CLONE": str(tmp_path / "clone")}.items():
+            monkeypatch.setenv(k, v)
+        for k in ("DISCORD_WEBHOOK_URL", "ONECO_GITHUB_TOKEN"):
+            monkeypatch.delenv(k, raising=False)
+        self.real = subprocess.run
+        self.origin, self.desk, self.prod = tmp_path / "origin.git", tmp_path / "desk", tmp_path / "prod"
+        self.git("init", "-q", "--bare", "-b", "main", str(self.origin))
+        self.git("clone", "-q", str(self.origin), str(self.desk))
+        self.git("-C", str(self.desk), "checkout", "-q", "-B", "main")
+        (self.desk / "v2" / "recipes").mkdir(parents=True)
+        self.edit(NOW)
+        self.git("clone", "-q", str(self.origin), str(self.prod))
+        self.data = self.prod / "v2" / "data"
+        self.pdir = self.data / "proposals"
+        self.pdir.mkdir(parents=True)
+        self.prs: dict[str, dict[str, str]] = {}   # ブランチ → open な PR
+        self.gh: list[str] = []
+        self.broken = ""   # 失敗させる gh の操作
+        self.sources = [self.source()]
+        monkeypatch.setattr(pr, "ROOT", self.prod / "v2")
+        monkeypatch.setattr(pr, "load_sources", lambda: self.sources)
+        monkeypatch.setattr(pr.subprocess, "run", self._run)
+
+    def source(self, slug: str = "w1", **kw: str) -> Source:
+        return Source(slug=slug, name=f"{slug}市", municipality="市", prefecture="県", url=f"https://x.test/{slug}/", kind="sheltered", **kw)
+
+    def git(self, *args: str) -> str:
+        p = self.real(["git", *args], capture_output=True, text=True, check=False)
+        assert p.returncode == 0, p.stderr
+        return str(p.stdout).strip()
+
+    def edit(self, text: str, branch: str = "main", name: str = "w1", why: str = "人が直した") -> None:
+        """人が desk から origin へ入れる。"""
+        d = str(self.desk)
+        if branch != "main":
+            self.git("-C", d, "fetch", "-q", "origin")
+            self.git("-C", d, "checkout", "-q", "-B", branch, f"origin/{branch}")
+        (self.desk / "v2" / "recipes" / f"{name}.yaml").write_text(text, encoding="utf-8")
+        self.git("-C", d, "add", "-A")
+        self.git("-C", d, "commit", "-q", "-m", why)
+        self.git("-C", d, "push", "-q", "origin", branch)
+        self.git("-C", d, "checkout", "-q", "main")
+
+    def _run(self, cmd: list[str], **kw: object) -> object:
+        if cmd[0] != "gh":
+            return self.real(cmd, **kw)   # type: ignore[call-overload]
+        self.gh.append(cmd[2])
+        if cmd[2] == self.broken:
+            return subprocess.CompletedProcess(cmd, 1, "", "boom")
+        arg = {k: cmd[cmd.index(k) + 1] for k in ("--head", "--title", "--body") if k in cmd}
+        out = ""
+        if cmd[2] == "list":
+            out = "".join(f"{p['url']}\t{p['title']}\n" for b, p in self.prs.items() if b == arg["--head"])
+        elif cmd[2] == "create":
+            branch = self.git("-C", str(kw["cwd"]), "branch", "--show-current")
+            self.prs[branch] = {"url": f"https://github.test/pr/{len(self.gh)}", "title": arg["--title"], "body": arg["--body"]}
+            out = self.prs[branch]["url"] + "\n"
+        elif cmd[2] == "edit":
+            next(p for p in self.prs.values() if p["url"] == cmd[3]).update(title=arg["--title"], body=arg["--body"])
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+    def draft(self, recipe: str = FIXED, base: str | None = "", slug: str = "w1", count: int = 2, second: str = "採用条件: (a)OK") -> None:
+        """夜の収集が置く案。base が空なら今の本番のレシピ、None なら行ごと無い。"""
+        if base == "":
+            base = recipe_hash(self.prod / "v2" / "recipes" / "w1.yaml")
+        line = "" if base is None else f"# base: {base}\n"
+        (self.pdir / f"{slug}.yaml").write_text(
+            f"# proposal: run の日付 2027-01-01・元の失敗理由 0 頭で empty_text も無い・取れた頭数 {count}・採用条件は次の行\n# {second}\n{line}"
+            f"# claude note: 作りが変わった\n# claude model: claude-opus-5-5\n{recipe}", encoding="utf-8")
+
+    def propose(self, today: str = "20270101") -> int:
+        return pr.propose(proposals_dir=self.pdir, today=today)
+
+    def recipe(self, branch: str = "repair/w1", name: str = "w1") -> str:
+        """GitHub のブランチにあるレシピから、案の見出しを除いたもの。"""
+        text = self.git("-C", str(self.origin), "show", f"{branch}:v2/recipes/{name}.yaml") + "\n"
+        return text[text.index("# 人が書いた"):]
+
+    def commits(self, branch: str = "repair/w1") -> list[str]:
+        return self.git("-C", str(self.origin), "log", "--format=%s", f"main..{branch}").splitlines()
+
+    def put(self, where: str) -> list[str]:
+        d = self.pdir / where
+        return sorted(p.name for p in d.glob("*.yaml")) if d.exists() else []
+
+
+@pytest.fixture
+def hub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Hub:
+    return Hub(tmp_path, monkeypatch)
+
+
+# --- 人の直しを巻き戻さない ------------------------------------------------------------------------
+def test_a_draft_becomes_a_pull_request_with_what_to_look_at(hub):
+    hub.draft()
+    assert hub.propose() == 0
+    assert hub.recipe() == FIXED and hub.commits() == ["v2 repair: w1 のレシピ案（claude・2 頭）"]
+    body = hub.prs["repair/w1"]["body"]
+    assert all(x in body for x in ("https://x.test/w1/", "2027-01-01", "0 頭で empty_text も無い", "新レシピで取れた頭数: 2", "作りが変わった"))
+    assert hub.put(".") == [] and hub.put("done") == ["w1-20270101.yaml"]
+
+
+def test_a_draft_is_dropped_when_a_person_has_changed_the_recipe(hub):
+    """夜の収集の後に人が直して main に入れた。古いレシピをもとにした案を PR にすると、その直しを消す差分になる。"""
+    hub.draft()
+    hub.edit(HUMAN)
+    assert hub.propose() == 0
+    assert hub.prs == {} and hub.put("stale") == ["w1-20270101.yaml"] and hub.put(".") == []
+
+
+def test_a_draft_without_the_base_line_is_handled_as_before(hub):
+    """手で流した案と、この行ができる前の案。"""
+    hub.draft(base=None)
+    assert hub.propose() == 0 and hub.recipe() == FIXED
+
+
+def test_the_file_named_in_the_registry_is_changed(hub):
+    """台帳で別の名前のレシピを使う掲載元。"""
+    hub.sources = [hub.source("w9", recipe="recipes/w1.yaml")]
+    hub.draft(slug="w9")
+    assert hub.propose() == 0
+    assert hub.recipe("repair/w9") == FIXED
+    assert hub.git("-C", str(hub.origin), "ls-tree", "--name-only", "repair/w9", "v2/recipes/") == "v2/recipes/w1.yaml"
+
+
+# --- 開いたままの PR ------------------------------------------------------------------------------
+def test_an_open_pull_request_gets_the_new_draft(hub):
+    hub.draft()
+    hub.propose()
+    url = hub.prs["repair/w1"]["url"]
+    hub.edit("# 別の掲載元\n", name="other")   # その間に main が進んだ
+    hub.draft(AGAIN, count=3)
+    assert hub.propose("20270102") == 0
+    assert hub.recipe() == AGAIN and hub.commits() == ["v2 repair: w1 のレシピ案（claude・3 頭）"]   # main から作り直した 1 コミット
+    assert hub.prs["repair/w1"]["url"] == url and "新レシピで取れた頭数: 3" in hub.prs["repair/w1"]["body"] and hub.gh.count("create") == 1
+    assert hub.put("done") == ["w1-20270101.yaml", "w1-20270102.yaml"]
+
+
+def test_the_same_draft_only_renews_the_text(hub):
+    hub.draft()
+    hub.propose()
+    at = hub.git("-C", str(hub.origin), "rev-parse", "repair/w1")
+    hub.draft(count=5)
+    assert hub.propose("20270102") == 0
+    assert hub.git("-C", str(hub.origin), "rev-parse", "repair/w1") == at   # 自動試験をやり直させない
+    assert "新レシピで取れた頭数: 5" in hub.prs["repair/w1"]["body"]
+
+
+@pytest.mark.parametrize("still_open", [True, False], ids=["開いている PR", "閉じた PR"])
+def test_a_branch_with_a_commit_of_a_person_is_left_alone(hub, still_open):
+    hub.draft()
+    hub.propose()
+    hub.edit(HUMAN, branch="repair/w1", why="名前も読むように直す")
+    if not still_open:
+        hub.prs.clear()
+    hub.draft(AGAIN)
+    assert hub.propose("20270102") == 0
+    assert hub.recipe() == HUMAN and hub.put(".") == ["w1.yaml"] and hub.gh.count("create") == 1 and "edit" not in hub.gh
+
+
+def test_a_closed_pull_request_does_not_stop_a_new_one(hub):
+    hub.draft()
+    hub.propose()
+    hub.prs.clear()
+    hub.draft(AGAIN)
+    assert hub.propose("20270102") == 0
+    assert hub.recipe() == AGAIN and len(hub.commits()) == 1 and hub.gh.count("create") == 2
+
+
+def test_the_text_is_renewed_the_next_night_when_it_failed(hub):
+    hub.draft()
+    hub.propose()
+    hub.draft(AGAIN, count=3)
+    hub.broken = "edit"
+    assert hub.propose("20270102") == 1
+    assert hub.recipe() == AGAIN and hub.put(".") == ["w1.yaml"] and "新レシピで取れた頭数: 2" in hub.prs["repair/w1"]["body"]
+    hub.broken = ""
+    assert hub.propose("20270103") == 0
+    assert "新レシピで取れた頭数: 3" in hub.prs["repair/w1"]["body"] and hub.put(".") == []
+
+
+# --- 0 頭の文を足す案 -----------------------------------------------------------------------------
+def test_drafts_of_the_two_kinds_do_not_replace_each_other(hub):
+    hub.draft(ZERO, base=None, second=f"0 頭の文: {json.dumps(INFO)}")
+    hub.propose()
+    assert "0 頭の文を足す案" in hub.prs["repair/w1"]["title"]
+    hub.draft()
+    assert hub.propose("20270102") == 0
+    assert hub.recipe() == ZERO and hub.put(".") == ["w1.yaml"]
+
+
+@pytest.mark.parametrize("row", [{"ai_fixed": {"count": 1}}, {"ai_read": {"state": "animals"}}], ids=["直して載せた", "AI が子を見つけた"])
+def test_a_waiting_zero_text_is_dropped_when_animals_are_back(hub, row):
+    hub.draft(ZERO, base=None, second=f"0 頭の文: {json.dumps(INFO)}")
+    (hub.data / "report-2027-01-02.json").write_text(json.dumps([{"slug": "w1", "status": "failed", **row}]), encoding="utf-8")
+    assert hub.propose("20270102") == 0
+    assert hub.prs == {} and hub.put("stale") == ["w1-20270102.yaml"]
+
+
+def test_nothing_is_lost_when_two_drafts_are_made_on_one_day(hub):
+    hub.draft()
+    hub.propose()
+    hub.draft(AGAIN)
+    hub.propose()
+    assert hub.put("done") == ["w1-20270101-2.yaml", "w1-20270101.yaml"]
