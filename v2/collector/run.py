@@ -19,7 +19,7 @@ import yaml
 
 from . import claude_fallback, empty_watch, night_ask, night_fix, repair_gate
 from .errors import TRANSPORT_KINDS, ErrorInfo, error_to_dict, host_of
-from .extract import Result, build, empty_hits
+from .extract import Result, build, empty_hits, page_text
 from .fetch import Fetcher, FetchError, Page, page_gone
 from .last_ok import RecordingFetcher, cleanup_last_ok, save_last_ok
 from .night_ask import AI_TIME_UP
@@ -283,7 +283,7 @@ def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[di
             st.pop("fix", None)   # 使えた晩から数え直す
         else:
             note = FIX_STOPPED if skip == "quarantined" else repair_gate.skip_note(skip) if skip else "AI は直せなかった"
-            row["repair"] = "。".join(x for x in (f"{note}: {r['why']}" if r["why"] else note, cost) if x)
+            row["repair"] = "。".join(x for x in (f"{note}: {page_text(r['why'], 300)}" if r["why"] else note, cost) if x)   # 長い理由で、額が通知から切れないように
         if r["asked"] and repair_gate.record_attempt(state, s.slug, date, "fix", None, "-", ctx, r["counted"], slot="fix"):
             row["quarantine_started"] = True
             row["repair"] = f"{row['repair']}。{FIX_STOPPED}"

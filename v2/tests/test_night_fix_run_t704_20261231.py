@@ -162,6 +162,18 @@ def test_the_notice_tells_what_was_published_every_night(night):
     assert "読めるようになった自治体 1 件" in night.message("2026-12-04") and "AI が直して" not in night.message("2026-12-04")
 
 
+def test_a_night_that_is_not_put_on_the_site_is_told_as_such(tmp_path, monkeypatch):
+    """つながらないサイトが多くて、公開データを前の日のままにした晩。直して読めた子も、まだサイトに出ていない。"""
+    down = [_src(tmp_path, f"x{i}", f"https://www.x{i}.example.jp/pets/") for i in range(3)]
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path), *down)
+    night.run("2026-12-01", {s.url: ANIMALS for s in night.sources})
+    night.answers = {"w1": _found("26-0102")}
+    night.run("2026-12-02", {URL: _cards("26-0102")}, None, _draft())
+    assert json.loads((night.data / "latest.json").read_text(encoding="utf-8"))["date"] == "2026-12-01"
+    msg = night.message("2026-12-02")
+    assert "サイトは前日のまま" in msg and "AI が直した自治体 1 件（まだサイトに出ていない）\n- w1市: 1 頭（26-0102）" in msg and "公開データに入れた" not in msg
+
+
 def test_the_next_night_uses_the_saved_draft_without_the_ai(night):
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
@@ -518,7 +530,8 @@ def test_there_must_be_time_for_the_second_question(listed, monkeypatch):
 
 
 @pytest.mark.parametrize("url, why", [("https://other.example.com/101.html", "ほかのサイト"), (f"{HOST}/cats/index.html", "台帳の別の行"),
-                                      (f"{HOST}/cats/index.html#a", "台帳の別の行"), (f"{HOST}/moved.html", "台帳の別の行")])
+                                      (f"{HOST}/cats/index.html#a", "台帳の別の行"), (f"{HOST}/moved.html", "台帳の別の行"),
+                                      *((f"{HOST}{path}", "台帳の別の行") for path in ("/cats/", "/%63ats/index.html", "//cats/index.html", "/CATS/index.html"))])
 def test_other_sites_and_other_entries_are_not_opened(listed, monkeypatch, url, why):
     monkeypatch.setattr(FakeFetcher, "get", _redirected(FakeFetcher.get, {f"{HOST}/moved.html": f"{HOST}/cats/index.html"}))
     page = _entry(f"1={url}", ul="new")
@@ -534,6 +547,15 @@ def _redirected(get: Any, to: dict[str, str]) -> Any:
         page.final_url = to.get(url, page.final_url)
         return page
     return new
+
+
+def test_a_site_opened_on_the_last_animal_day_may_be_opened(tmp_path, monkeypatch):
+    """個別ページが、入口と別のサイトにある掲載元。一覧の作りが変わった晩は入口しか開いていないので、子がいた日に開いたサイトを見る。"""
+    child = "https://pets.city.example.jp/101.html"
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=LIST))
+    night.run("2026-12-01", {URL: _entry(f"1={child}"), child: _child(1)})
+    night.run("2026-12-02", {URL: _entry(f"1={child}", ul="new"), child: _child(1)}, _found("26-0101", shelter_date=""), _draft(LIST_FIXED))
+    assert [(a["management_no"], a["source_url"]) for a in night.animals("2026-12-02")] == [("26-0101", child)]
 
 
 def test_a_link_that_cannot_be_opened_cannot_close_the_page_text(tmp_path, monkeypatch):
@@ -683,6 +705,28 @@ def test_a_source_read_as_zero_is_repaired_too(night):
     assert not (night.data / "last_zero" / "w1").exists()
     night.run("2026-12-03", _cards("26-0102", text=OLD), _found("26-0102"))   # 毎晩聞き、前の案で載せ続ける
     assert night.wrote == [] and night.numbers("2026-12-03") == ["26-0102"]
+
+
+@pytest.mark.parametrize("answer", [_answer("unclear"), RepairError("鍵が無い")], ids=["決められない", "聞けない"])
+def test_animals_shown_last_night_that_are_gone_tonight_are_told(night, answer):
+    """サイトは前の晩まで子を載せていた。「0 頭のまま」ではなく、載っていた子が消えた晩。"""
+    page, gone = _cards("26-0102", text=OLD), "前の晩まで載せていた子が、今夜は載っていない"
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", page, _found("26-0102"), _draft())
+    assert gone not in night.message("2026-12-02")
+    night.run("2026-12-03", page, answer)
+    assert night.numbers("2026-12-03") == [] and "子を見つけた自治体 1 件" in night.message("2026-12-03") and gone in night.message("2026-12-03")
+    night.run("2026-12-04", page, answer)
+    assert "子を見つけた自治体 1 件" in night.message("2026-12-04") and gone not in night.message("2026-12-04")
+
+
+def test_a_long_reason_does_not_push_out_the_cost(night):
+    """理由には子の値やページの文がそのまま並ぶ。通知は 1 件 500 字で切れるので、額と「もう直させない」が後ろで消えないようにする。"""
+    night.run("2026-12-01", ANIMALS)
+    for day in ("02", "03", "04"):
+        night.run(f"2026-12-{day}", _cards("26-0102"), _found("26-0102"), {**GIVE_UP, "reason": "一覧が画像だけで読めない。" * 60})
+        assert "一覧が画像だけ" in night.message(f"2026-12-{day}") and "（$0.39・今月 $5.00）" in night.message(f"2026-12-{day}")
+    assert run_mod.FIX_STOPPED in night.message("2026-12-04")
 
 
 def test_a_source_read_as_zero_that_cannot_be_repaired_is_told_and_left_after_three_nights(night):
