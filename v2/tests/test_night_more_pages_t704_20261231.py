@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """AI が「ほかのページも見たい」と答えた晩は、そのページを 3 つまで開いて、もう 1 回だけ聞く（W006 T704）。"""
 
 from __future__ import annotations
@@ -11,7 +10,18 @@ from collector import night_ask, night_fix
 from collector import run as run_mod
 from collector.claude_fallback import RepairError
 from test_night_ask_t704_20261230 import ANIMALS, HOST, LIST, NEW, URL, _answer, _page, _src
-from test_night_fix_run_t704_20261231 import C1, FIXED, LIST_FIXED, OLD, FixNight, _cards, _child, _draft, _entry, _found
+from test_night_fix_run_t704_20261231 import (
+    C1,
+    FIXED,
+    LIST_FIXED,
+    OLD,
+    FixNight,
+    _cards,
+    _child,
+    _draft,
+    _entry,
+    _found,
+)
 
 MORE = f"{URL}list2.html"
 ENTRY = _page(text="犬の一覧は<a href='list2.html'>こちら</a>")   # 一覧が別のページに移った
@@ -31,7 +41,7 @@ def test_the_page_the_ai_asks_for_is_shown_and_its_animals_are_published(night):
     assert ["26-0102" in text for _, text in night.asked] == [False, True] and night.numbers("2026-12-02") == ["26-0102"]
     assert "$0.48" in night.message("2026-12-02")   # 問い 2 回と案 1 回
     kept = night.data / "repair_attempts" / "2026-12-02"
-    assert any("26-0102".encode() in p.read_bytes() for p in (kept / "pages" / "w1").glob("*.bin"))
+    assert any(b"26-0102" in p.read_bytes() for p in (kept / "pages" / "w1").glob("*.bin"))
     assert MORE in next(kept.glob("w1-ask-*.yaml")).read_text(encoding="utf-8")
 
 
