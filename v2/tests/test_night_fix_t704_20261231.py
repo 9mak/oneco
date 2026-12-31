@@ -225,6 +225,12 @@ def test_a_number_inside_another_number_is_not_the_same_value():
     assert bad == ["1番目の子の場所が一覧と違う: 読み「本町1丁目12」 一覧「本町1丁目1」"]
 
 
+def test_an_animal_read_twice_is_not_shown_twice():
+    """1 頭の行が 2 つに分かれて読まれた（番号と写真のある行と、無い行）。一覧の 1 頭と組になるのは、よく合う方だけ。"""
+    bad, _ = _match({**ONE, "management_no": "", "photo": "", "url": ""}, ONE, listed=[ONE])
+    assert len(bad) == 1 and bad[0].startswith("一覧に無いのに、読んだ子: 名前=ポチ")
+
+
 def test_animals_without_marks_are_paired_by_the_rest():
     a = {**ONE, "management_no": "", "name": "", "photo": "", "url": ""}
     b = {**TWO, "management_no": "", "name": "", "photo": "", "url": ""}
