@@ -755,7 +755,7 @@ def _regress(
         return 0, None, None, base
 
 
-def adoption_of(source: Source, old_raw: dict | None, raw: dict, recipe: Recipe, res: Result, last_ok_dir: Path,
+def adoption_of(source: Source, old_raw: dict[str, Any] | None, raw: dict[str, Any], recipe: Recipe, res: Result, last_ok_dir: Path,
                 last_ok_count: int | None) -> Adoption:
     """新レシピの読み res を、採用条件の全部に当てる。a 必須項目 b 重複 c 行数 d 直近 fixture での回帰（新レシピを保存済みの正常日 HTML に当てる）。
     T634: v3 現行の指定を消していないか、v4 旧新レシピを保存ページに当てて項目が欠けないか。"""
