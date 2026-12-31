@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from . import empty_watch, night_ask, night_fix, repair_gate
+from . import claude_fallback, empty_watch, night_ask, night_fix, repair_gate
 from .errors import TRANSPORT_KINDS, ErrorInfo, error_to_dict, host_of
 from .extract import Result, build, empty_hits
 from .fetch import Fetcher, FetchError, Page, page_gone
@@ -221,7 +221,11 @@ def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str
             continue
         st = state["sources"].get(s.slug, {})   # 0 頭と読めた slug は、同じ日の前の回も 0 頭なら「もう載せている」とは言わない
         read_today = date == st.get("ai_fixed") or (date == st.get("last_ok") and (not watched or bool(st.get("last_ok_count"))))
-        r = night_ask.read(s, rec, complete=c.complete, read_today=read_today, data_dir=out_dir, date=date, question=question, watched=watched)
+        opened = len(rec.pages)
+        r = night_ask.read(s, rec, complete=c.complete, read_today=read_today, data_dir=out_dir, date=date, question=question, watched=watched,
+                           more=partial(night_fix.Pages, s, rec, hosts=set(), until=until))
+        if len(rec.pages) > opened:
+            save_last_ok(attempts / date / "pages", s.slug, date, rec)   # AI の求めで開いたページも残す
         if skip and r["state"] == "none":
             r["zero"] = False
             r["why_not"].append("同じサイトの複数の掲載元が一度に読めなくなった（ホスト障害の疑い）")
@@ -262,7 +266,7 @@ def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[di
         look = partial(night_ask.read, s, rec, complete=True, read_today=True, data_dir=out_dir, date=date, question=question, watched=row["status"] == "empty")
         r = night_fix.fix(s, rec, listed, error=row["error"] or empty_watch.SAW, ask=None if skip else fixer, look=look, until=until, data_dir=out_dir,
                           date=date, last_ok_count=st.get("last_ok_count"), others=animals)
-        cost = night_fix.total([row["ai_read"]["note"], r["cost"]])   # 問いの分も足す
+        cost = claude_fallback.total([row["ai_read"]["note"], r["cost"]])   # 問いの分も足す
         attempts = out_dir / "repair_attempts"
         if len(rec.pages) > opened:
             save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 案が新しく開いたページも残す
@@ -345,7 +349,6 @@ def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
                   fetcher: Fetcher, out_dir: Path, date: str, run_id: str, until: float) -> None:
     """読めなかった slug のうち、直す対象のある slug にだけ AI 修復（下書きの案だけ）を呼ぶ（T635。理由は repair_gate.py）。
     AI に聞けた晩は「いる」と読み、_fix_phase で直していない slug だけ（T704）。report の repair 欄と events に結果を書き戻す。"""
-    from . import claude_fallback
     from .ai_repair import repair
     from .empty_proposal import quoted
 

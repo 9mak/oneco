@@ -109,7 +109,9 @@ class Pages:
     描画はしない。form は送らず、今夜の応答を同じ並びで返す。"""
 
     def __init__(self, source: Source, rec: RecordingFetcher, encoding: str | None, hosts: set[str | None], until: float) -> None:
-        self.rec, self.encoding, self.hosts, self.until = rec, encoding, hosts, until
+        """hosts は、今夜開いたページのサイトのほかに、開いてよいサイト。"""
+        self.rec, self.encoding, self.until = rec, encoding, until
+        self.hosts = hosts | {host_of(u) for p in rec.pages.values() for u in (p.url, p.final_url)} | {host_of(source.url)}
         registry = load_sources()
         self.names = {s.slug: s.name for s in registry}
         self.entries = {_address(s.url) for s in registry} - {_address(source.url)}
@@ -305,8 +307,7 @@ class Case:
         self.saved, saved = saved_docs(data_dir / "last_ok", source.slug, self.recipe)
         self.saved_docs = saved
         self.before = _try(source, self.recipe, load_replay(data_dir / "last_ok", source.slug)) if saved else None   # 子がいた日の、今のレシピの読み
-        hosts = {host_of(u) for p in rec.pages.values() for u in (p.url, p.final_url)} | {host_of(d.url) for d in saved} | {host_of(source.url)}
-        self.pages = Pages(source, rec, self.recipe.encoding, hosts, until)
+        self.pages = Pages(source, rec, self.recipe.encoding, {host_of(d.url) for d in saved}, until)
         seen = self.before.result.animals if self.before and self.before.result else []
         has_photo = not seen or any(a["image_url"] or a.get("photo_withheld") for a in seen)
         self.reads = set(self.raw.get("fields") or {}) | ({"photo"} if has_photo else set())   # 今のレシピがページから読む項目
@@ -486,13 +487,6 @@ def _leave_draft(case: Case, v: Verdict, date: str, error: str, model: str) -> s
 
 
 # --- 1 つの掲載元を直す ---------------------------------------------------------------------------
-def total(costs: list[str]) -> str:
-    """何回かに分けた額を合わせて 1 行にする。「今月」は最後の回のもの。"""
-    paid = [c for c in costs if re.search(r"\$[\d.]+(?=・今月)", c)]
-    usd = sum(float(m.group(1)) for c in paid if (m := re.search(r"\$([\d.]+)(?=・今月)", c)))
-    return re.sub(r"\$[\d.]+(?=・今月)", f"${usd:.2f}", paid[-1], count=1) if paid else ""
-
-
 def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, error: str, ask: claude_fallback.Ask | None,
         look: Callable[[], dict[str, Any]], until: float, data_dir: Path, date: str, last_ok_count: int | None,
         others: list[dict[str, Any]]) -> dict[str, Any]:
@@ -511,7 +505,7 @@ def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, 
         log.exception("%s: レシピを直せない", source.slug)
         out.update(animals=[], why=f"{type(e).__name__}: {e}")
     if case:
-        out.update(cost=total(case.costs), looks=case.looks)
+        out.update(cost=claude_fallback.total(case.costs), looks=case.looks)
     out["counted"] = not out["animals"] and (out["counted"] or bool(out["tries"]))
     return out
 
