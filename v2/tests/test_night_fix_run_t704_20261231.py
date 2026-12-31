@@ -851,6 +851,13 @@ def test_a_list_that_cannot_be_trusted_is_not_used(night, monkeypatch, answer, w
     assert night.repaired == [] and night.numbers("2026-12-04") == [] and why in night.message("2026-12-04")
 
 
+def test_a_row_number_of_an_animal_that_is_gone_is_not_another_animal(night):
+    """終わった子の目印が、番号ではなく行の数字（1）のことがある。「R8-1」の子のこととはみなさない。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("R8-1"), {**_found("R8-1"), "closed": [{"mark": "1", "quote": "決まりました"}]}, _draft())
+    assert night.numbers("2026-12-02") == ["R8-1"]
+
+
 def test_a_night_that_stopped_at_a_page_the_recipe_cannot_open_is_not_repaired(listed):
     pages = {URL: _entry(f"1={C1}", f"2={C2}"), C1: _child(1), C2: _child(2)}
     listed.run("2026-12-02", pages, _found("26-0101", shelter_date=""), status={C2: 403})
@@ -893,11 +900,13 @@ def test_animals_that_disappear_after_a_repaired_night_are_told_as_new(night):
     assert "引き続き読めない 1 件" in night.message("2026-12-04") and "新たに" not in night.message("2026-12-04")
 
 
-def test_the_ai_is_not_asked_when_the_page_itself_is_gone(night):
-    """入口のページが消えた晩。使えている案があっても、見せるページが無い。"""
-    night.run("2026-12-01", ANIMALS)
-    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
-    night.run("2026-12-03", _cards("26-0102"), status={URL: 404})
+def test_the_ai_is_not_asked_when_all_the_pages_of_the_animals_are_gone(tmp_path, monkeypatch):
+    """一覧に並ぶ子のページが全部消えた晩。使えている案があっても、聞いても決められない。"""
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=LIST_SKIP))
+    night.run("2026-12-01", {URL: _entry(f"1={C1}"), C1: _child(1)})
+    night.run("2026-12-02", {URL: _entry(f"1={C1}"), C1: _child(1, box="item")}, _found("26-0101", shelter_date=""), _draft(LIST_SKIP.replace("div.card", "div.card, div.item")))
+    assert night.numbers("2026-12-02") == ["26-0101"]
+    night.run("2026-12-03", {URL: _entry(f"1={C1}")}, status={C1: 404})
     assert night.asked == [] and night.numbers("2026-12-03") == []
 
 
