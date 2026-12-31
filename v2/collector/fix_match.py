@@ -127,14 +127,11 @@ def _score(x: dict[str, Any], a: dict[str, Any], hosts: Collection[str | None]) 
 
 
 def _pair(read: list[dict[str, Any]], listed: list[dict[str, Any]], hosts: Collection[str | None]) -> dict[int, int]:
-    """読みの何番目が、一覧の何番目か。目印の合う順に組にし、残りは数が同じで、並びの順に 1 つでも合えば組にする。"""
+    """読みの何番目が、一覧の何番目か。よく合う順に組にする。同じくらい合うなら、並びの順。合う所が 1 つも無ければ組にしない。"""
     out: dict[int, int] = {}
     for s, j, k in sorted(((_score(x, a, hosts), -j, -k) for j, x in enumerate(read) for k, a in enumerate(listed)), reverse=True):
-        if s >= 3 and -j not in out and -k not in out.values():
+        if s and -j not in out and -k not in out.values():
             out[-j] = -k
-    rest = [j for j in range(len(read)) if j not in out], [k for k in range(len(listed)) if k not in out.values()]
-    if len(rest[0]) == len(rest[1]) and all(_score(read[j], listed[k], hosts) for j, k in zip(*rest, strict=True)):
-        out.update(zip(*rest, strict=True))
     return out
 
 

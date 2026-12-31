@@ -126,6 +126,7 @@ def test_the_same_animal_in_two_sources():
     for other in ({"shelter_date": "11月1日"}, {"location": "北町9丁目"}, {"sex": "メス"}, {"species": "cat"}, {"management_no": "2026-23"}, {"management_no": "22"},
                   {"shelter_date": None}, {"source_url": "https://www.city.example.lg.jp/adopt/"}):
         assert not same_animal(a, {**b, **other}), other
+    assert not same_animal({**a, "management_no": "22"}, {**b, "management_no": "22"})   # 表の行の番号かもしれない
 
 
 def test_an_animal_with_other_marks_does_not_take_the_place_of_a_missed_one():
@@ -175,7 +176,9 @@ def test_photos_are_told_apart_by_the_whole_path():
         f"{i}番目の子の写真「https://www.city.example.jp{x['photo']}」は、一覧ではほかの子の値" for i, x in ((1, b), (2, a))]
     near = {**ONE, "photo": "../image/101/large_image.jpeg?v=3"}   # 一覧は、ページに書いてあるままの src
     assert _match(a, TWO, listed=[near, TWO]) == ([], [])
-    assert _match({**ONE, "photo": "https://other.example.com/img/a1.jpg"}, TWO)[0] == [] and HIDDEN[0] == (0, "image_url", None)   # 道が同じでも、よそのサイト
+    away = {**ONE, "photo": "https://other.example.com/img/a1.jpg"}   # 道が同じでも、よそのサイト
+    assert _match(away, TWO)[0] == [] and HIDDEN[0] == (0, "image_url", None)
+    assert _match(ONE, TWO, listed=[away, TWO])[1][0].startswith("1番目の子の写真が一覧と違う")
 
 
 def test_the_link_must_lead_to_the_same_animal():
@@ -184,6 +187,8 @@ def test_the_link_must_lead_to_the_same_animal():
     assert _match({**ONE, "url": "/top.html"}, TWO) == ([], [said % "ので出していない"]) and HIDDEN == [(0, "source_url", SRC.url)]   # 子が載っているページを出す
     assert _match({**ONE, "url": "/top.html"}, TWO, changed="detail") == ([said % ""], [])
     assert _match({**ONE, "url": ""}, TWO, listed=[ONE, TWO]) == ([], [])
+    here = "1番目の子の個別ページが一覧と違う: 読み「https://www.city.example.jp/pets/」 一覧「/pets/101.html」"
+    assert _match({**ONE, "url": "/pets/"}, TWO) == ([], [here]) and HIDDEN == []   # その子を読んだページそのものなら、出してよい
 
 
 @pytest.mark.parametrize("url, listed", [("https://form.example.net/apply", ""), ("https://evil.example/pets/101.html", "/pets/101.html")])
@@ -216,6 +221,14 @@ def test_animals_with_nothing_in_common_are_not_paired():
 def test_a_number_inside_another_number_is_not_the_same_value():
     bad, _ = _match({**ONE, "size": "15kg"}, TWO, listed=[{**ONE, "size": "5kg"}, TWO])
     assert bad == ["1番目の子の大きさが一覧と違う: 読み「15kg」 一覧「5kg」"]
+    bad, _ = _match({**ONE, "location": "本町1丁目12"}, TWO, listed=[{**ONE, "location": "本町1丁目1"}, TWO])
+    assert bad == ["1番目の子の場所が一覧と違う: 読み「本町1丁目12」 一覧「本町1丁目1」"]
+
+
+def test_an_animal_read_twice_is_not_shown_twice():
+    """1 頭の行が 2 つに分かれて読まれた（番号と写真のある行と、無い行）。一覧の 1 頭と組になるのは、よく合う方だけ。"""
+    bad, _ = _match({**ONE, "management_no": "", "photo": "", "url": ""}, ONE, listed=[ONE])
+    assert len(bad) == 1 and bad[0].startswith("一覧に無いのに、読んだ子: 名前=ポチ")
 
 
 def test_animals_without_marks_are_paired_by_the_rest():
@@ -223,3 +236,6 @@ def test_animals_without_marks_are_paired_by_the_rest():
     b = {**TWO, "management_no": "", "name": "", "photo": "", "url": ""}
     assert _match(a, b, listed=[b, a]) == ([], [])
     assert _match({**a, "location": "南町2丁目"}, {**b, "location": "本町1丁目"}, listed=[b, a])[0]   # 場所だけが入れ替わった
+    # 性別と日付しか分からない子でも、読み落としたのがどの子かを伝える
+    a, b = ({**x, "breed": "", "color": "", "shelter_date": "12月1日", "location": ""} for x in (a, b))
+    assert _match(b, listed=[a, b])[0] == ["一覧にいるのに、読めなかった子: 性別=オス・日付=12月1日"]

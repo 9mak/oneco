@@ -34,7 +34,7 @@ from .ai_repair import _escape_untrusted
 from .empty_watch import file_name, fold, number_re, shown, signs_on, usable
 from .fetch import FetchError
 from .last_ok import RecordingFetcher
-from .recipe import _JUNK_IMAGE, INLINE_TAGS, Doc, Executor, Recipe
+from .recipe import _JUNK_IMAGE, INLINE_TAGS, Doc, Executor, Recipe, cpu_limit
 from .registry import Source, load_sources
 
 log = logging.getLogger("collector")
@@ -518,12 +518,13 @@ def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: l
 
 # --- 1 回の問い -------------------------------------------------------------------------------
 def _docs(pages: dict[str, Any], recipe: Recipe) -> list[Doc]:
-    """今夜取れたページの全部を、レシピと同じ読み方で文書にする。壊れた PDF は文字の無い文書にする（0 頭にしない理由になる）。"""
+    """今夜取れたページの全部を、レシピと同じ読み方で文書にする。壊れた PDF と、計算の終わらない PDF は、文字の無い文書にする（0 頭にしない理由になる）。"""
     ex = Executor(SimpleNamespace(get=lambda url, encoding=None: pages[url]), recipe)  # type: ignore[arg-type]
     out = []
     for url, page in pages.items():
         try:
-            out.append(ex._get(url))
+            with cpu_limit():
+                out.append(ex._get(url))
         except Exception as e:
             log.warning("PDF を読めない %s: %s", url, e)
             out.append(Doc(url=page.final_url, pdf_text=""))

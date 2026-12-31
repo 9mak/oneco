@@ -128,11 +128,13 @@ def full_message(report: list[dict[str, Any]], state: dict[str, Any] | None = No
         lines.append(f"接続できなかったページが複数のサイトにまたがって多い（{tr} 件）。回線断などとみなし、"
                      "サイトは前日のまま。収集サーバーの回線を確かめて、直ったら手で収集し直す")
     if fixed:
-        lines.append(f"AI が直して公開データに入れた自治体 {len(fixed)} 件（元のページと見比べて確かめる）")
+        lines.append(f"AI が直した自治体 {len(fixed)} 件（まだサイトに出ていない）" if held else f"AI が直して公開データに入れた自治体 {len(fixed)} 件（元のページと見比べて確かめる）")
         lines.extend(f"- {r['name']}: {_fixed(r)} <{r['ai_fixed']['url']}>" for r in fixed)
     if saw:
         lines.append(f"{SAW}自治体 {len(saw)} 件（行の読み方が崩れた可能性が高い。元のページを見て確かめる）")
-        lines.extend(f"- {r['name']}: {_found(r)} <{r['ai_read']['url']}>" for r in saw)
+        for r in saw:
+            shown_before = (state or {}).get("sources", {}).get(r["slug"], {}).get("prev_fixed")   # 前の晩は、AI が直した案で子を載せた
+            lines.append(f"- {r['name']}: {'前の晩まで載せていた子が、今夜は載っていない。' if shown_before else ''}{_found(r)} <{r['ai_read']['url']}>")
     if listed:   # 1 回しか出ないので、1900 字で切れない先頭に置く
         lines.append(f"0 頭に変わったが、前にいた子の番号か写真がページに残っている自治体 {len(listed)} 件（子がいるのに読めていない可能性。元のページを見て確かめる）")
         for r in listed:

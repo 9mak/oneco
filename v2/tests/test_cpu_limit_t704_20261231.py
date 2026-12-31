@@ -17,11 +17,11 @@ from collector import night_fix
 from collector import recipe as recipe_mod
 from collector.ai_repair import adoption_of, repair
 from collector.empty_proposal import check
-from collector.fetch import FakeFetcher
+from collector.fetch import FakeFetcher, Page
 from collector.recipe import Recipe, RecipeError, SlowRecipeError, cpu_limit
 from collector.recipe_schema import validate_recipe_dict
 from collector.run import collect_one, run
-from test_night_ask_t704_20261230 import ANIMALS, RECIPE, URL, _li, _page, _src
+from test_night_ask_t704_20261230 import ANIMALS, NEW, RECIPE, URL, Night, _answer, _li, _page, _src
 from test_night_fix_run_t704_20261231 import FIXED, _cards, _draft, _found, night  # noqa: F401
 
 SLOW = RECIPE.replace("empty_text", "  color: {regex: '毛色\\s*((?:\\S+\\s*)+?)体格'}\nempty_text")
@@ -95,6 +95,28 @@ def test_time_spent_waiting_is_not_counted():
         time.sleep(0.6)
 
 
+def test_a_browser_is_not_stopped_half_way(tmp_path, monkeypatch):
+    """ブラウザで描画している途中で止めると、返事を待ったまま戻らず、収集の全部が止まる。描画の後の計算は、残りの時間で止める。"""
+    stopped = []
+
+    def render(self: FakeFetcher, url: str, **kw: object) -> Page:
+        t = time.process_time()
+        try:
+            while time.process_time() - t < 0.6:   # 上限の 2 倍
+                pass
+        except BaseException:
+            stopped.append(url)
+            raise
+        return self.get(url)
+
+    monkeypatch.setattr(FakeFetcher, "render", render)
+    step = "steps: [{render: true}]\n"
+    c = collect_one(_src(tmp_path, recipe=step + RECIPE), FakeFetcher({URL: ANIMALS}))
+    assert (c.status, stopped) == ("ok", [])
+    c = collect_one(_src(tmp_path, recipe=step + SLOW), FakeFetcher({URL: STUCK}))
+    assert (c.status, stopped) == ("failed", []) and WHY in c.error
+
+
 def test_another_thread_runs_without_a_limit():
     got = []
 
@@ -117,6 +139,17 @@ def test_one_slow_recipe_does_not_stop_the_other_sources(tmp_path):
     assert (c.status, c.error_info["kind"]) == ("failed", "recipe") and "計算が 0.3 秒で終わらない" in c.error
     out = run([a, b], "2026-12-02", out_dir=tmp_path / "data", fetcher=FakeFetcher(pages), enabled=False)
     assert [(s["slug"], s["status"], s["count"]) for s in out["sources"]] == [("w1", "failed", 0), ("w2", "ok", 2)]
+
+
+def test_a_pdf_that_never_ends_is_shown_to_the_ai_without_text(tmp_path, monkeypatch):
+    """線の多い PDF は、文字を取り出すだけで何分もかかる。収集を止めた後、AI に見せる文を作る所でも止める。中身を見ていないので、0 頭にはしない。"""
+    n = Night(tmp_path, monkeypatch, _src(tmp_path, recipe=RECIPE.replace("rows:", 'steps: [{pdf_links: "a.pdf@href"}]\nrows:', 1)))
+    monkeypatch.setattr(recipe_mod, "_make_pdf_doc", lambda url, content, columns=1: _stuck())
+    page = _page(text=f"{NEW}</p><p><a class='pdf' href='list.pdf'>一覧</a>")
+    n.run("2026-12-02", {URL: page, f"{URL}list.pdf": b"%PDF-1.4 lines"}, _answer(quote=NEW))
+    row = n.row("2026-12-02")
+    assert "計算が 0.3 秒で終わらない" in row["error"] and row["status"] == "failed" and "ai_zero" not in row
+    assert any("文字を取り出せない PDF" in w for w in row["ai_read"]["why_not"])
 
 
 # --- AI の案（night_fix） ----------------------------------------------------------------------
