@@ -300,8 +300,8 @@ def ask(system: str, user: str, *, label: str, key: str | None,
     worst = worst_case_usd(system, user)
     at = now.isoformat(timespec="seconds")
     # 1. 最悪の額を予約（上限を超える・記録を書けないなら、ここで止まって呼ばない）
-    _reserve(path, month, {"id": rid, "at": at, "label": label, "model": MODEL, "stop": "reserved", "usd": worst,
-                           "reserved": True})
+    reserved = _reserve(path, month, {"id": rid, "at": at, "label": label, "model": MODEL, "stop": "reserved", "usd": worst,
+                                      "reserved": True})
 
     import anthropic
 
@@ -322,7 +322,8 @@ def ask(system: str, user: str, *, label: str, key: str | None,
     try:
         msg = _within(timeout_s, call)
     except TimeoutError as e:
-        raise PaidRepairError(f"Claude API の答えが時間切れ（{timeout_s / 60:g} 分。最悪の額 ${worst:.2f} で数える）") from e
+        raise PaidRepairError(f"Claude API の答えが時間切れ（{timeout_s / 60:g} 分。最悪の額 ${worst:.2f} で数える）",
+                              usage_note=f"Claude API（{MODEL}）の額 ${worst:.2f}・今月 ${reserved:.2f}{_cap_note()}") from e
     except (anthropic.BadRequestError, anthropic.AuthenticationError, anthropic.PermissionDeniedError,
             anthropic.NotFoundError, anthropic.RateLimitError) as e:
         # 受け付けの段階で断られた（生成は始まっていない）ので予約を 0 に戻す。戻せなければ最悪の額のまま
@@ -377,6 +378,7 @@ def ask(system: str, user: str, *, label: str, key: str | None,
         raise PaidRepairError(f"Claude API の返答が JSON でない: {text[:200]}", usage_note=paid) from e
     if not isinstance(answer, dict):
         raise PaidRepairError("Claude API の返答が JSON オブジェクトでない", usage_note=paid)
+    answer = json.loads(json.dumps(answer, ensure_ascii=False).encode("utf-8", "replace"))   # 絵文字の半分だけの字は、どのファイルにも書けない
     answer["_usage_note"] = f"Claude API（{model}）で{done}（${usd:.2f}・{month_note}）"
     answer["_model"] = model
     return answer

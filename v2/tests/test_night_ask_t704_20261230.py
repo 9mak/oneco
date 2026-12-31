@@ -716,6 +716,21 @@ def test_a_call_that_does_not_come_back_is_given_up(tmp_path):
     assert call["reserved"] is True and call["usd"] > 2
 
 
+def test_the_worst_cost_of_a_call_that_did_not_come_back_is_told(tmp_path):
+    factory, _ = _client(lambda: time.sleep(1))
+    with pytest.raises(PaidRepairError) as e:
+        claude_fallback.ask("S", "U", label="w1", key="k", client_factory=factory, usage_file=tmp_path / "u.json",
+                            now=datetime(2026, 12, 31), timeout_s=0.05)
+    assert re.fullmatch(r"Claude API（claude-opus-5-5）の額 \$(\d\.\d\d)・今月 \$\1", e.value.usage_note)
+
+
+def test_half_of_an_emoji_in_the_answer_does_not_stop_the_records(tmp_path):
+    """絵文字の半分だけの字は、ファイルに書けない。1 件の答えのために、その晩の公開データを全部失う。"""
+    factory, _ = _client(lambda: _message({"state": "none", "quote": "いません\ud83d", "closed": [{"mark": "\ude00"}]}))
+    out = claude_fallback.ask("S", "U", label="w1", key="k", client_factory=factory, usage_file=tmp_path / "u.json", now=datetime(2026, 12, 31))
+    assert (out["quote"], out["closed"]) == ("いません?", [{"mark": "?"}])
+
+
 def test_the_question_waits_ten_minutes_and_the_repair_fifteen(tmp_path, monkeypatch):
     """修復は出力が長い（本番の 12 月は 6 万トークン・9〜10 分の回が 6 回）。問いと同じ 10 分で切ると、払った答えを捨てる。"""
     seen: list[float] = []

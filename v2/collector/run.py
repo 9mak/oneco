@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from functools import partial
@@ -19,7 +20,7 @@ import yaml
 from . import empty_watch, night_ask, night_fix, repair_gate
 from .errors import TRANSPORT_KINDS, ErrorInfo, error_to_dict, host_of
 from .extract import Result, build, empty_hits
-from .fetch import Fetcher, FetchError, page_gone
+from .fetch import Fetcher, FetchError, Page, page_gone
 from .last_ok import RecordingFetcher, cleanup_last_ok, save_last_ok
 from .night_ask import AI_TIME_UP
 from .publish import build_manifest, publish
@@ -252,26 +253,27 @@ def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[di
         row, ev, st = report[idx], events[idx], state["sources"].setdefault(s.slug, {})
         ctx = f"{code}-{repair_gate.recipe_hash(s.recipe_path)}"
         # 失敗の指紋に本文を入れない（"-"）。毎晩変わるページでも、3 晩直せなければ AI に払うのをやめる
-        skip = repair_gate.skip_reason(state, s.slug, host_of(s.url), date, row["error_info"] or {}, s.url, "fix", None, "-", ctx)
+        skip = repair_gate.skip_reason(state, s.slug, host_of(s.url), date, row["error_info"] or {}, s.url, "fix", None, "-", ctx, slot="fix")
         opened = len(rec.pages)
         look = partial(night_ask.read, s, rec, complete=True, read_today=True, data_dir=out_dir, date=date, question=question, watched=row["status"] == "empty")
         r = night_fix.fix(s, rec, listed, error=row["error"] or empty_watch.SAW, ask=None if skip else fixer, look=look, until=until, data_dir=out_dir,
                           date=date, last_ok_count=st.get("last_ok_count"), others=animals)
+        cost = night_fix.total([row["ai_read"]["note"], r["cost"]])   # 問いの分も足す
         attempts = out_dir / "repair_attempts"
         if len(rec.pages) > opened:
             save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 案が新しく開いたページも残す
         if r["animals"]:
             animals.extend(r["animals"])
             row["ai_fixed"] = {"count": len(r["animals"]), "who": [w for a in r["animals"] if (w := a["management_no"] or a["name"])][:3],
-                               "day": r["day"], "notes": r["notes"], "cost": r["cost"], "url": s.url}
+                               "day": r["day"], "notes": r["notes"], "cost": cost, "url": s.url}
             ev["ai_fixed"] = len(r["animals"])
             if r["contacts_masked"]:
                 row["contacts_masked"] = r["contacts_masked"]
-            st.pop("repair", None)   # 使えた晩から数え直す
+            st.pop("fix", None)   # 使えた晩から数え直す
         else:
             note = FIX_STOPPED if skip == "quarantined" else repair_gate.skip_note(skip) if skip else "AI は直せなかった"
-            row["repair"] = "。".join(x for x in (f"{note}: {r['why']}" if r["why"] else note, r["cost"]) if x)
-        if r["asked"] and repair_gate.record_attempt(state, s.slug, date, "fix", None, "-", ctx, r["counted"]):
+            row["repair"] = "。".join(x for x in (f"{note}: {r['why']}" if r["why"] else note, cost) if x)
+        if r["asked"] and repair_gate.record_attempt(state, s.slug, date, "fix", None, "-", ctx, r["counted"], slot="fix"):
             row["quarantine_started"] = True
             row["repair"] = f"{row['repair']}。{FIX_STOPPED}"
         log.info("%-28s %s", s.slug, f"直したレシピで {len(r['animals'])} 頭を載せる" if r["animals"] else row["repair"])
@@ -311,6 +313,27 @@ def _remember_saw(state: dict[str, Any], row: dict[str, Any], date: str) -> None
         row["ai_saw"] = st["ai_saw"]
     if _sure_none(read):
         st.pop("ai_saw", None)
+
+
+class _Until:
+    """until を過ぎたら新しいページを開かない。前からの修復が案を試す間も、AI に使う時間の上限を守る。"""
+
+    def __init__(self, fetcher: Fetcher, until: float) -> None:
+        self.fetcher, self.until = fetcher, until
+
+    def _call(self, open_page: Callable[..., Page], url: str, *args: Any, **kw: Any) -> Page:
+        if time.monotonic() > self.until:
+            raise FetchError(f"{AI_TIME_UP}: {url}", ErrorInfo("recipe", host=host_of(url), url=url))
+        return open_page(url, *args, **kw)
+
+    def get(self, url: str, *args: Any, **kw: Any) -> Page:
+        return self._call(self.fetcher.get, url, *args, **kw)
+
+    def post(self, url: str, *args: Any, **kw: Any) -> Page:
+        return self._call(self.fetcher.post, url, *args, **kw)
+
+    def render(self, url: str, *args: Any, **kw: Any) -> Page:
+        return self._call(self.fetcher.render, url, *args, **kw)
 
 
 def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
@@ -355,7 +378,7 @@ def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
             log.info("%-28s %s", s.slug, row["repair"])
             continue
         attempt: dict[str, Any] = {}
-        r = repair(s, fetcher=fetcher, error=err, last_ok_dir=out_dir / "last_ok",
+        r = repair(s, fetcher=_Until(fetcher, until), error=err, last_ok_dir=out_dir / "last_ok",
                    last_ok_count=state["sources"].get(s.slug, {}).get("last_ok_count"), attempt=attempt,
                    claude_ask=claude_ask, zero_ok=read is None)
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)

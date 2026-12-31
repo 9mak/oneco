@@ -7,6 +7,7 @@ AI 修復の試行 198 回（2026-10-16〜11-05 の実績）のうち、半分�
   repair_hosts[host] = {since, slugs}      ホスト障害の疑い。slugs のどれかが読めるようになるか、7 日たつまで、そのホストでは呼ばない
   sources[slug].repair = {date, tries, kind, status, body_sha, ctx, quarantined, proposed}
                                            最後に呼んだ日・同じ失敗の指紋で試した回数・隔離中か・この指紋で案を書けたか
+  sources[slug].fix = 同じ形            その晩に直して載せる仕組み（night_fix.py。T704）の分。下書きだけの修復と同じ所に書くと、互いの回数を消す
 
 呼ばない理由（decide / skip_reason の戻り値）:
   host_suspect    同じホストで同じ日に 2 slug 以上が新たに読めなくなった（サイト側の障害・改修）
@@ -51,6 +52,7 @@ _CODE_FILES = (
     "recipe_schema.py",
     "fetch.py",
     "repair_schema.json",
+    "night_ask.py",
     "night_fix.py",
     "fix_match.py",
     "fix_rules.md",
@@ -180,8 +182,9 @@ def skip_reason(
     status: int | None,
     body_sha: str | None,
     ctx: str,
+    slot: str = "repair",
 ) -> str | None:
-    """呼ばない理由。呼ぶなら None。body_sha が None（入口が取れない）なら指紋の判定はしない（repair は agy を呼ばずに終わる）。"""
+    """呼ばない理由。呼ぶなら None。slot は回数を数える所（repair か fix）。body_sha が None（入口が取れない）なら指紋の判定はしない（repair は agy を呼ばずに終わる）。"""
     if info and info.get("children_gone"):
         return "children_gone"
     if entry_gone(info, entry_url):
@@ -190,7 +193,7 @@ def skip_reason(
         return "entry_blocked"
     if host and host in state.get("repair_hosts", {}):
         return "host_suspect"
-    r = state.get("sources", {}).get(slug, {}).get("repair")
+    r = state.get("sources", {}).get(slug, {}).get(slot)
     if not r or body_sha is None:
         return None
     if r.get("quarantined") and _same(r, kind, status, body_sha, ctx):
@@ -223,16 +226,17 @@ def record_attempt(
     ctx: str,
     counted: bool,
     proposed: bool = False,
+    slot: str = "repair",
 ) -> bool:
     """呼んだ後に記録する。counted=False（AI が答えなかった・案を書けた）は日付だけ残し、試した回数に数えない。
     proposed=True（案を書けた）なら、同じ指紋の間は次の日から呼ばない。
     戻り値は「この呼び出しで新たに隔離した」か。"""
     st = state.setdefault("sources", {}).setdefault(slug, {})
-    r = st.get("repair") or {}
+    r = st.get(slot) or {}
     same = _same(r, kind, status, body_sha, ctx)
     tries = (r.get("tries", 0) if same else 0) + (1 if counted else 0)
     quarantined = tries >= QUARANTINE_TRIES
-    st["repair"] = {
+    st[slot] = {
         "date": date,
         "tries": tries,
         "kind": kind,

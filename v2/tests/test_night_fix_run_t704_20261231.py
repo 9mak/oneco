@@ -151,11 +151,12 @@ def test_the_notice_tells_what_was_published_every_night(night):
     night.run("2026-12-02", _cards("26-0102", "26-0103"), _found("26-0102", "26-0103"), _draft())
     msg = night.message("2026-12-02")
     assert "AI が直して公開データに入れた自治体 1 件" in msg
-    assert "- w1市: 2 頭（26-0102・26-0103）" in msg and "今夜 AI が直した" in msg and "（$0.30・今月 $5.00）" in msg and f"<{URL}>" in msg
+    assert "- w1市: 2 頭（26-0102・26-0103）" in msg and "今夜 AI が直した" in msg and "（$0.39・今月 $5.00）" in msg and f"<{URL}>" in msg   # 問いの分も足す
     assert "読めなくなった" not in msg and "（公開 2 頭・成功 1 ページ）" in msg
     night.run("2026-12-03", _cards("26-0103"), _found("26-0103"))
     msg = night.message("2026-12-03")
     assert "- w1市: 1 頭（26-0103）" in msg and "2026-12-02 に直した案" in msg and "今夜 AI が直した" not in msg and "読めない" not in msg
+    assert "（$0.09・今月 $1.00）" in msg   # 前の案で載せる晩も、問いの分はかかる
     night.run("2026-12-04", ANIMALS)   # 前の作りに戻り、レシピで読めた
     assert "読めるようになった自治体 1 件" in night.message("2026-12-04") and "AI が直して" not in night.message("2026-12-04")
 
@@ -231,7 +232,7 @@ def test_a_bad_draft_is_sent_back_with_the_reason(night):
     again = night.wrote[1].removeprefix(night.wrote[0])
     assert "ul.cards li:first-child" in again and "一覧にいるのに、読めなかった子: 番号=26-0103" in again and "頭数 1・行 1・捨てた 0" in again
     assert "あと 2 回" in again
-    assert "（$0.50・今月 $5.20）" in night.message("2026-12-02")   # 2 回分の合計
+    assert "（$0.59・今月 $5.20）" in night.message("2026-12-02")   # 問いと、案 2 回分の合計
 
 
 def test_the_ai_sees_why_rows_are_not_animals(night):
@@ -434,10 +435,10 @@ def test_pages_opened_by_the_draft_are_shown_to_the_ai_before_publishing(listed)
     assert listed.numbers("2026-12-02") == ["26-0101"]
     assert [DONE in text for _, text in listed.asked] == [False, True]   # 新しいページを開いたときだけ聞き直す（2 回目の案では聞かない）
     assert "2. management_no=26-0102" in listed.wrote[0] and "2. management_no=26-0102" not in listed.wrote[1]   # 次の案は、新しい一覧に合わせて書かせる
-    assert "一覧に無いのに、読んだ子: 番号=26-0102" in listed.wrote[1] and "（$0.69・今月" in listed.message("2026-12-02")
+    assert "一覧に無いのに、読んだ子: 番号=26-0102" in listed.wrote[1] and "（$0.78・今月" in listed.message("2026-12-02")
     listed.run("2026-12-03", pages, both, again=one)   # 前の晩の案も、開いたページを見せてから使う
     assert listed.numbers("2026-12-03") == ["26-0101"] and (len(listed.asked), listed.wrote) == (2, [])
-    assert "2026-12-02 に直した案で読んだ" in listed.message("2026-12-03") and "（$0.09・今月" in listed.message("2026-12-03")
+    assert "2026-12-02 に直した案で読んだ" in listed.message("2026-12-03") and "（$0.18・今月" in listed.message("2026-12-03")
 
 
 def test_a_draft_that_breaks_the_rules_is_not_worth_another_question(listed):
@@ -452,13 +453,13 @@ def test_the_second_question_of_a_source_read_as_zero_has_no_zero_rules_either(l
     assert listed.numbers("2026-12-02") == ["26-0101"] and ["empty_text" in text for _, text in listed.asked] == [False, False]
 
 
-@pytest.mark.parametrize("again, why, tries", [
-    (_answer(quote=DONE), "「いない」だった: 理由の文", 1), (_found("26-0101", need=("/p2.html",)), "「一覧が途中まで」だった: AI がほかのページも見たいと答えた", 1),
-    (RepairError("混んでいる"), "「聞けなかった」だった: 混んでいる", 0)])
-def test_without_a_list_of_all_the_pages_nothing_is_published(listed, again, why, tries):
+@pytest.mark.parametrize("again, why, usd", [
+    (_answer(quote=DONE), "「いない」だった: 理由の文", 0.48), (_found("26-0101", need=("/p2.html",)), "「一覧が途中まで」だった: AI がほかのページも見たいと答えた", 0.48),
+    (RepairError("混んでいる"), "「聞けなかった」だった: 混んでいる", 0.39)])
+def test_without_a_list_of_all_the_pages_nothing_is_published(listed, again, why, usd):
     pages = {URL: _entry(f"1={C1}", ul="new"), C1: _child(1)}
     listed.run("2026-12-02", pages, _found("26-0101", shelter_date=""), _draft(LIST_FIXED), again=again)
-    assert why in listed.refused("2026-12-02") and listed.state()["repair"]["tries"] == tries and "$0.3" in listed.refused("2026-12-02")
+    assert why in listed.refused("2026-12-02") and listed.state()["fix"]["tries"] == 1 and f"（${usd}・今月" in listed.refused("2026-12-02")
 
 
 def test_there_must_be_time_for_the_second_question(listed, monkeypatch):
@@ -467,7 +468,7 @@ def test_there_must_be_time_for_the_second_question(listed, monkeypatch):
     monkeypatch.setattr(night_fix, "time", SimpleNamespace(monotonic=lambda: time.monotonic() + slept[0]))
     monkeypatch.setattr(night_fix, "default_fix", lambda: lambda *a: slept.insert(0, 1300) or fix(*a))   # 案を書くのに 21 分かかった
     listed.run("2026-12-02", {URL: _entry(f"1={C1}", ul="new"), C1: _child(1)}, _found("26-0101", shelter_date=""), _draft(LIST_FIXED))
-    assert run_mod.AI_TIME_UP in listed.refused("2026-12-02") and len(listed.asked) == 1 and listed.state()["repair"]["tries"] == 0
+    assert run_mod.AI_TIME_UP in listed.refused("2026-12-02") and len(listed.asked) == 1 and listed.state()["fix"]["tries"] == 1
 
 
 @pytest.mark.parametrize("url, why", [("https://other.example.com/101.html", "ほかのサイト"), (f"{HOST}/cats/index.html", "台帳の別の行"),
@@ -623,25 +624,82 @@ def test_three_bad_drafts_leave_the_source_unread(night):
     night.run("2026-12-01", ANIMALS)
     out = night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), *[_draft(RECIPE)] * 3)
     assert len(night.wrote) == 3 and out["w1"]["status"] == "failed" and night.repaired == []
-    assert "今夜のページから子が 1 頭も読めない" in night.refused("2026-12-02") and night.state()["repair"]["tries"] == 1
+    assert "今夜のページから子が 1 頭も読めない" in night.refused("2026-12-02") and night.state()["fix"]["tries"] == 1
     msg = night.message("2026-12-02")
-    assert "新たに読めなくなった自治体 1 件" in msg and "1 頭も読めない" in msg and "（$0.90・今月 $5.00）" in msg
+    assert "新たに読めなくなった自治体 1 件" in msg and "1 頭も読めない" in msg and "（$0.99・今月 $5.00）" in msg
     # 使えた晩に、数え直す
     night.run("2026-12-03", _cards("26-0102"), _found("26-0102"), _draft())
-    assert night.state()["repair"]["tries"] == 0 and night.numbers("2026-12-03") == ["26-0102"]
+    assert night.state()["fix"]["tries"] == 0 and night.numbers("2026-12-03") == ["26-0102"]
 
 
 def test_answers_that_are_not_the_fault_of_the_draft_are_not_counted(night, monkeypatch):
+    """案を書かせる前に、鍵や時間で終わった晩は数えない。払ったのに答えが無い晩は数える。"""
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), RepairError("鍵が無い"))
-    assert "鍵が無い" in night.refused("2026-12-02") and night.state()["repair"]["tries"] == 0
+    assert "鍵が無い" in night.refused("2026-12-02") and night.state()["fix"]["tries"] == 0
     paid = PaidRepairError("答えが途中で切れた")
     paid.usage_note = "Claude API（claude-opus-5-5）の額 $1.20・今月 $6.00"
-    night.run("2026-12-03", _cards("26-0102"), _found("26-0102"), _draft(RECIPE), paid)
-    assert "途中で切れた" in night.refused("2026-12-03") and "$1.50・今月 $6.00" in night.refused("2026-12-03") and night.state()["repair"]["tries"] == 1
+    night.run("2026-12-03", _cards("26-0102"), _found("26-0102"), paid)
+    assert "途中で切れた" in night.refused("2026-12-03") and "$1.29・今月 $6.00" in night.refused("2026-12-03") and night.state()["fix"]["tries"] == 1
     monkeypatch.setattr(run_mod, "AI_NIGHT_S", night_ask.TIMEOUT_S + 60)   # 問いの後に、直す時間が残らない
     night.run("2026-12-04", _cards("26-0102"), _found("26-0102"))
-    assert run_mod.AI_TIME_UP in night.refused("2026-12-04") and night.state()["repair"]["tries"] == 1
+    assert run_mod.AI_TIME_UP in night.refused("2026-12-04") and night.state()["fix"]["tries"] == 1
+
+
+def test_a_night_with_a_useless_draft_is_counted_however_it_ended(night, monkeypatch):
+    """案を書かせた晩は、その後に鍵・時間・中の失敗で終わっても数える。数えないと、直せない掲載元の案に毎晩払い続ける。"""
+    slept, fix = [0], night._fix
+    monkeypatch.setattr(night_fix, "time", SimpleNamespace(monotonic=lambda: time.monotonic() + slept[0]))
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft(RECIPE), RepairError("クレジットが無い"))
+    assert "クレジットが無い" in night.refused("2026-12-02") and night.state()["fix"]["tries"] == 1
+    monkeypatch.setattr(night_fix, "default_fix", lambda: lambda *a: slept.insert(0, 1300) or fix(*a))   # 案を書くのに 21 分かかった
+    night.run("2026-12-03", _cards("26-0102"), _found("26-0102"), _draft(RECIPE))
+    assert run_mod.AI_TIME_UP in night.refused("2026-12-03") and night.state()["fix"]["tries"] == 2
+    slept.insert(0, 0)
+    monkeypatch.setattr(night_fix, "compare", lambda *a, **k: 1 / 0)
+    night.run("2026-12-04", _cards("26-0102"), _found("26-0102"), _draft())
+    assert "ZeroDivisionError" in night.refused("2026-12-04") and run_mod.FIX_STOPPED in night.refused("2026-12-04")
+
+
+def test_the_two_repairs_are_counted_apart(night):
+    """一覧が途中までの晩は、前からの修復（下書きだけ）が動く。その記録が、直せなかった晩の数を消さない。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), GIVE_UP)
+    night.run("2026-12-03", _cards("26-0102"), _found("26-0102", need=("/p2.html",)))
+    assert [slug for slug, _ in night.repaired] == ["w1"] and night.state()["repair"]["date"] == "2026-12-03"
+    night.run("2026-12-04", _cards("26-0102"), _found("26-0102"), GIVE_UP)
+    night.run("2026-12-05", _cards("26-0102"), _found("26-0102"), GIVE_UP)
+    assert run_mod.FIX_STOPPED in night.refused("2026-12-05") and night.state()["repair"]["date"] == "2026-12-03"
+    night.run("2026-12-06", ANIMALS)   # レシピで読めたら、どちらも忘れる
+    assert not {"fix", "repair"} & set(night.state())
+
+
+def test_the_old_repair_opens_no_page_after_the_time(night, monkeypatch):
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102", need=("/p2.html",)))
+    pages = night.repaired[0][1]["fetcher"]
+    assert "26-0102" in pages.get(URL).html
+    monkeypatch.setattr(run_mod, "time", SimpleNamespace(monotonic=lambda: time.monotonic() + run_mod.AI_NIGHT_S))
+    for opens in (pages.get, pages.render, lambda url: pages.post(url, {})):
+        with pytest.raises(FetchError, match="時間を使い切った"):
+            opens(URL)
+
+
+def test_animals_are_shown_even_if_the_draft_cannot_be_kept(night, monkeypatch):
+    night.run("2026-12-01", ANIMALS)
+    replace = night_fix.os.replace
+
+    def full(src: Any, dst: Any) -> None:
+        if "ai_fix" in str(dst):
+            raise OSError(28, "空きが無い")
+        replace(src, dst)
+
+    monkeypatch.setattr(night_fix.os, "replace", full)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    assert night.numbers("2026-12-02") == ["26-0102"] and "この案を残せなかったので、次の晩は作り直す" in night.message("2026-12-02")
+    night.run("2026-12-03", _cards("26-0102"), _found("26-0102"), _draft())
+    assert night.numbers("2026-12-03") == ["26-0102"]
 
 
 def test_a_saved_draft_works_even_when_there_is_no_time_or_the_source_is_quarantined(night, monkeypatch):
@@ -756,7 +814,7 @@ def test_the_rules_have_the_whole_manual_without_the_zero_parts():
 
 
 def test_a_change_of_the_repairer_ends_the_quarantine():
-    assert {"night_fix.py", "fix_match.py", "fix_rules.md"} <= set(repair_gate._CODE_FILES)
+    assert {"night_ask.py", "night_fix.py", "fix_match.py", "fix_rules.md"} <= set(repair_gate._CODE_FILES)
 
 
 def test_the_rules_are_the_tested_ones():

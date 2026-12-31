@@ -4,7 +4,7 @@ slug ごと: empty_watch（0 頭と確定した日の本文の指紋。T632。�
            last_error_kind / last_host / last_date / prev_status / ai_saw（レシピは 0 頭と読んだのに AI が子を見つけた日。T704）
 全体: empty_watch_since（見張りの最初の記録日。この日から 7 日は通知しない）
 ホストごと: breaker[host] = {opened: 日付, failures: 件数}（T603）
-AI 修復の呼び出し制御（T635。中身は repair_gate.py）: sources[slug].repair / repair_hosts[host]
+AI 修復の呼び出し制御（T635。中身は repair_gate.py）: sources[slug].repair・fix / repair_hosts[host]
 """
 
 from __future__ import annotations
@@ -107,6 +107,7 @@ def update_sources(state: dict[str, Any], report: list[dict[str, Any]], date: st
                 st.pop("ai_saw", None)   # レシピで子を読めた
             if "ai_saw" not in st:       # 0 頭と読み違えている間（T704）は、直せなかった回数を忘れない
                 st.pop("repair", None)   # 読めるようになったら AI 修復の試行回数・隔離を忘れる（T635）
+                st.pop("fix", None)
         else:
             info = r.get("error_info") or {}
             st["consecutive_failures"] = prev_n + 1

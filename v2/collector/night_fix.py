@@ -286,11 +286,7 @@ _LOOKED = {"animals": "一覧が途中まで", "none": "いない", "notice": "�
 
 
 class NoListError(RuntimeError):
-    """案が開いたページも見せて聞き直したら、比べる一覧が作れなかった。counted は「AI には直せなかった」と数えてよいか。"""
-
-    def __init__(self, message: str, counted: bool) -> None:
-        super().__init__(message)
-        self.counted = counted
+    """案が開いたページも見せて聞き直したら、比べる一覧が作れなかった。"""
 
 
 class Case:
@@ -387,13 +383,13 @@ class Case:
         if set(self.rec.pages) == self.listed_from:
             return
         if time.monotonic() + night_ask.TIMEOUT_S > self.until:
-            raise NoListError(night_ask.AI_TIME_UP, counted=False)
+            raise NoListError(night_ask.AI_TIME_UP)
         r = self.look()
         self.looks.append(r)
         self.costs.append(r["note"])
         if r["state"] != "animals" or r["why_not"]:
             why = "・".join(r["why_not"]) if r["state"] == "animals" else r["reason"]
-            raise NoListError(f"案が開いたページも AI に見せて聞き直すと「{_LOOKED[r['state']]}」だった: {why}", counted=r["state"] != "failed")
+            raise NoListError(f"案が開いたページも AI に見せて聞き直すと「{_LOOKED[r['state']]}」だった: {why}")
         self.listed, self.listed_from = r["answer"]["animals"], set(self.rec.pages)
 
     def _zero_day(self, recipe: Recipe, res: Result) -> tuple[list[str], list[str]]:
@@ -445,13 +441,18 @@ def _draft_path(data_dir: Path, source: Source) -> Path:
     return data_dir / "ai_fix" / f"{source.slug}.yaml"
 
 
-def _keep(data_dir: Path, source: Source, date: str, recipe_yaml: str) -> None:
-    """使えた案を、もとにした今のレシピのハッシュと一緒に残す。"""
+def _keep(data_dir: Path, source: Source, date: str, recipe_yaml: str) -> str:
+    """使えた案を、もとにした今のレシピのハッシュと一緒に残す。残せなかったときは、その理由（読めた子は、それでも載せる）。"""
     p = _draft_path(data_dir, source)
-    p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(f"# {json.dumps({'base': recipe_hash(source.recipe_path), 'date': date})}\n{recipe_yaml}", encoding="utf-8")
-    os.replace(tmp, p)
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(f"# {json.dumps({'base': recipe_hash(source.recipe_path), 'date': date})}\n{recipe_yaml}", encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError as e:
+        log.exception("%s: 案を残せない", source.slug)
+        return f"この案を残せなかったので、次の晩は作り直す（{e}）"
+    return ""
 
 
 def _kept(data_dir: Path, source: Source) -> tuple[str, str] | None:
@@ -480,7 +481,7 @@ def _leave_draft(case: Case, v: Verdict, date: str, error: str, model: str) -> s
 
 
 # --- 1 つの掲載元を直す ---------------------------------------------------------------------------
-def _total(costs: list[str]) -> str:
+def total(costs: list[str]) -> str:
     """何回かに分けた額を合わせて 1 行にする。「今月」は最後の回のもの。"""
     paid = [c for c in costs if re.search(r"\$[\d.]+(?=・今月)", c)]
     usd = sum(float(m.group(1)) for c in paid if (m := re.search(r"\$([\d.]+)(?=・今月)", c)))
@@ -491,7 +492,8 @@ def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, 
         look: Callable[[], dict[str, Any]], until: float, data_dir: Path, date: str, last_ok_count: int | None,
         others: list[dict[str, Any]]) -> dict[str, Any]:
     """直したレシピで読めた子（animals。空なら載せない）と、その経緯。例外は投げない。ask が None なら、前の晩に使えた案だけを当てる。
-    asked は AI を呼んだか、counted は「AI には直せなかった」と数えてよいか（時間切れや鍵の問題は数えない）。"""
+    asked は AI を呼んだか、counted は「直せなかった晩」と数えるか。案を書かせた（払った）のに載せられなかった晩は、終わり方によらず数える
+    （数えないと、直せない掲載元に毎晩払い続ける）。書かせる前に時間や鍵で終わった晩は数えない。"""
     out: dict[str, Any] = {"animals": [], "contacts_masked": 0, "recipe": "", "day": "", "notes": [], "why": "", "cost": "", "asked": False, "counted": False,
                            "tries": [], "looks": []}
     case = None
@@ -499,12 +501,13 @@ def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, 
         case = Case(source, rec, listed, look=look, until=until, data_dir=data_dir, date=date, last_ok_count=last_ok_count, others=others)
         _fix(out, case, error, ask, date)
     except NoListError as e:
-        out.update(why=str(e), counted=e.counted)
+        out["why"] = str(e)
     except Exception as e:
         log.exception("%s: レシピを直せない", source.slug)
         out.update(animals=[], why=f"{type(e).__name__}: {e}")
     if case:
-        out.update(cost=_total(case.costs), looks=case.looks)
+        out.update(cost=total(case.costs), looks=case.looks)
+    out["counted"] = not out["animals"] and (out["counted"] or bool(out["tries"]))
     return out
 
 
@@ -534,23 +537,21 @@ def _fix(out: dict[str, Any], case: Case, error: str, ask: claude_fallback.Ask |
             a = ask(system(), "\n\n".join([case.material(error), *said, *todo]), case.source.slug)
         except claude_fallback.RepairError as e:
             case.costs.append(getattr(e, "usage_note", ""))
-            out.update(why=str(e), counted=isinstance(e, claude_fallback.PaidRepairError))
+            out.update(why=str(e), counted=isinstance(e, claude_fallback.PaidRepairError))   # 払ったのに、答えが届かなかった
             return
         case.costs.append(str(a.get("_usage_note", "")))
         text = extract_yaml(str(a["recipe_yaml"]))
         if a["answer"] != "recipe":
             out["tries"].append({"answer": a, "result": ""})
-            out.update(why=f"AI は直せないと答えた: {a['reason']}", counted=True)
+            out["why"] = f"AI は直せないと答えた: {a['reason']}"
             return
         out["tries"].append({"answer": a, "result": ""})
         v = case.judge(text)
         if not v.bad:
             _use(out, v, date)
-            _keep(case.data_dir, case.source, date, v.recipe_yaml)
-            if why := _leave_draft(case, v, date, error, str(a.get("_model", ""))):
-                out["notes"] = [*v.notes, why]
+            out["notes"] = [*v.notes, *filter(None, (_keep(case.data_dir, case.source, date, v.recipe_yaml),
+                                                     _leave_draft(case, v, date, error, str(a.get("_model", "")))))]
             return
         out["tries"][-1]["result"] = result = case.result(v)
         said.append(f"## {n} 回目に書いた案\n\n```yaml\n{text.strip()}\n```\n\n### 当てた結果\n\n{result}")
         out["why"] = "・".join(v.bad[:2])
-    out["counted"] = True
