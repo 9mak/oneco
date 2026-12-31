@@ -127,6 +127,8 @@ def hub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Hub:
 
 # --- 人の直しを巻き戻さない ------------------------------------------------------------------------
 def test_a_draft_becomes_a_pull_request_with_what_to_look_at(hub):
+    """読めた子を、その晩のサイトに載せた掲載元の案。"""
+    (hub.data / "report-2027-01-01.json").write_text(json.dumps([{"slug": "w1", "status": "failed", "ai_fixed": {"count": 2}, "ai_read": {"state": "animals"}}]), encoding="utf-8")
     hub.draft()
     assert hub.propose() == 0
     assert hub.recipe() == FIXED and hub.commits() == ["v2 repair: w1 のレシピ案（claude・2 頭）"]
@@ -184,16 +186,17 @@ def test_the_file_named_in_the_registry_is_changed(hub):
 
 
 # --- 開いたままの PR ------------------------------------------------------------------------------
-def test_an_open_pull_request_gets_the_new_draft(hub):
+def test_an_open_pull_request_gets_the_new_draft(hub, capsys):
     hub.draft()
     hub.propose()
+    assert "レシピ案 PR: " in capsys.readouterr().out
     url = hub.prs["repair/w1"]["url"]
     hub.edit("# 別の掲載元\n", name="other")   # その間に main が進んだ
     hub.draft(AGAIN, count=3)
     assert hub.propose("20270102") == 0
     assert hub.recipe() == AGAIN and hub.commits() == ["v2 repair: w1 のレシピ案（claude・3 頭）"]   # main から作り直した 1 コミット
     assert hub.prs["repair/w1"]["url"] == url and "新レシピで取れた頭数: 3" in hub.prs["repair/w1"]["body"] and hub.gh.count("create") == 1
-    assert hub.put("done") == ["w1-20270101.yaml", "w1-20270102.yaml"]
+    assert hub.put("done") == ["w1-20270101.yaml", "w1-20270102.yaml"] and f"レシピ案 PR（新しい案に替えた）: {url}" in capsys.readouterr().out
 
 
 def test_the_same_draft_only_renews_the_text(hub):
@@ -210,7 +213,7 @@ def test_the_same_draft_only_renews_the_text(hub):
 def test_a_branch_with_a_commit_of_a_person_is_left_alone(hub, still_open):
     hub.draft()
     hub.propose()
-    hub.edit(HUMAN, branch="repair/w1", why="名前も読むように直す")
+    hub.edit(HUMAN, branch="repair/w1", why="v2 repair: 名前も読むように直す")
     if not still_open:
         hub.prs.clear()
     hub.draft(AGAIN)
@@ -250,13 +253,16 @@ def test_the_text_is_renewed_the_next_night_when_it_failed(hub):
 
 
 # --- 0 頭の文を足す案 -----------------------------------------------------------------------------
-def test_drafts_of_the_two_kinds_do_not_replace_each_other(hub):
-    hub.draft(ZERO, base=None, second=f"0 頭の文: {json.dumps(INFO)}")
+@pytest.mark.parametrize("zero_first", [True, False], ids=["0 頭の文が先", "普通の案が先"])
+def test_drafts_of_the_two_kinds_do_not_replace_each_other(hub, zero_first):
+    zero = (ZERO, None, "w1", 0, f"0 頭の文: {json.dumps(INFO)}")
+    first, second = (zero, (FIXED,)) if zero_first else ((FIXED,), zero)
+    hub.draft(*first)
     hub.propose()
-    assert "0 頭の文を足す案" in hub.prs["repair/w1"]["title"]
-    hub.draft()
+    assert ("0 頭の文を足す案" in hub.prs["repair/w1"]["title"]) == zero_first
+    hub.draft(*second)
     assert hub.propose("20270102") == 0
-    assert hub.recipe() == ZERO and hub.put(".") == ["w1.yaml"]
+    assert hub.recipe() == first[0] and hub.put(".") == ["w1.yaml"] and "edit" not in hub.gh
 
 
 @pytest.mark.parametrize("row", [{"ai_fixed": {"count": 1}}, {"ai_read": {"state": "animals"}}], ids=["直して載せた", "AI が子を見つけた"])

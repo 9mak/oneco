@@ -59,7 +59,7 @@ def test_a_zero_without_such_a_sentence_leaves_no_draft(night):
     words = "26-0101 収容日 11月1日 飼い主が決まりました"
     night.run("2026-12-01", _page("<li>管理番号 26-0101 収容日 11月1日</li>"))
     out = night.run("2026-12-02", _page(f"<li>管理番号 {words}</li>", ul="cards"), _answer(quote="飼い主が決まりました", closed=(("26-0101", words),)))
-    assert out["w1"]["status"] == "empty" and _left(night) == ""
+    assert out["w1"]["status"] == "empty" and _left(night) == "" and "zero_draft" not in out["w1"]   # 公開の行には出さない
     assert f"{NOTE}0 頭の根拠が、残っている子の「決まりました」などで、足せる文が無い" in night.message("2026-12-02")
 
 
@@ -92,6 +92,18 @@ def test_a_sentence_made_into_a_pr_before_is_not_left_again(night):
     assert _left(night).endswith(insert_texts(RECIPE.replace("ul.animals li", "ul.animals > li"), [NEW]))
 
 
+def test_the_same_text_for_another_source_is_left(night):
+    """中身の同じレシピを、別のファイルで使う掲載元。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", ZERO, _answer(quote=NEW))
+    left = _left(night)
+    _made(night, "20261202")
+    done = night.data / "proposals" / "done"
+    (done / "w1-20261202.yaml").rename(done / "w2-20261202.yaml")
+    night.run("2026-12-03", ZERO, _answer(quote=NEW))
+    assert left and _left(night).endswith(insert_texts(RECIPE, [NEW]))
+
+
 def test_the_night_shown_with_a_repaired_recipe_is_the_last_day_with_animals(night):
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
@@ -106,7 +118,8 @@ def test_a_sentence_that_fits_only_one_day_is_told(night, sentence, why):
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _page(text=sentence), _answer(quote=sentence))
     assert night.row("2026-12-02")["ai_zero"] and _left(night) == ""
-    assert NOTE in night.message("2026-12-02") and why in night.message("2026-12-02").split(NOTE)[1]
+    told = night.message("2026-12-02").split(NOTE)[1]
+    assert why in told and "Error" not in told
 
 
 def test_the_night_goes_on_when_the_draft_cannot_be_left(night, monkeypatch):
