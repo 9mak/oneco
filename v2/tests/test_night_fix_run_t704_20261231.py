@@ -569,6 +569,8 @@ def test_every_draft_reads_the_answer_of_the_form_from_the_first(tmp_path, monke
     night.run("2026-12-02", {URL: entry, f"{URL}#post1": _cards("26-0102")}, _found("26-0102"),
               _draft(step + FIXED.replace("ul.cards", "ul.nothing")), _draft(step + FIXED))
     assert night.numbers("2026-12-02") == ["26-0102"]
+    now = [text.split("## 3. ")[1].split("## 4. ")[0] for text in night.wrote]
+    assert "頭数 0・行 0・捨てた 0" in now[0] and now[1] == now[0]   # 今のレシピの読みも、どちらの回も 1 回目の答えから
 
 
 def test_a_form_is_not_sent_again(tmp_path):
@@ -889,6 +891,24 @@ def test_animals_that_disappear_after_a_repaired_night_are_told_as_new(night):
         assert "新たに読めなくなった自治体 1 件" in night.message("2026-12-03") and "引き続き" not in night.message("2026-12-03")
     night.run("2026-12-04", _cards("26-0102"), _answer("unclear"))
     assert "引き続き読めない 1 件" in night.message("2026-12-04") and "新たに" not in night.message("2026-12-04")
+
+
+def test_the_ai_is_not_asked_when_the_page_itself_is_gone(night):
+    """入口のページが消えた晩。使えている案があっても、見せるページが無い。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    night.run("2026-12-03", _cards("26-0102"), status={URL: 404})
+    assert night.asked == [] and night.numbers("2026-12-03") == []
+
+
+def test_a_night_cut_short_while_saving_is_put_back(night):
+    """保存の途中で落ちた残り（.old-）は、次の収集のはじめに元へ戻す。戻さないと、載せた子と見比べられない。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    kept = night.data / "last_fix"
+    (kept / "w1").rename(kept / ".old-w1")
+    night.run("2026-12-03", ANIMALS)
+    assert [p.name for p in kept.iterdir()] == ["w1"]
 
 
 def test_the_saved_draft_works_while_the_site_looks_broken(tmp_path, monkeypatch):
