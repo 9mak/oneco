@@ -454,7 +454,7 @@ def test_the_second_question_of_a_source_read_as_zero_has_no_zero_rules_either(l
 
 
 @pytest.mark.parametrize("again, why, usd", [
-    (_answer(quote=DONE), "「いない」だった: 理由の文", 0.48), (_found("26-0101", need=("/p2.html",)), "「一覧が途中まで」だった: AI がほかのページも見たいと答えた", 0.48),
+    (_answer(quote=DONE), "「いない」だった: 理由の文", 0.48), (_found("26-0101", need=("/p2.html",)), "「この一覧では確かめられない」だった: AI がほかのページも見たいと答えた", 0.48),
     (RepairError("混んでいる"), "「聞けなかった」だった: 混んでいる", 0.39)])
 def test_without_a_list_of_all_the_pages_nothing_is_published(listed, again, why, usd):
     pages = {URL: _entry(f"1={C1}", ul="new"), C1: _child(1)}
@@ -541,7 +541,8 @@ POSTER = "<ul class='info'><li><img src='/img/poster5.jpg'></li></ul>"
 
 
 def test_a_draft_that_reads_animals_on_a_zero_day_is_not_used(night):
-    night.run("2026-11-30", _page(text=OLD) + POSTER)   # レシピで 0 頭と読めた日のページが残る
+    night.run("2026-11-29", ANIMALS + POSTER)
+    night.run("2026-11-30", _page(text=OLD) + POSTER, _answer(quote=OLD))   # AI も「いない」と確かめた日のページが残る
     assert json.loads((night.data / "last_zero" / "w1" / "index.json").read_text(encoding="utf-8")) | {"docs": 0} == {"date": "2026-11-30", "count": 0, "docs": 0}
     night.run("2026-12-01", ANIMALS)
     wide = FIXED.replace("ul.cards li", "ul.cards li, ul.info li")
@@ -558,9 +559,12 @@ def test_without_a_zero_day_page_it_is_said(night):
 
 
 def test_a_zero_day_that_had_tonights_animal_is_only_told(night):
-    night.run("2026-12-01", _cards("26-0102", text=OLD))   # 前の晩に 0 頭と読んだページに、今夜の子がもう載っていた
-    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
-    assert night.numbers("2026-12-02") == ["26-0102"] and "0 頭と読んだ 2026-12-01 のページにも、今夜の子がいる" in night.message("2026-12-02")
+    """AI も「いない」と読み違えた晩のページに、今夜の子（番号も写真も無い）がもう載っていた。"""
+    night.run("2026-11-30", ANIMALS)
+    night.run("2026-12-01", _page(_li(), text=OLD, ul="cards"), _answer(quote=OLD))
+    one = _found("x")
+    night.run("2026-12-02", _page(_li(), ul="cards"), {**one, "animals": [{**one["animals"][0], "management_no": "", "photo": ""}]}, _draft())
+    assert len(night.animals("2026-12-02")) == 1 and "0 頭と読んだ 2026-12-01 のページにも、今夜の子がいる" in night.message("2026-12-02")
 
 
 def test_only_nights_that_are_surely_zero_are_kept_as_zero_days(night):
@@ -568,6 +572,8 @@ def test_only_nights_that_are_surely_zero_are_kept_as_zero_days(night):
         p = night.data / "last_zero" / "w1" / "index.json"
         return json.loads(p.read_text(encoding="utf-8"))["date"] if p.exists() else None
 
+    night.run("2026-11-30", _page(text=OLD))   # AI に聞いていない 0 頭。レシピが読み違えていても、誰も見ていない
+    assert night.asked == [] and kept() is None
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _page(text=OLD), _answer("unclear"))   # 0 頭に変わった晩。AI が決められない
     assert kept() is None
@@ -730,14 +736,18 @@ def test_the_switch_goes_back_to_the_old_form(night, monkeypatch):
     assert [slug for slug, _ in night.repaired] == ["w1"] and night.numbers("2026-12-02") == []
 
 
-@pytest.mark.parametrize("answer, why", [(_found("26-0102", need=("/pets/2.html",)), "ほかのページも見たい"), (None, "渡せなかった")])
-def test_a_list_that_may_be_only_a_part_is_not_used(night, monkeypatch, answer, why):
-    """一覧が途中までかもしれない晩は載せない。読めなかった掲載元は今までの修復（下書きだけ）に回し、0 頭の掲載元は知らせるだけ。"""
+@pytest.mark.parametrize("answer, why", [
+    (_found("26-0102", need=("/pets/2.html",)), "ほかのページも見たい"), (None, "渡せなかった"),
+    ({**_found("26-0102"), "closed": [{"mark": "No.26-0102", "quote": "決まりました"}]}, "答えが食い違う（終わった子が一覧にもいる: No.26-0102）"),
+    ({**_found("26-0102", name="モモ"), "closed": [{"mark": "モモ", "quote": "決まりました"}]}, "答えが食い違う（終わった子が一覧にもいる: モモ）")])
+def test_a_list_that_cannot_be_trusted_is_not_used(night, monkeypatch, answer, why):
+    """一覧が途中までかもしれない晩と、答えが食い違う晩は載せない。読めなかった掲載元は今までの修復（下書きだけ）に回し、0 頭の掲載元は知らせるだけ。"""
     night.run("2026-12-01", ANIMALS)
     if answer is None:
         monkeypatch.setattr(night_ask, "MAX_CHARS", 100)
     night.run("2026-12-02", _cards("26-0102"), answer or _found("26-0102"))
-    assert [slug for slug, _ in night.repaired] == ["w1"] and night.numbers("2026-12-02") == [] and why in night.message("2026-12-02")
+    assert [slug for slug, _ in night.repaired] == ["w1"] and night.numbers("2026-12-02") == [] and "この一覧では確かめられないので載せない: " in night.message("2026-12-02")
+    assert why in night.message("2026-12-02")
     night.run("2026-12-03", ANIMALS)
     night.run("2026-12-04", _cards("26-0102", text=OLD), answer or _found("26-0102"))
     assert night.repaired == [] and night.numbers("2026-12-04") == [] and why in night.message("2026-12-04")
@@ -764,6 +774,44 @@ def test_the_night_after_is_compared_with_the_animals_that_were_shown(night):
     assert "26-0103" in night.why("2026-12-03")            # 載せた子の番号が残っている
     night.run("2026-12-04", ZERO, _answer(quote=NEW))      # 控えも、載せた晩のページと比べる（last_ok は 12/01 のまま）
     assert night.row("2026-12-04")["ai_zero"] is True
+
+
+def test_the_pages_of_the_shown_night_are_kept_until_the_next_one(night):
+    """前に載せた子と比べるページ。試行の記録（30 日で消える）を使うと、1 か月後から「いない」を確かめられなくなる。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0103"), _found("26-0103"), _draft())
+    night.run("2027-01-10", ZERO, _answer(quote=NEW))
+    assert not (night.data / "repair_attempts" / "2026-12-02").exists() and night.row("2027-01-10")["ai_zero"] is True
+
+
+def test_animals_that_disappear_after_a_repaired_night_are_told_as_new(night):
+    """前の晩は載っていたのに、今夜は読めない。レシピは前の晩も読めていないので、そのままだと「引き続き」に入る。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    for hour in (0, 9):   # 同じ日にもう 1 回動かしても
+        night.run("2026-12-03", _cards("26-0102"), _answer("unclear"), hour=hour)
+        assert "新たに読めなくなった自治体 1 件" in night.message("2026-12-03") and "引き続き" not in night.message("2026-12-03")
+    night.run("2026-12-04", _cards("26-0102"), _answer("unclear"))
+    assert "引き続き読めない 1 件" in night.message("2026-12-04") and "新たに" not in night.message("2026-12-04")
+
+
+def test_the_saved_draft_works_while_the_site_looks_broken(tmp_path, monkeypatch):
+    """同じサイトの別の 2 件が一度に読めなくなると、そのサイトは障害の疑いで、AI に聞かず直させない。使えている案で載せている子まで消さない。"""
+    a, b, c = _src(tmp_path), _src(tmp_path, "w2", f"{HOST}/b/"), _src(tmp_path, "w3", f"{HOST}/c/")
+    night = FixNight(tmp_path, monkeypatch, a, b, c)
+    fine = {s.url: ANIMALS.replace("26-01", f"26-{n}").replace("/img/a", f"/img/{n}") for s, n in ((b, "02"), (c, "03"))}
+    broken = {b.url: ZERO, c.url: ZERO}
+    night.run("2026-12-01", {URL: ANIMALS, **fine})
+    night.run("2026-12-02", {URL: _cards("26-0102"), **fine}, _found("26-0102"), _draft())
+    night.run("2026-12-03", {URL: _cards("26-0102"), **broken}, _found("26-0102"))
+    assert [slug for slug, _ in night.asked] == ["w1"] and night.numbers("2026-12-03") == ["26-0102"]
+    night.run("2026-12-04", {URL: _cards("26-0109").replace("ul class='cards'", "ul class='boxes'"), **broken}, _found("26-0109"))   # 案が使えなくても、疑いの間は直させない
+    assert night.wrote == [] and "ホスト障害の疑い" in night.row("2026-12-04")["repair"] and "一覧にいるのに、読めなかった子" not in night.row("2026-12-04")["repair"]
+    night.run("2026-12-05", {URL: ZERO, **broken}, _answer(quote=NEW))
+    assert night.why("2026-12-05") == "同じサイトの複数の掲載元が一度に読めなくなった（ホスト障害の疑い）"
+    monkeypatch.setattr(night_fix, "AI_FIX", False)
+    night.run("2026-12-06", {URL: _cards("26-0102"), **broken})
+    assert night.asked == []
 
 
 def test_the_same_day_is_not_turned_to_zero_later(night):

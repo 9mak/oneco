@@ -33,17 +33,18 @@ class WebhookMissingError(RuntimeError):
 
 def decide(report: list[dict[str, Any]], state: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """読めない行を前日との関係で 3 つに分けて返す。state の prev_status が前日（update_sources が run の最後に書く）。
-    new_failing: 今日読めず、前日は読めていた or 記録なし / recovered: 今日読めて、前日は読めなかった /
-    still_failing: 前日も今日も読めない（名前も出す）。AI が 0 頭にした行（ai_zero）と、AI が直したレシピで子を載せた行（ai_fixed）は
-    どれにも入れない（別の一覧に出す）。"""
+    new_failing: 今日読めず、前日は読めていた or 記録なし or AI が直したレシピで子を載せていた（prev_fixed） /
+    recovered: 今日読めて、前日は読めなかった / still_failing: 前日も今日も読めない（名前も出す）。
+    AI が 0 頭にした行（ai_zero）と、AI が直したレシピで子を載せた行（ai_fixed）は、どれにも入れない（別の一覧に出す）。"""
     sources = state.get("sources", {})
     out: dict[str, list[dict[str, Any]]] = {"new_failing": [], "recovered": [], "still_failing": []}
     for r in report:
-        prev = sources.get(r["slug"], {}).get("prev_status")
+        st = sources.get(r["slug"], {})
+        prev = st.get("prev_status")
         if r.get("ai_zero") or r.get("ai_fixed"):
             continue
         if r["status"] in FAILING:
-            out["still_failing" if prev in FAILING else "new_failing"].append(r)
+            out["still_failing" if prev in FAILING and not st.get("prev_fixed") else "new_failing"].append(r)
         elif r["status"] in GOOD and prev in FAILING:
             out["recovered"].append(r)
     return out
@@ -86,8 +87,8 @@ def _fixed(r: dict[str, Any]) -> str:
 
 
 def _part(read: dict[str, Any]) -> str:
-    """AI が子を見つけたが、一覧が途中までかもしれない理由。"""
-    return f"一覧が途中までかもしれないので載せない: {_page_text('・'.join(read['why_not']), 200)}" if read["why_not"] else ""
+    """AI が子を見つけたが、その一覧を使えない理由。"""
+    return f"この一覧では確かめられないので載せない: {_page_text('・'.join(read['why_not']), 200)}" if read["why_not"] else ""
 
 
 def _repair(r: dict[str, Any]) -> str:

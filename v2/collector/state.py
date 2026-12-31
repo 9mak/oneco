@@ -1,7 +1,8 @@
 """収集の状態を日をまたいで持つ（W006 T607）。state/sources.json（git 管理外）。
 
 slug ごと: empty_watch（0 頭と確定した日の本文の指紋。T632。中身は empty_watch.py）/ last_ok / last_ok_count / consecutive_failures（日数）/ first_failed / last_status /
-           last_error_kind / last_host / last_date / prev_status / ai_saw（レシピは 0 頭と読んだのに AI が子を見つけた日。T704）
+           last_error_kind / last_host / last_date / prev_status / ai_saw（レシピは 0 頭と読んだのに AI が子を見つけた日。T704）/
+           ai_fixed（AI が直したレシピで最後に子を載せた日。T704）/ prev_fixed（前の晩がその日だったか）
 全体: empty_watch_since（見張りの最初の記録日。この日から 7 日は通知しない）
 ホストごと: breaker[host] = {opened: 日付, failures: 件数}（T603）
 AI 修復の呼び出し制御（T635。中身は repair_gate.py）: sources[slug].repair・fix / repair_hosts[host]
@@ -97,6 +98,9 @@ def update_sources(state: dict[str, Any], report: list[dict[str, Any]], date: st
         st = sources.setdefault(r["slug"], {})
         if st.get("last_date") != date:
             st["prev_status"] = st.get("last_status")
+            st.pop("prev_fixed", None)
+            if "ai_fixed" in st and st["ai_fixed"] == st.get("last_date"):
+                st["prev_fixed"] = True   # 前の晩は、AI が直したレシピで子を載せた。今夜読めなければ、載っていた子が消える
             prev_n = st.get("consecutive_failures", 0)
         else:   # 同じ日の再実行: 今日分を引いてから数え直す
             prev_n = max(st.get("consecutive_failures", 0) - 1, 0) if st.get("last_status") in FAILING else 0

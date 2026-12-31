@@ -282,7 +282,7 @@ class Verdict:
     read: Read | None = None
 
 
-_LOOKED = {"animals": "一覧が途中まで", "none": "いない", "notice": "休止などのお知らせ", "unclear": "決められない", "failed": "聞けなかった"}
+_LOOKED = {"animals": "この一覧では確かめられない", "none": "いない", "notice": "休止などのお知らせ", "unclear": "決められない", "failed": "聞けなかった"}
 
 
 class NoListError(RuntimeError):
@@ -463,6 +463,11 @@ def _kept(data_dir: Path, source: Source) -> tuple[str, str] | None:
         return (text, str(info["date"])) if info["base"] == recipe_hash(source.recipe_path) else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
+
+
+def has_draft(data_dir: Path, source: Source) -> bool:
+    """今夜も、直した案で子を載せられるかもしれないか。"""
+    return AI_FIX and _kept(data_dir, source) is not None
 
 
 def _leave_draft(case: Case, v: Verdict, date: str, error: str, model: str) -> str:

@@ -411,7 +411,7 @@ def _last_animals(data_dir: Path, slug: str, date: str) -> Last | None:
         if data.get("run_id") != row.get("run_id") or len(animals) != n:
             raise ValueError(f"{day} の report と animals が別の回のもの")
         fixed = "ai_fixed" in row   # この晩のページは last_ok に入れていない（レシピの正本では読めないので）
-        return Last(day, animals, data_dir / "repair_attempts" / day / "pages" if fixed else data_dir / "last_ok", zero_since, fixed)
+        return Last(day, animals, data_dir / ("last_fix" if fixed else "last_ok"), zero_since, fixed)
     return None
 
 
@@ -425,6 +425,14 @@ def _partial(answer: dict[str, Any], docs: list[Doc], cut: bool) -> list[str]:
     if answer["need_pages"]:
         why.append("AI がほかのページも見たいと答えた")
     return why
+
+
+def _both(answer: dict[str, Any]) -> list[str]:
+    """終わったと答えた子が一覧にもいれば、その理由。どちらが正しいか分からない。"""
+    numbers = [no for a in answer["animals"] if usable(no := str(a.get("management_no") or ""))]
+    names = {_flat(str(a.get("name") or "")) for a in answer["animals"]} - {""}
+    both = [m for c in answer["closed"] if (usable(m := c["mark"]) and _among(m, numbers)) or _flat(m) in names]
+    return [f"答えが食い違う（終わった子が一覧にもいる: {'・'.join(both[:3])}）"] if both else []
 
 
 def _doubts(answer: dict[str, Any], docs: list[Doc], cut: bool) -> list[str]:
@@ -531,7 +539,7 @@ def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: b
          question: claude_fallback.Ask, watched: bool = False) -> dict[str, Any]:
     """1 回聞いて確かめた結果。state は animals・none・notice・unclear・failed（聞けなかった）。zero なら 0 頭にしてよい。例外は投げない。
     watched はレシピで 0 頭と読めた晩。確かめ（why_not）は、0 頭にするためではなく、知らせを止めるために使う。
-    animals の why_not は、一覧が途中までかもしれない理由（空でなければ、直したレシピの物差しに使わない）。"""
+    animals の why_not は、一覧が途中までかもしれない理由と、答えが食い違う所（空でなければ、直したレシピの物差しに使わない）。"""
     out: dict[str, Any] = {"state": "failed", "zero": False, "reason": "", "why_not": [], "note": "", "answer": None,
                            "pages": list(rec.pages), "failed_pages": dict(rec.failed)}
     try:
@@ -544,7 +552,7 @@ def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: b
         a = _checked(raw)
         out.update(state=a["state"], reason=a["reason"], answer=a)
         if a["state"] == "animals":
-            out["why_not"] = _partial(a, docs, cut)
+            out["why_not"] = _partial(a, docs, cut) + _both(a)
             stopped = [f"HTTP {n}" if n else "接続の失敗" for n in rec.failed.values() if n not in (404, 410)]   # 消えた子のページで止まっただけなら、直せる
             if stopped and not complete:
                 out["why_not"].append(f"途中のページを開けなかった（{stopped[0]}）")

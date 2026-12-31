@@ -199,7 +199,7 @@ def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str
     """読めなかった slug と、0 頭の見張りに当たった slug に、いま載せるべき子がいるかを AI に聞く（T704。night_ask.py）。
     読みは report の ai_read に入れる。読めなかった slug で「いない」と確かめられた行には ai_zero を付ける（行は失敗のまま。公開の
     JSON を作るときだけ 0 頭にする）。0 頭と読めた slug で AI が子を見つけた行には ai_saw を付け、いないと確かめられるまで毎晩聞く。
-    子を見つけ、一覧が途中まででない slug を返す（レシピを直させる）。"""
+    子を見つけ、その一覧を直したレシピの物差しに使える slug を返す（レシピを直させる）。"""
     found: list[Found] = []
     question = night_ask.default_question()
     if question is None:
@@ -211,8 +211,9 @@ def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str
             continue
         attempts = out_dir / "repair_attempts"
         save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 聞いた晩のページ。後から同じ晩を試し直せる
-        if not watched and repair_gate.skip_reason(state, s.slug, host_of(s.url), date, info, s.url, info.get("kind"), info.get("status"), None, ""):
-            continue   # 入口か子のページが消えた日・同じサイトの複数の掲載元が一度に読めなくなった日。聞いても決められない
+        skip = None if watched else repair_gate.skip_reason(state, s.slug, host_of(s.url), date, info, s.url, info.get("kind"), info.get("status"), None, "")
+        if skip and not (skip == "host_suspect" and night_fix.has_draft(out_dir, s)):
+            continue   # 入口か子のページが消えた日・同じサイトの複数の掲載元が一度に読めなくなった日。聞いても決められない。使えている案がある掲載元だけは、子を載せ続けるために聞く
         if time.monotonic() + night_ask.TIMEOUT_S > until:
             row["ai_read"] = night_ask.not_asked(s, AI_TIME_UP)
             if watched:
@@ -221,6 +222,9 @@ def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str
         st = state["sources"].get(s.slug, {})   # 0 頭と読めた slug は、同じ日の前の回も 0 頭なら「もう載せている」とは言わない
         read_today = date == st.get("ai_fixed") or (date == st.get("last_ok") and (not watched or bool(st.get("last_ok_count"))))
         r = night_ask.read(s, rec, complete=c.complete, read_today=read_today, data_dir=out_dir, date=date, question=question, watched=watched)
+        if skip and r["state"] == "none":
+            r["zero"] = False
+            r["why_not"].append("同じサイトの複数の掲載元が一度に読めなくなった（ホスト障害の疑い）")
         row["ai_read"] = night_ask.summary(s, r)
         ev["ai_state"] = r["state"]
         if watched:
@@ -269,6 +273,7 @@ def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[di
             ev["ai_fixed"] = len(r["animals"])
             if r["contacts_masked"]:
                 row["contacts_masked"] = r["contacts_masked"]
+            save_last_ok(out_dir / "last_fix", s.slug, date, rec, count=len(r["animals"]))   # 次に「いない」と読んだ晩に見比べる、子がいた日のページ
             st.pop("fix", None)   # 使えた晩から数え直す
         else:
             note = FIX_STOPPED if skip == "quarantined" else repair_gate.skip_note(skip) if skip else "AI は直せなかった"
@@ -284,12 +289,11 @@ def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[di
             log.warning("%s: 直した記録を書けない: %s", s.slug, e)
 
 
-def _save_zero_days(rows: list[tuple[int, Source, Collected]], watched: set[int], report: list[dict[str, Any]], out_dir: Path, date: str) -> None:
+def _save_zero_days(rows: list[tuple[int, Source, Collected]], report: list[dict[str, Any]], out_dir: Path, date: str) -> None:
     """子がいないと分かっている晩のページを残す（直したレシピが、子のいない日に子でないものを読まないかを確かめる。night_fix.py）。
-    0 頭の見張りに当たった晩と読めなかった晩は、AI も「いない」と読んで確かめられたときだけ。"""
+    AI も「いない」と読んで、確かめられた晩だけ。レシピだけが 0 頭と読んだ晩は、子を見落としていても誰も気づいていない。"""
     for idx, s, c in rows:
-        sure = _sure_none(report[idx].get("ai_read")) or (c.status == "empty" and idx not in watched)
-        if sure and c.recorder is not None:
+        if _sure_none(report[idx].get("ai_read")) and c.recorder is not None:
             save_last_ok(out_dir / "last_zero", s.slug, date, c.recorder, count=0)
 
 
@@ -487,8 +491,8 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
         enabled = ai_repair_enabled()
     fetcher = fetcher or Fetcher()
     run_id = f"{date}T{now.strftime('%H%M%S')}"
-    cleanup_last_ok(out_dir / "last_ok")
-    cleanup_last_ok(out_dir / "last_zero")
+    for kept in ("last_ok", "last_zero", "last_fix"):
+        cleanup_last_ok(out_dir / kept)
     rotate_attempts(out_dir / "repair_attempts", date)
     state = load_state(state_dir)
     breaker: dict[str, Any] = state["breaker"]
@@ -583,7 +587,7 @@ def _run_locked(sources: list[Source], date: str, out_dir: Path, fetcher: Fetche
         _repair_phase(report, events, candidates, state, fetcher, out_dir, date, run_id, until)
         if night_ask.AI_WATCH:
             _fix_phase(_ask_phase(watch, report, events, state, out_dir, date, run_id, until), report, events, state, animals, out_dir, date, run_id, until)
-        _save_zero_days([*zeros, *unread], {z[0] for z in watch}, report, out_dir, date)
+        _save_zero_days([*watch, *unread], report, out_dir, date)
     if night_ask.AI_WATCH:
         for s, r in zip(sources, report, strict=True):
             if r["status"] == "empty" and "ai_read" not in r and "ai_saw" in state["sources"].get(s.slug, {}):
