@@ -3,25 +3,32 @@
 読みは、直したレシピを今夜のページに当てた結果（extract.Result）。一覧は night_ask の答えの animals（値はページの文字のまま）。
 この 2 つが 1 頭ずつ合ったときだけ、読みを公開してよい。いちばん避けたいのは、違う子や、違う子の写真・場所を出すこと。
 
-決まりは、今の正しいレシピの読みと AI の一覧を 317 掲載元・1,089 頭で比べて決めた（2026-12-30 実測。種類・毛色・大きさ・場所・日付の違いは 0、
-ほかの子の値を読んだ例も 0。名前と年齢は、人が見出しごと読ませている掲載元があるので、元の指定のままなら知らせるだけにする）。
+出すのは、一覧で確かめられた値だけ。人が書いた指定のままでも、表の作りが変われば別の場所を読む（場所に犬種、番号に電話の一部）ので、
+一覧に無い値は空にして載せる。AI が変えた指定が一覧に無い値を読んだら、案ごと使わない（直させる）。
+
+決まりは、今の正しいレシピの読みと AI の一覧を比べて決めた（2026-12-31 実測。288 掲載元・1,064 頭。違う値やほかの子の値を読んだ例は 0、
+どれかの値を空にするのは約 40 掲載元で、子が消える掲載元は 0）。
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterator
-from typing import Any
+from collections.abc import Collection, Iterator
+from typing import Any, NamedTuple
 from urllib.parse import unquote, urlsplit
 
+from .empty_watch import usable
+from .errors import host_of
 from .extract import Result
 from .night_ask import _IMAGE_FILE, _among
 from .recipe import Row
 
 FIELDS = {"management_no": "番号", "name": "名前", "sex": "性別", "age": "年齢", "breed": "種類", "color": "毛色", "size": "大きさ",
           "shelter_date": "日付", "location": "場所"}
-_LOOSE = ("name", "age")                                   # 元の指定のままなら、違っても知らせるだけにする項目
+_ORDER = ("photo", "detail", "species", *FIELDS)           # 知らせる順。間違えると困るものから
+_LOOSE = ("name", "age")                                   # 人が見出しごと読ませている掲載元があるので、元の指定のままなら、違っても案は使う項目
+_EXACT = ("management_no", "shelter_date")                 # _same が含む関係を同じとみなさない項目
 _MUST = ("shelter_date", "management_no", "location")      # 読めていなければ使わない項目（写真も同じ）
 _SWALLOWED = 6                                             # 一覧の値よりこの字数以上長ければ、ほかの文まで読んだとみなす
 _SEX = {"オス": "m", "おす": "m", "雄": "m", "♂": "m", "男": "m", "メス": "f", "めす": "f", "雌": "f", "♀": "f", "女": "f"}
@@ -60,21 +67,19 @@ def _species(v: Any) -> str:
     return "" if not s or "不明" in s else "other"
 
 
-def _photo(url: Any) -> str:
+def _path(url: Any) -> str:
+    """見比べる形にした URL。写真の ? の後ろは、同じ写真でも変わるので見ない（a.jpg?v=2）。"""
     p = urlsplit(str(url or ""))
-    name = unquote(p.path.rstrip("/").rsplit("/", 1)[-1]).lower()
-    return _SIZE_SUFFIX.sub("", name) if _IMAGE_FILE.search(name) else f"{name}?{p.query}"
+    path = re.sub(r"^(?:\.{0,2}/)+", "", unquote(p.path)).rstrip("/").lower()
+    return _SIZE_SUFFIX.sub("", path) if _IMAGE_FILE.search(path) else path + (f"?{p.query.lower()}" if p.query else "")
 
 
-def _page(url: Any) -> str:
-    p = urlsplit(str(url or ""))
-    return re.sub(r"^(?:\.{0,2}/)+", "", unquote(p.path)).rstrip("/").lower() + (f"?{p.query.lower()}" if p.query else "")
-
-
-def _same_page(full: Any, raw: Any) -> bool:
-    """raw はページに書いてあるままのリンク（相対のことがある）。"""
-    a, b = _page(full), _page(raw)
-    return bool(b) and (a == b or a.endswith("/" + b) or (b[0] == "?" and a.endswith(b)))
+def _same_url(full: Any, raw: Any, hosts: Collection[str | None]) -> bool:
+    """raw は、ページに書いてあるままの src か href。相対なら、hosts のサイトで道の終わりがそろえば同じとみなす。
+    ファイル名だけでは比べない（どの子の写真も /<番号>/large_image.jpeg の掲載元がある）。"""
+    a, b, to = _path(full), _path(raw), urlsplit(str(raw or "")).netloc.lower()
+    return bool(b) and urlsplit(str(full or "")).netloc.lower() in ({to} if to else hosts) and (
+        a == b or a.endswith("/" + b) or (b[0] == "?" and a.endswith(b)))
 
 
 def _within(x: str, y: str) -> bool:
@@ -91,92 +96,153 @@ def _same(field: str, a: Any, b: Any) -> bool:
     if field == "shelter_date" and (x := _ymd(a)) and (y := _ymd(b)):
         return x[1:] == y[1:] and (x[0] is None or y[0] is None or x[0] == y[0])
     s, t = _text(a), _text(b)
+    if field == "name":   # 「ハナ（仮）」は「ハナ」と同じ子。「ハナコ」は別の子
+        v, w = ({x for x in re.split(r"[\W_]+", _nfkc(x).lower()) if x} for x in (a, b))
+        return s == t or (bool(v and w) and (v <= w or w <= v))
     return s == t or _within(s, t) or _within(t, s)
 
 
+def _swallowed(field: str, v: Any, w: Any) -> bool:
+    """一覧の値 w よりずっと長く、ほかの文まで読んでいそうか。日付は書き方で長さが変わるので、数字と年月日のほかの字で比べる。"""
+    n, m = (len(re.sub(r"\d|令和|平成|[年月日曜時分頃]", "", _text(x)) if field == "shelter_date" else _text(x)) for x in (v, w))
+    return n >= m + _SWALLOWED
+
+
 # --- 同じ子どうしを組にする ------------------------------------------------------------------------
-def _score(x: dict[str, Any], a: dict[str, Any]) -> int:
-    n = 6 if x["photo"] and a.get("photo") and _photo(x["photo"]) == _photo(a["photo"]) else 0
-    n += 5 if x["management_no"] and a.get("management_no") and _same("management_no", x["management_no"], a["management_no"]) else 0
-    n += 5 if _same_page(x["source_url"], a.get("url")) else 0
-    n += 3 if x["name"] and _text(x["name"]) == _text(a.get("name")) else 0
-    return n + sum(1 for f in ("sex", "breed", "color", "shelter_date", "location") if x[f] and a.get(f) and _same(f, x[f], a[f]))
+def _score(x: dict[str, Any], a: dict[str, Any], hosts: Collection[str | None]) -> int:
+    """同じ子らしさ。目印（写真・番号・ページ・名前）が両方にあるのに 1 つも合わなければ、性別や毛色が同じでも 0（違う子）。
+    組にすると、もう見つかった子が、案の読み落とした子の代わりに載る。"""
+    marks = []
+    if x["photo"] and a.get("photo"):
+        marks.append(6 * _same_url(x["photo"], a["photo"], hosts))
+    if x["management_no"] and a.get("management_no"):
+        marks.append(5 * _same("management_no", x["management_no"], a["management_no"]))
+    if _same_url(x["source_url"], a.get("url"), hosts) or (x["page"] and a.get("url")):
+        marks.append(5 * _same_url(x["source_url"], a["url"], hosts))
+    if x["name"] and a.get("name"):
+        marks.append(3 if _text(x["name"]) == _text(a["name"]) else int(_same("name", x["name"], a["name"])))
+    if marks and not any(marks):
+        return 0
+    return sum(marks) + sum(1 for f in ("sex", "breed", "color", "shelter_date", "location") if x[f] and a.get(f) and _same(f, x[f], a[f]))
 
 
-def _pair(read: list[dict[str, Any]], listed: list[dict[str, Any]]) -> dict[int, int]:
-    """読みの何番目が、一覧の何番目か。目印（写真・番号・ページ・名前）の合う順に組にし、残りは数が同じで、並びの順に 1 つでも合えば組にする。"""
+def _pair(read: list[dict[str, Any]], listed: list[dict[str, Any]], hosts: Collection[str | None]) -> dict[int, int]:
+    """読みの何番目が、一覧の何番目か。目印の合う順に組にし、残りは数が同じで、並びの順に 1 つでも合えば組にする。"""
     out: dict[int, int] = {}
-    for s, j, k in sorted(((_score(x, a), -j, -k) for j, x in enumerate(read) for k, a in enumerate(listed)), reverse=True):
+    for s, j, k in sorted(((_score(x, a, hosts), -j, -k) for j, x in enumerate(read) for k, a in enumerate(listed)), reverse=True):
         if s >= 3 and -j not in out and -k not in out.values():
             out[-j] = -k
     rest = [j for j in range(len(read)) if j not in out], [k for k in range(len(listed)) if k not in out.values()]
-    if len(rest[0]) == len(rest[1]) and all(_score(read[j], listed[k]) for j, k in zip(*rest, strict=True)):
+    if len(rest[0]) == len(rest[1]) and all(_score(read[j], listed[k], hosts) for j, k in zip(*rest, strict=True)):
         out.update(zip(*rest, strict=True))
     return out
 
 
+def same_animal(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """違う掲載元の 2 頭（どちらもレシピの読み）が、同じ子か。番号は一覧ごとに 1 から振る市があるので、日付か場所まで見る。"""
+    if a["image_url"] and a["image_url"] == b["image_url"]:
+        return True
+    both = [f for f in ("shelter_date", "location", "sex", "species") if a[f] and b[f]]
+    return (usable(a["management_no"] or "") and a["management_no"] == b["management_no"] and host_of(a["source_url"]) == host_of(b["source_url"])
+            and not {"shelter_date", "location"}.isdisjoint(both) and all(_same(f, a[f], b[f]) for f in both))
+
+
 # --- 違いを挙げる -----------------------------------------------------------------------------
-def _who(a: dict[str, Any]) -> str:
+def who(a: dict[str, Any]) -> str:
+    """どの子のことかが分かる 1 行。"""
     keys = {"management_no": "番号", "name": "名前", "sex": "性別", "shelter_date": "日付", "photo": "写真"}
     return "・".join(f"{label}={a[k]}" for k, label in keys.items() if a.get(k))
 
 
-def _values(x: dict[str, Any], a: dict[str, Any], others: list[dict[str, Any]], kept: set[str], reads: set[str]) -> Iterator[tuple[bool, str]]:
+class _Said(NamedTuple):
+    """1 つの違い。how は bad（案を使わない）・hide（その値を出さない）・note（知らせるだけ）。文は「{head}{tail}」。"""
+
+    how: str
+    key: str
+    head: str
+    tail: str = ""
+
+
+def _values(x: dict[str, Any], a: dict[str, Any], others: list[dict[str, Any]], kept: set[str], reads: set[str]) -> Iterator[_Said]:
     for f, label in FIELDS.items():
         v, w = x[f], a.get(f)
         same = bool(v and w and _same(f, v, w))
-        if v and not same and f != "sex" and any(_text(v) == _text(o.get(f)) for o in others):
-            yield True, f"{label}「{v}」は、一覧ではほかの子の値"
-        elif v and w and (not same or (f != "shelter_date" and len(_text(v)) >= len(_text(w)) + _SWALLOWED)):
-            yield f not in kept or not (same or f in _LOOSE), f"{label}が一覧と違う: 読み「{v}」 一覧「{w}」"
+        if v and f != "sex" and not (same if f in _EXACT else _text(v) == _text(w)) and any(_text(v) == _text(o.get(f)) for o in others):
+            yield _Said("bad", f, f"{label}「{v}」は、一覧ではほかの子の値")
+        elif v and w and (not same or _swallowed(f, v, w)):
+            yield _Said("hide" if f in kept and (same or f in _LOOSE) else "bad", f, f"{label}が一覧と違う", f": 読み「{v}」 一覧「{w}」")
         elif v and not w:
-            yield f not in kept, f"{label}「{v}」が、一覧には無い"
+            yield _Said("hide" if f in kept else "bad", f, f"{label}「{v}」が、一覧には無い")
         elif w and not v and f in reads:
-            yield f in _MUST, f"{label}が読めていない（一覧では「{w}」）"
+            yield _Said("bad" if f in _MUST else "note", f, f"{label}が読めていない", f"（一覧では「{w}」）")
 
 
 def _same_row(row: Row | None, photo: str, others: list[dict[str, Any]]) -> bool:
-    """一覧の写真が、読んだ行の中にあり、その行にほかの子の写真は無いか（1 頭に何枚もある掲載元の、別の 1 枚）。"""
+    """一覧の写真が、読んだ行の中にあり、その行にほかの子の写真は無いか（1 頭に何枚もある子の別の 1 枚か、「募集中」などの印の画像を読んだ）。"""
     if row is None or row.el is None:
         return False
-    files = {_photo(v) for el in row.el.find_all(["img", "a"]) for k in ("src", "data-src", "data-original", "href") if (v := el.get(k))}
-    return _photo(photo) in files and not any(_photo(o["photo"]) in files for o in others if o.get("photo"))
+    files = {_path(v) for el in row.el.find_all(["img", "a"]) for k in ("src", "data-src", "data-original", "href") if (v := el.get(k))}
+    return _path(photo) in files and not any(_path(o["photo"]) in files for o in others if o.get("photo"))
 
 
-def _signs(x: dict[str, Any], a: dict[str, Any], others: list[dict[str, Any]], row: Row | None, kept: set[str], reads: set[str]) -> Iterator[tuple[bool, str]]:
+def _signs(x: dict[str, Any], a: dict[str, Any], others: list[dict[str, Any]], row: Row | None, kept: set[str], reads: set[str],
+           hosts: Collection[str | None]) -> Iterator[_Said]:
     """写真・個別ページ・動物の種類の違い。"""
     p, q = x["photo"], a.get("photo")
-    if p and not (q and _photo(p) == _photo(q)) and any(o.get("photo") and _photo(o["photo"]) == _photo(p) for o in others):
-        yield True, f"写真「{p}」は、一覧ではほかの子の値"
-    elif p and q and _photo(p) != _photo(q):
-        yield not _same_row(row, q, others), f"写真が一覧と違う: 読み「{p}」 一覧「{q}」"
-    elif p and not q:
-        yield True, f"写真「{p}」が、一覧には無い"
+    if p and not _same_url(p, q, hosts):
+        if any(_same_url(p, o.get("photo"), hosts) for o in others):
+            yield _Said("bad", "photo", f"写真「{p}」は、一覧ではほかの子の値")
+        elif q:
+            yield _Said("hide" if _same_row(row, q, others) else "bad", "photo", "写真が一覧と違う", f": 読み「{p}」 一覧「{q}」")
+        else:
+            yield _Said("bad", "photo", f"写真「{p}」が、一覧には無い")
     elif q and not p and "photo" in reads and not x.get("photo_withheld"):
-        yield True, f"写真が読めていない（一覧では「{q}」）"
+        yield _Said("bad", "photo", "写真が読めていない", f"（一覧では「{q}」）")
     u, w = x["page"], a.get("url")
-    if u and not _same_page(u, w):
-        if any(_same_page(u, o.get("url")) for o in others):
-            yield True, f"個別ページ「{u}」は、一覧ではほかの子の値"
+    if u and not _same_url(u, w, hosts):
+        how = "note" if row is not None and u == row.doc.url else "hide" if "detail" in kept else "bad"   # note: その子を読んだページそのもの
+        if any(_same_url(u, o.get("url"), hosts) for o in others):
+            yield _Said("bad", "detail", f"個別ページ「{u}」は、一覧ではほかの子の値")
         elif w:
-            yield "detail" not in kept, f"個別ページが一覧と違う: 読み「{u}」 一覧「{w}」"
+            yield _Said(how, "detail", "個別ページが一覧と違う", f": 読み「{u}」 一覧「{w}」")
+        elif how != "note":
+            yield _Said(how, "detail", f"個別ページ「{u}」が、一覧には無い")
     s, t = x["species"], _species(a.get("species"))
-    if t and s != t:
-        yield (True, f"動物の種類が一覧と違う: 読み「{s}」 一覧「{a['species']}」") if s else (
-            False, f"動物の種類が読めていない（一覧では「{a['species']}」）")
+    if s and t and s != t:
+        yield _Said("bad", "species", "動物の種類が一覧と違う", f": 読み「{s}」 一覧「{a['species']}」")
+    elif s and not t and "species" in reads:
+        yield _Said("hide" if "species" in kept else "bad", "species", f"動物の種類「{s}」が、一覧には無い")
+    elif t and not s:
+        yield _Said("note", "species", "動物の種類が読めていない", f"（一覧では「{a['species']}」）")
 
 
-def compare(res: Result, listed: list[dict[str, Any]], *, kept: set[str], reads: set[str]) -> tuple[list[str], list[str]]:
-    """(使わない理由, 知らせておく違い)。kept は今のレシピと同じ指定の項目（FIELDS の名前と、個別ページの detail）、
-    reads は今のレシピが読んでいる項目（FIELDS の名前と、写真の photo）。"""
+class Compared(NamedTuple):
+    """突き合わせた結果。"""
+
+    bad: list[str]     # 案を使わない理由
+    notes: list[str]   # 使うときに、人に知らせること
+    hide: list[tuple[dict[str, Any], dict[str, Any]]]   # 使うときに、出さない値（res の子, 書き換える値）
+
+
+def compare(res: Result, listed: list[dict[str, Any]], *, kept: set[str], reads: set[str], hosts: Collection[str | None]) -> Compared:
+    """kept は今のレシピと同じ指定の項目（FIELDS の名前と detail・species）、reads は今のレシピがページから読んでいる項目（FIELDS の名前と
+    photo・species）、hosts はこの掲載元のサイト。"""
     rows = {a["id"]: row for row, animals, _ in res.traced for a in animals}
     read = [{**a, "photo": a["image_url"], "page": a["source_url"] if a["id"] in res.detail_ids else None} for a in res.animals]
-    pairs = _pair(read, listed)
-    bad = [f"一覧にいるのに、読めなかった子: {_who(a)}" for k, a in enumerate(listed) if k not in pairs.values()]
-    bad += [f"一覧に無いのに、読んだ子: {_who(x)}" for j, x in enumerate(read) if j not in pairs]
-    notes: list[str] = []
+    pairs = _pair(read, listed, hosts)
+    bad = [f"一覧にいるのに、読めなかった子: {who(a)}" for k, a in enumerate(listed) if k not in pairs.values()]
+    bad += [f"一覧に無いのに、読んだ子: {who(x)}" for j, x in enumerate(read) if j not in pairs]
+    told: dict[tuple[str, str], list[str]] = {}   # 同じことは、1 頭目の文と、ほかの頭数にまとめる
+    hide: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for j, k in sorted(pairs.items()):
-        x, a, others = read[j], listed[k], [o for i, o in enumerate(listed) if i != k]
-        for wrong, said in (*_values(x, a, others, kept, reads), *_signs(x, a, others, rows.get(x["id"]), kept, reads)):
-            (bad if wrong else notes).append(f"{j + 1}番目の子の{said}")
-    return bad, notes
+        x, a, row, others = read[j], listed[k], rows.get(read[j]["id"]), [o for i, o in enumerate(listed) if i != k]
+        for how, key, head, tail in (*_values(x, a, others, kept, reads), *_signs(x, a, others, row, kept, reads, hosts)):
+            if how == "bad":
+                bad.append(f"{j + 1}番目の子の{head}{tail}")
+                continue
+            told.setdefault((key, how), []).append(f"{j + 1}番目の子の{head}{'ので出していない' if how == 'hide' else ''}{tail}")
+            if how == "hide":
+                hide.append((res.animals[j], {"image_url": None, "photo_withheld": True} if key == "photo" else
+                             {"source_url": row.doc.url if row else None} if key == "detail" else {key: None}))
+    notes = [said[0] + (f"（ほか {len(said) - 1} 頭も）" if len(said) > 1 else "") for _, said in sorted(told.items(), key=lambda t: _ORDER.index(t[0][0]))]
+    return Compared(bad, notes, hide)

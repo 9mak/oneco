@@ -22,7 +22,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from soupsieve import SelectorSyntaxError
 
@@ -40,7 +40,7 @@ from .empty_proposal import saved_docs
 from .errors import ErrorInfo, host_of
 from .extract import FIELD_NAMES, Result, build
 from .fetch import FetchError, Page, decode
-from .fix_match import FIELDS, compare
+from .fix_match import FIELDS, compare, same_animal, who
 from .last_ok import RecordingFetcher, load_replay
 from .recipe import (
     Doc,
@@ -73,6 +73,7 @@ HUMAN_KEYS = (
     "split_names", "id_by_management_no", "unique_management_no", "image_if_text", "source_url")
 URL_KEYS = ("url", "urls", "base_url")   # 消すのはよい（台帳の入口から辿る形にする）。足す・変えるのは不可
 COMPARED = (*FIELDS, "species", "detail")   # 一覧と比べられる項目
+VALUE_RULES = ("field_lacks", "field_has_any", "field_required", "field_not_past")   # row_filter のうち、項目の値で子を捨てる決まり
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -97,8 +98,10 @@ def system() -> str:
 
 # --- 直したレシピに見せるページ -------------------------------------------------------------------
 def _address(url: str) -> tuple[str, str, str]:
+    """同じページかを見比べる形にした URL。書き方の違い（%7E、//、index.html、大文字）はそろえる。"""
     p = urlsplit(url)
-    return p.netloc.lower(), p.path.rstrip("/"), p.query
+    path = re.sub(r"/(?:index|default)\.\w+$", "", re.sub(r"/{2,}", "/", unquote(p.path)).lower())
+    return p.netloc.lower(), path.rstrip("/"), p.query
 
 
 class Pages:
@@ -107,7 +110,9 @@ class Pages:
 
     def __init__(self, source: Source, rec: RecordingFetcher, encoding: str | None, hosts: set[str | None], until: float) -> None:
         self.rec, self.encoding, self.hosts, self.until = rec, encoding, hosts, until
-        self.entries = {_address(s.url) for s in load_sources()} - {_address(source.url)}
+        registry = load_sources()
+        self.names = {s.slug: s.name for s in registry}
+        self.entries = {_address(s.url) for s in registry} - {_address(source.url)}
         self.left = MAX_NEW_PAGES
         self.posts = 0
 
@@ -253,8 +258,17 @@ def _put_back(old: dict[str, Any], new: dict[str, Any]) -> tuple[dict[str, Any],
         same(out, old, k, k)
     if isinstance(out.get("fields"), dict):
         out["fields"] = dict(out["fields"])
-        same(out["fields"], old.get("fields") or {}, "phone", "fields.phone")
+        decide = {f for k in VALUE_RULES for f in (old.get("row_filter") or {}).get(k) or ()} - set(COMPARED)   # 掲載期限など。載せる子を決めるのに、一覧とは比べられない
+        for f in ("phone", *sorted(decide)):
+            same(out["fields"], old.get("fields") or {}, f, f"fields.{f}")
     return out, back
+
+
+def _own_words(spec: Any) -> set[str]:
+    """項目の指定のうち、ページから読まずに値へ入る言葉。"""
+    if not isinstance(spec, dict):
+        return set()
+    return {str(spec[k]) for k in ("default", "prefix", "sep") if re.search(r"\w", str(spec.get(k, "")))}.union(*map(_own_words, spec.get("join") or ()))
 
 
 @dataclass
@@ -283,8 +297,9 @@ class Case:
     """1 つの掲載元の、今夜の材料。案を何回か当てる。look は、今夜のページの全部を AI に見せて聞き直す（night_ask.read）。"""
 
     def __init__(self, source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, look: Callable[[], dict[str, Any]], until: float,
-                 data_dir: Path, last_ok_count: int | None) -> None:
+                 data_dir: Path, date: str, last_ok_count: int | None, others: list[dict[str, Any]]) -> None:
         self.source, self.rec, self.listed, self.data_dir, self.last_ok_count = source, rec, listed, data_dir, last_ok_count
+        self.date, self.others = date, others   # others は、ほかの掲載元が今夜載せる子
         self.look, self.until, self.listed_from = look, until, set(rec.pages)
         self.looks: list[dict[str, Any]] = []
         self.costs: list[str] = []   # 使った額の文。払った順
@@ -298,13 +313,17 @@ class Case:
         self.pages = Pages(source, rec, self.recipe.encoding, hosts, until)
         seen = self.before.result.animals if self.before and self.before.result else []
         has_photo = not seen or any(a["image_url"] or a.get("photo_withheld") for a in seen)
-        self.reads = set(self.raw.get("fields") or {}) | ({"photo"} if has_photo else set())   # 今のレシピが読む項目
+        self.reads = set(self.raw.get("fields") or {}) | ({"photo"} if has_photo else set())   # 今のレシピがページから読む項目
+        if source.species not in ("dog", "cat"):
+            self.reads.add("species")
 
     def judge(self, text: str) -> Verdict:
         """案を、今の検査の全部・AI の一覧・0 頭の日のページに当てる。"""
         raw = _load_raw(text)
         if raw is None:
             return Verdict(text, ["YAML のマッピングとして読めない"])
+        if re.search(r"\\(?:u|U0000)[dD][89A-Fa-f]", text):
+            return Verdict(text, ["文字として書けない字（絵文字の半分だけの \\ud83d など）は使えない"])
         raw, back = _put_back(self.raw, raw)
         if back:
             text = _redump(text, raw, "T704: 人だけが書く指定を、今のレシピの値に戻した: " + "・".join(back))
@@ -313,6 +332,7 @@ class Case:
         old, new = self.raw.get("fields") or {}, raw.get("fields") or {}
         bad = [f"{k} は足せない・変えられない（今のレシピから消すのはよい）" for k in URL_KEYS if k in raw and raw[k] != self.raw.get(k)]
         bad += [f"項目 {f} は足せない（一覧と比べられない）" for f in new if f not in old and f not in COMPARED]
+        bad += [f"{f} に、ページに無い言葉「{w}」は足せない" for f in new for w in sorted(_own_words(new[f]) - _own_words(old.get(f)))]
         if bad:
             return Verdict(text, bad)
         try:
@@ -327,7 +347,9 @@ class Case:
         adoption = adoption_of(self.source, self.raw, raw, recipe, res, self.data_dir / "last_ok", self.last_ok_count)
         notes = [*adoption.warned, *(["旧レシピと比べられる、子がいた日のページが無い"] if adoption.manual_only else []),
                  *(f"{f} の読み方を変えた（一覧とは比べられない）" for f in {**old, **new} if f not in COMPARED and new.get(f) != old.get(f))]
+        left_out: list[str] = []
         if not adoption.violations:
+            left_out = self._left_out(recipe)
             self._look_again()
         if recipe.image_if_text:   # 写真を出す子を行の文で決めている。行の取り方が変わると、出さない子の写真が出うる
             for a in res.animals:
@@ -335,9 +357,30 @@ class Case:
                     a.update(image_url=None, photo_withheld=True)
             notes.append("写真を出す子を文で決めている掲載元なので、写真は出していない")
         kept = {f for f in (*FIELDS, "detail") if old.get(f) == new.get(f)}
-        wrong, differ = compare(res, self.listed, kept=kept, reads=self.reads)
+        if (self.raw.get("species"), old.get("species")) == (raw.get("species"), new.get("species")):
+            kept.add("species")
+        told = compare(res, self.listed, kept=kept, reads=self.reads, hosts=self.pages.hosts)
         strays, about_zero = self._zero_day(recipe, res)
-        return Verdict(text, [*adoption.violations, *wrong, *strays], [*notes, *about_zero, *differ], adoption.line(), read)
+        bad = [*adoption.violations, *told.bad, *self._elsewhere(res.animals), *left_out, *strays]
+        if not bad:   # 一覧で確かめられた値だけを出す。備考と、子ごとの電話は比べられないので、備考は出さず、電話は台帳のものにする
+            for a, values in told.hide:
+                a.update(values)
+            for a in res.animals:
+                a.update(note=None, phone=self.source.phone)
+        return Verdict(text, bad, [*told.notes, *about_zero, *notes], adoption.line(), read)
+
+    def _left_out(self, recipe: Recipe) -> list[str]:
+        """案を子がいた日のページに当てて、今のレシピが載せない子を読めば、その理由（人が rows の :not などで外している子）。"""
+        was = self.before.result.animals if self.before and self.before.result else []
+        now = _try(self.source, recipe, load_replay(self.data_dir / "last_ok", self.source.slug)).result if was else None
+        known = {a["id"] for a in was}
+        return [f"子がいた日のページ（{self.saved['date']}）で、今のレシピが載せない子を読んだ: {_animal(a)}"
+                for a in (now.animals if now else []) if a["id"] not in known]
+
+    def _elsewhere(self, animals: list[dict[str, Any]]) -> list[str]:
+        """ほかの掲載元が今夜載せている子を読んでいれば、その理由（同じ子が、違う区分で 2 か所に出る）。"""
+        return [f"ほかの掲載元（{self.pages.names.get(b['source'], b['source'])}）が今夜載せている子を読んだ: {who(a)}"
+                for a in animals if (b := next((o for o in self.others if same_animal(a, o)), None))]
 
     def _look_again(self) -> None:
         """一覧を作ったときに無かったページを案が開いていたら、そのページも見せて、一覧を作り直す。作れなければ NoListError。"""
@@ -370,13 +413,14 @@ class Case:
     def material(self, error: str) -> str:
         """AI に渡す文（決まりは system）。"""
         s, rec = self.source, self.rec
+        today = [f"- 今日の日付: {self.date}（掲載期限を過ぎた子は載せない）"] if self.recipe.row_filter.get("field_not_past") else []
         saved = [f"{self.saved['date']}。今のレシピで読むと:", "", _shown(self.before),
                  *night_ask.bodies(self.saved_docs, SAVED_CHARS)[0]] if self.before else ["控えが無い。"]
         return "\n".join([
             f"# 直す掲載元: {s.name}", "", f"今夜の失敗の理由: {error}",
-            "", "## 1. 台帳の行", "", f"- 入口の URL: {s.url}", f"- 区分: {night_ask.KIND.get(s.kind, s.kind)}", f"- 種別: {s.species}",
+            "", "## 1. 台帳の行", "", f"- 入口の URL: {s.url}", f"- 区分: {night_ask.KIND.get(s.kind, s.kind)}", f"- 種別: {s.species}", *today,
             "", "## 2. 今のレシピ", "", "```yaml", self.recipe_yaml.strip(), "```",
-            "", "## 3. 今のレシピが、今夜どこまで読めたか", "", _shown(self._tonight()), *(f"- 開けなかったページ: {u}" + (f"（HTTP {n}）" if n else "") for u, n in rec.failed.items()),
+            "", "## 3. 今のレシピが、今夜どこまで読めたか", "", _shown(self._tonight()), *(f"- 開けなかったページ: {_escape_untrusted(u)}" + (f"（HTTP {n}）" if n else "") for u, n in rec.failed.items()),
             "", "## 4. 今夜のページの本文", *night_ask.bodies(night_ask._docs(rec.pages, self.recipe), night_ask.MAX_CHARS)[0],
             "", "## 5. 子がいた日のページ", "", *saved,
             "", "## 6. 今夜のページに載っている子（別の担当が読んだ一覧。値はページの文字のまま）", "",
@@ -444,14 +488,15 @@ def _total(costs: list[str]) -> str:
 
 
 def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, error: str, ask: claude_fallback.Ask | None,
-        look: Callable[[], dict[str, Any]], until: float, data_dir: Path, date: str, last_ok_count: int | None) -> dict[str, Any]:
+        look: Callable[[], dict[str, Any]], until: float, data_dir: Path, date: str, last_ok_count: int | None,
+        others: list[dict[str, Any]]) -> dict[str, Any]:
     """直したレシピで読めた子（animals。空なら載せない）と、その経緯。例外は投げない。ask が None なら、前の晩に使えた案だけを当てる。
     asked は AI を呼んだか、counted は「AI には直せなかった」と数えてよいか（時間切れや鍵の問題は数えない）。"""
     out: dict[str, Any] = {"animals": [], "contacts_masked": 0, "recipe": "", "day": "", "notes": [], "why": "", "cost": "", "asked": False, "counted": False,
                            "tries": [], "looks": []}
     case = None
     try:
-        case = Case(source, rec, listed, look=look, until=until, data_dir=data_dir, last_ok_count=last_ok_count)
+        case = Case(source, rec, listed, look=look, until=until, data_dir=data_dir, date=date, last_ok_count=last_ok_count, others=others)
         _fix(out, case, error, ask, date)
     except NoListError as e:
         out.update(why=str(e), counted=e.counted)

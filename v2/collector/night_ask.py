@@ -181,13 +181,13 @@ def bodies(docs: list[Doc], limit: int) -> tuple[list[str], bool]:
     return out, cut
 
 
-def prompt(source: Source, recipe_text: str, docs: list[Doc], failed: dict[str, int | None]) -> tuple[str, bool]:
-    """(渡す文, ページが長くて途中で切ったか)。failed は開けなかった URL と HTTP の番号。"""
+def prompt(source: Source, recipe_text: str, docs: list[Doc], failed: dict[str, int | None], today: str = "") -> tuple[str, bool]:
+    """(渡す文, ページが長くて途中で切ったか)。failed は開けなかった URL と HTTP の番号、today は掲載期限を見る掲載元にだけ渡す日付。"""
     pages, cut = bodies(docs, MAX_CHARS)
     out = ["## 掲載元", f"名前: {source.name}", f"区分: {KIND.get(source.kind, source.kind)}",
-           f"受け持つ動物: {SPECIES.get(source.species, source.species)}", "",
+           f"受け持つ動物: {SPECIES.get(source.species, source.species)}", *([f"今日の日付: {today}（掲載期限を過ぎた子は数えない）"] if today else []), "",
            "## 今までの読み方（人が覚え書きを付けた設定。今夜は読めなかった）", "```yaml", recipe_text.strip(), "```", "", "## 今夜読んだページ", *pages]
-    out += [f"\n開けなかったページ: {u}" + (f"（HTTP {n}）" if n else "") for u, n in failed.items()]
+    out += [f"\n開けなかったページ: {_escape_untrusted(u)}" + (f"（HTTP {n}）" if n else "") for u, n in failed.items()]
     return "\n".join(out), cut
 
 
@@ -538,7 +538,7 @@ def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: b
         recipe = Recipe.load(source.recipe_path)
         docs = _docs(rec.pages, recipe)
         rules = source.recipe_path.read_text(encoding="utf-8")
-        text, cut = prompt(source, without_zero_rules(rules) if watched else rules, docs, rec.failed)
+        text, cut = prompt(source, without_zero_rules(rules) if watched else rules, docs, rec.failed, date if recipe.row_filter.get("field_not_past") else "")
         raw = question(SYSTEM, text, source.slug)
         out["note"] = str(raw.get("_usage_note", ""))
         a = _checked(raw)

@@ -1034,7 +1034,7 @@ def _load_raw(text: str | None) -> dict | None:
         return None
     try:
         raw = yaml.safe_load(text)
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError, RecursionError):   # 無い日付（2026-02-30）・深すぎる入れ子は YAMLError にならない
         return None
     return raw if isinstance(raw, dict) else None
 

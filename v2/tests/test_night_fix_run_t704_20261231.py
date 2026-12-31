@@ -193,9 +193,10 @@ def test_a_recipe_used_by_several_sources_gets_no_draft(tmp_path, monkeypatch):
     a, b = _src(tmp_path), _src(tmp_path, "w2", f"{HOST}/cats/")
     b.recipe = a.recipe
     night = FixNight(tmp_path, monkeypatch, a, b)
-    night.run("2026-12-01", {URL: ANIMALS, b.url: ANIMALS})
+    cats = ANIMALS.replace("26-010", "26-020").replace("/img/a", "/img/b")
+    night.run("2026-12-01", {URL: ANIMALS, b.url: cats})
     night.answers["w2"] = _answer()
-    night.run("2026-12-02", {URL: _cards("26-0102"), b.url: ANIMALS}, _found("26-0102"), _draft())
+    night.run("2026-12-02", {URL: _cards("26-0102"), b.url: cats}, _found("26-0102"), _draft())
     assert "26-0102" in night.numbers("2026-12-02") and not (night.data / "proposals" / "w1.yaml").exists()
     assert "下書き PR は作らない" in night.message("2026-12-02")
 
@@ -242,7 +243,8 @@ def test_the_ai_sees_why_rows_are_not_animals(night):
 
 
 @pytest.mark.parametrize("draft, why", [
-    ("rows: [", "YAML"), ("- a", "YAML"), (FIXED + "rowz: li\n", "rowz"), (FIXED.replace("ul.cards li", "ul.cards li::text"), "CSS"),
+    ("rows: [", "YAML"), ("- a", "YAML"), (FIXED + "row_filter: {text_lacks: [2026-02-30]}\n", "YAML"), (FIXED + 'row_filter: {text_lacks: ["\\uD83D"]}\n', "文字として書けない"),
+    (FIXED + "rowz: li\n", "rowz"), (FIXED.replace("ul.cards li", "ul.cards li::text"), "CSS"),
     (FIXED.replace("ul.cards", "ul.nothing"), "1 頭も読めない"), (FIXED.replace('"img@src"', '{selector: "img@src", allow: [".*"]}'), "image.allow"),
     (FIXED + f'url: "{HOST}/other.html"\n', "url は足せない"), (FIXED.replace("fields:", 'fields:\n  note: "self"'), "note は足せない"),
     (FIXED.replace("fields:", 'fields:\n  name: {regex: "(お問い合わせ|管理番号)"}'), "名前「管理番号」が、一覧には無い")])
@@ -284,12 +286,82 @@ def test_a_note_that_cannot_be_compared_is_told(tmp_path, monkeypatch):
 
 
 def test_a_name_that_differs_from_the_list_is_told(tmp_path, monkeypatch):
-    """読み方を変えていない名前は、一覧と違っても載せる（一覧の側の写し間違いがある）。"""
+    """読み方を変えていない名前が一覧と違う晩（一覧の側の写し間違いもある）。子は載せて、名前だけを出さない。"""
     named = RECIPE.replace("fields:", 'fields:\n  name: {regex: "名前 (\\\\S+)"}')
     night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=named))
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102", more="名前 モモ"), _found("26-0102", name="もも"), _draft(named.replace('"ul.animals li"', '"ul.animals li, ul.cards li"')))
-    assert night.animals("2026-12-02")[0]["name"] == "モモ" and "1番目の子の名前が一覧と違う: 読み「モモ」 一覧「もも」" in night.message("2026-12-02")
+    assert night.animals("2026-12-02")[0]["name"] is None and "1番目の子の名前が一覧と違うので出していない: 読み「モモ」 一覧「もも」" in night.message("2026-12-02")
+
+
+def test_only_what_the_list_confirms_is_published(tmp_path, monkeypatch):
+    """今までの読み方のままでも、表の作りが変われば別のものを読む（場所に犬種、電話に飼い主の番号）。一覧で確かめられない値は出さない。"""
+    more = 'fields:\n  location: {regex: "場所 (\\\\S+)"}\n  note: {regex: "(人なれ\\\\S*)"}\n  phone: {regex: "電話 (\\\\S+)"}\n  detail: {selector: a, attr: href}'
+    recipe, words = RECIPE.replace("fields:", more), "場所 北町 人なれ中 電話 03-2222-2222 <a href='https://form.example.net/apply'>申込</a>"
+    src = _src(tmp_path, recipe=recipe)
+    src.phone = "03-1111-1111"
+    night = FixNight(tmp_path, monkeypatch, src)
+    night.run("2026-12-01", _page(_li("26-0101", "/img/a1.jpg", words)))
+    assert [night.animals("2026-12-01")[0][k] for k in ("location", "note", "phone", "source_url")] == ["北町", "人なれ中", "03-2222-2222", "https://form.example.net/apply"]
+    night.run("2026-12-02", _cards("26-0102", more=words), _found("26-0102"), _draft(recipe.replace('"ul.animals li"', '"ul.animals li, ul.cards li"')))
+    (a,) = night.animals("2026-12-02")
+    assert [a[k] for k in ("management_no", "location", "note", "phone", "source_url")] == ["26-0102", None, None, "03-1111-1111", URL]
+    assert night.row("2026-12-02")["ai_fixed"]["notes"][:2] == ["1番目の子の個別ページ「https://form.example.net/apply」が、一覧には無いので出していない",
+                                                                "1番目の子の場所「北町」が、一覧には無いので出していない"]
+
+
+def test_words_of_the_ai_are_not_put_into_the_values(night):
+    night.run("2026-12-01", ANIMALS)
+    own = FIXED.replace("fields:", 'fields:\n  breed: {regex: "犬種 (\\\\S+)", default: "雑種"}\n  location: {regex: "場所 (\\\\S+)", prefix: "保護"}\n  color: {join: [{regex: "色 (\\\\S+)", default: "茶"}], sep: "と"}')
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102", breed="雑種"), _draft(own), _draft())
+    assert all(f"{f} に、ページに無い言葉「{w}」は足せない" in night.wrote[1] for f, w in (("breed", "雑種"), ("location", "保護"), ("color", "と"), ("color", "茶")))
+
+
+LIMITED = RECIPE.replace("fields:", 'fields:\n  expiry: {regex: "期限 (\\\\S+)"}') + "row_filter: {field_not_past: [expiry]}\n"   # 掲載期限を過ぎた子は載せない
+
+
+def test_the_rule_that_drops_expired_animals_is_only_changed_by_people(tmp_path, monkeypatch):
+    """期限の読み方は一覧と比べられない。AI が変えても今のレシピに戻し、問いと直しの両方に、期限を比べる今日の日付を渡す。"""
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=LIMITED))
+    good, over = "期限 令和99年12月31日", "期限 令和2年1月1日"
+    night.run("2026-12-01", _page(_li("26-0101", "/img/a1.jpg", good)))
+    draft = LIMITED.replace('"ul.animals li"', '"ul.animals li, ul.cards li"').replace('{regex: "期限 (\\\\S+)"}', '{regex: "番号 (\\\\S+)", default: "令和99年1月1日"}')
+    page = _page(_li("26-0102", "/img/a2.jpg", good), _li("26-0103", "/img/a3.jpg", over), ul="cards")
+    night.run("2026-12-02", page, _found("26-0102"), _draft(draft))
+    assert night.numbers("2026-12-02") == ["26-0102"] and "fields.expiry" in (night.data / "proposals" / "w1.yaml").read_text(encoding="utf-8")
+    assert "今日の日付: 2026-12-02" in night.asked[0][1] and "今日の日付: 2026-12-02" in night.wrote[0]
+    night.run("2026-12-03", page.replace("cards", "cards2"), _found("26-0102", "26-0103"), _draft(draft.replace("cards", "cards2")), GIVE_UP)   # 一覧に期限切れの子がいる
+    assert night.numbers("2026-12-03") == []
+
+
+def test_the_date_is_given_only_where_it_is_needed(night):
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    assert "今日の日付" not in night.asked[0][1] and "今日の日付" not in night.wrote[0]
+
+
+def test_animals_left_out_by_people_stay_out(tmp_path, monkeypatch):
+    """rows の :not で外している子を、AI の案が読み始める。今夜のページにその子がいなくても、子がいた日のページで分かる。"""
+    recipe = RECIPE.replace('"ul.animals li"', '"ul.animals li:not(.done)"')
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=recipe))
+    night.run("2026-12-01", ANIMALS.replace("<li>管理番号 26-0101", "<li class='done'>管理番号 26-0101"))
+    assert night.numbers("2026-12-01") == ["26-0102"]
+    night.run("2026-12-02", _cards("26-0103"), _found("26-0103"), _draft(FIXED), _draft(recipe.replace('.done)"', '.done), ul.cards li"')))
+    assert "子がいた日のページ（2026-12-01）で、今のレシピが載せない子を読んだ: " in night.wrote[1] and "management_no=26-0101" in night.wrote[1].split("### 当てた結果")[1]
+    assert night.numbers("2026-12-02") == ["26-0103"]
+
+
+def test_an_animal_that_another_source_shows_is_not_shown_twice(tmp_path, monkeypatch):
+    """1 枚のページに保護中と譲渡の節がある。直した案が隣の節の子まで読むと、同じ子が 2 か所に、違う区分で出る。"""
+    a, b = _src(tmp_path), _src(tmp_path, "w2", f"{HOST}/adopt/", kind="adoption")
+    night = FixNight(tmp_path, monkeypatch, a, b)
+    night.run("2026-12-01", {URL: ANIMALS, b.url: ANIMALS.replace("26-010", "26-020").replace("/img/a", "/img/b")})
+    adopt = _page(_li("26-0103", "/img/a3.jpg"), _li("26-0104"))
+    night.run("2026-12-02", {URL: _cards("26-0102", "26-0103"), b.url: adopt}, _found("26-0102", "26-0103"), _draft(), GIVE_UP)
+    assert "ほかの掲載元（w2市）が今夜載せている子を読んだ: 番号=26-0103" in night.wrote[1] and night.numbers("2026-12-02") == ["26-0103", "26-0104"]
+    # 写真の無い子は番号で見る
+    night.run("2026-12-03", {URL: _page(_li("26-0104"), ul="cards"), b.url: adopt}, _found("26-0104", photo=""), _draft(), GIVE_UP)
+    assert "今夜載せている子を読んだ: 番号=26-0104" in night.wrote[1]
 
 
 def test_what_the_checks_could_not_say_is_told(night):

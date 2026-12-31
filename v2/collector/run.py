@@ -256,7 +256,7 @@ def _fix_phase(found: list[Found], report: list[dict[str, Any]], events: list[di
         opened = len(rec.pages)
         look = partial(night_ask.read, s, rec, complete=True, read_today=True, data_dir=out_dir, date=date, question=question, watched=row["status"] == "empty")
         r = night_fix.fix(s, rec, listed, error=row["error"] or empty_watch.SAW, ask=None if skip else fixer, look=look, until=until, data_dir=out_dir,
-                          date=date, last_ok_count=st.get("last_ok_count"))
+                          date=date, last_ok_count=st.get("last_ok_count"), others=animals)
         attempts = out_dir / "repair_attempts"
         if len(rec.pages) > opened:
             save_last_ok(attempts / date / "pages", s.slug, date, rec)   # 案が新しく開いたページも残す
