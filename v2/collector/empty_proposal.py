@@ -20,7 +20,7 @@ import yaml
 from .extract import build, empty_hits, mask_contacts
 from .fetch import Fetcher
 from .last_ok import load_count, load_replay
-from .recipe import Doc, Executor, Recipe
+from .recipe import Doc, Executor, Recipe, cpu_limit
 from .registry import Source, load_sources
 
 MARK = "# 0 頭の文: "  # 案の 2 行目。後ろに 1 行の JSON（足した文と根拠）。普通の案の 2 行目は「# 採用条件:」
@@ -113,7 +113,8 @@ def check(source: Source, original: str | None, new: Recipe, fetcher: Fetcher, l
         raise EmptyProposalError("empty_text に足した文が無い")
     probe = replace(old, empty_text=added)  # 足した文だけを、build と同じ関数（empty_hits）で当てる
     ex = Executor(fetcher, probe)
-    docs = ex.resolve(source.url)
+    with cpu_limit():
+        docs = ex.resolve(source.url)
     pool = list(docs) + [d for d in ex.visited if d not in docs]
     # empty_hits は全部の文書をつないで探す。urls が空なのは、2 つの文書の継ぎ目にだけある文なので使わない
     today = {h.detail: h for h in empty_hits(probe, pool) if h.kind == "empty_text" and h.urls}
@@ -128,7 +129,8 @@ def check(source: Source, original: str | None, new: Recipe, fetcher: Fetcher, l
     if not texts:
         raise EmptyProposalError("足した文が、子がいた日のページにも出ているか、連絡先か数字を含む")
     recipe_text = insert_texts(original, texts)
-    res = build(source, Recipe.from_dict(yaml.safe_load(recipe_text)), docs, ex.visited)
+    with cpu_limit():
+        res = build(source, Recipe.from_dict(yaml.safe_load(recipe_text)), docs, ex.visited)
     if res.animals or res.empty_evidence != "empty_text":
         raise EmptyProposalError("今のレシピに文を足しても 0 頭と確定できない")
     return recipe_text, {

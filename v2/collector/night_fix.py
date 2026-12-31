@@ -42,7 +42,18 @@ from .extract import FIELD_NAMES, Result, build
 from .fetch import FetchError, Page, decode
 from .fix_match import FIELDS, compare
 from .last_ok import RecordingFetcher, load_replay
-from .recipe import Doc, Executor, Recipe, RecipeError, Row, _filter_rows, extract_rows, field_value
+from .recipe import (
+    Doc,
+    Executor,
+    Recipe,
+    RecipeError,
+    Row,
+    SlowRecipeError,
+    _filter_rows,
+    cpu_limit,
+    extract_rows,
+    field_value,
+)
 from .recipe_schema import validate_recipe_dict
 from .registry import Source, load_sources
 from .repair_gate import RECIPE_DOC, recipe_hash
@@ -159,8 +170,9 @@ class Read:
 def _try(source: Source, recipe: Recipe, pages: Any) -> Read:
     ex = Executor(pages, recipe)
     try:
-        docs = ex.resolve(source.url)
-        return Read(recipe, build(source, recipe, docs, ex.visited), "", docs, ex.trace)
+        with cpu_limit():
+            docs = ex.resolve(source.url)
+            return Read(recipe, build(source, recipe, docs, ex.visited), "", docs, ex.trace)
     except Exception as e:
         return Read(recipe, None, _explain(e), [], ex.trace)
 
@@ -217,7 +229,12 @@ def _shown(read: Read) -> str:
     if read.result is None:
         return _escape_untrusted(f"- 当てられない: {read.error}\n{steps}")
     r = read.result
-    return _escape_untrusted("\n".join([f"- 頭数 {len(r.animals)}・行 {r.rows}・捨てた {len(r.dropped)}", steps, *_some(list(_rows(read, r)))]))
+    try:
+        with cpu_limit():
+            rows = _some(list(_rows(read, r)))
+    except SlowRecipeError as e:
+        rows = [f"- 行ごとの読まれ方は出せない（{e}）"]
+    return _escape_untrusted("\n".join([f"- 頭数 {len(r.animals)}・行 {r.rows}・捨てた {len(r.dropped)}", steps, *rows]))
 
 
 # --- 案を確かめる -------------------------------------------------------------------------------

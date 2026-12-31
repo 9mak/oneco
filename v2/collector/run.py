@@ -23,7 +23,7 @@ from .fetch import Fetcher, FetchError, page_gone
 from .last_ok import RecordingFetcher, cleanup_last_ok, save_last_ok
 from .night_ask import AI_TIME_UP
 from .publish import build_manifest, publish
-from .recipe import Executor, Recipe, RecipeError
+from .recipe import Executor, Recipe, RecipeError, cpu_limit
 from .registry import ROOT, Source
 from .repair_attempts import rotate_attempts, write_attempt
 from .state import FAILING, JST, STATE_DIR, RunLock, load_state, save_state, update_sources
@@ -96,9 +96,10 @@ def collect_one(source: Source, fetcher: Fetcher) -> Collected:
     try:
         recipe = Recipe.load(source.recipe_path)
         ex = Executor(rec, recipe)
-        docs = ex.resolve(source.url)
-        complete = True
-        res = build(source, recipe, docs, getattr(ex, "visited", None))
+        with cpu_limit():
+            docs = ex.resolve(source.url)
+            complete = True
+            res = build(source, recipe, docs, getattr(ex, "visited", None))
     except (FetchError, RecipeError) as e:
         if isinstance(e, FetchError) and ex is not None and _all_children_gone(ex.trace, e):
             # 辿った子が全部 404（掲載期限切れで市が個別ページだけ消す日）。レシピの問題ではないと分かるよう kind=http・404 にし、

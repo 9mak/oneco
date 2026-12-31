@@ -31,6 +31,7 @@ MAX_LIST_ITEMS = 50
 MAX_MAP_ITEMS = 100
 MAX_PAGES = 200          # steps[].max / max_pages の上限（最大の台帳でも数十ページ）
 MAX_WAIT_MS = 60_000     # render.wait_ms の上限（fetch.WAIT_FOR_MS と同じ 60 秒）
+MAX_PDF_COLUMNS = 4      # pdf.columns の上限（実在するのは茨城県の 2 段組みだけ）
 # 10,000 文字・0.2 秒だと、(\d+)年 や \s* を並べた普通の抽出 regex（探索が O(n^2) になるだけ）まで 30 本ほど落ちる。
 # 指数的・3 乗以上の遅さは 2,000 文字・0.2 秒で確実に落ち、2 乗は 10,000 文字・3 秒の上限で許す
 REGEX_TIME_LIMIT = 0.2
@@ -506,10 +507,9 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
             d = c.keys("image", img, IMAGE_KEYS)
             if "selector" in d:
                 c.selector("image.selector", d["selector"], with_attr=True)
-            if "exclude" in d:
-                c.str_list("image.exclude", d["exclude"])
-            if "allow" in d:
-                c.str_list("image.allow", d["allow"])
+            for k in ("exclude", "allow"):
+                for i, r in enumerate(c.str_list(f"image.{k}", d[k]) if k in d else []):
+                    c.regex(f"image.{k}[{i}]", r)
             for k in ("scope", "stop_at"):
                 if d.get(k) is not None:
                     c.selector(f"image.{k}", d[k])
@@ -536,6 +536,7 @@ def validate_recipe_dict(raw: dict[str, Any], source_url: str) -> list[str]:
 
     if "pdf" in raw:
         pdf = c.keys("pdf", raw["pdf"], PDF_KEYS)
+        c.int_max("pdf.columns", pdf.get("columns"), MAX_PDF_COLUMNS)
         if "fold_blank_key" in pdf and not (isinstance(pdf["fold_blank_key"], str) and pdf["fold_blank_key"].strip()):
             c.err("pdf.fold_blank_key: 空でない文字列（見出しの語）が要る")
         if "join_ja_lines" in pdf and not isinstance(pdf["join_ja_lines"], bool):

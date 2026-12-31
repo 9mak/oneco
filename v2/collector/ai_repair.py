@@ -39,7 +39,7 @@ from .claude_fallback import RepairError
 from .extract import Result, build
 from .fetch import FakeFetcher, Fetcher, FetchError
 from .last_ok import LAST_OK_DIR, load_count, load_replay
-from .recipe import Executor, Recipe, RecipeError
+from .recipe import Executor, Recipe, RecipeError, SlowRecipeError, cpu_limit
 from .recipe_schema import validate_recipe_dict
 from .registry import ROOT, Source
 from .repair_attempts import dropped_head
@@ -578,6 +578,8 @@ def compare_with_old(
         compared += 1
         try:
             new_res = _try_recipe(source, new_recipe, make())  # type: ignore[arg-type]
+        except SlowRecipeError:
+            raise
         except Exception as e:  # 構造が違って動かないのは d の警告の範囲。ここでは落とさない
             log.info(
                 "%s: 保存ページに新レシピを当てられない（v4 は飛ばす）: %s: %s",
@@ -746,6 +748,8 @@ def _regress(
     except FetchError as e:  # 新レシピが保存に無い URL を辿った
         log.info("%s: 保存 HTML に無い URL を辿った: %s", source.slug, e)
         return 0, None, "保存に無い URL を辿って失敗", base
+    except SlowRecipeError:
+        raise
     except Exception as e:  # 保存 HTML に新レシピが当たらない（構造が違う）= 0 頭
         log.info("%s: 保存 HTML に新レシピを当てられない: %s: %s", source.slug, type(e).__name__, e)
         return 0, None, None, base
@@ -755,8 +759,11 @@ def adoption_of(source: Source, old_raw: dict | None, raw: dict, recipe: Recipe,
                 last_ok_count: int | None) -> Adoption:
     """新レシピの読み res を、採用条件の全部に当てる。a 必須項目 b 重複 c 行数 d 直近 fixture での回帰（新レシピを保存済みの正常日 HTML に当てる）。
     T634: v3 現行の指定を消していないか、v4 旧新レシピを保存ページに当てて項目が欠けないか。"""
-    reg_count, reg_skip, reg_note, baseline = _regress(recipe, source, last_ok_dir, last_ok_count)
-    replay = compare_with_old(source, old_raw, recipe, replay_makers(source, last_ok_dir))
+    try:
+        reg_count, reg_skip, reg_note, baseline = _regress(recipe, source, last_ok_dir, last_ok_count)
+        replay = compare_with_old(source, old_raw, recipe, replay_makers(source, last_ok_dir))
+    except SlowRecipeError as e:   # merge すると、同じ文が並んだ晩に終わらない
+        return Adoption([f"子がいた日のページに当てると、{e}"], [], [])
     return evaluate_adoption(res, reg_count, baseline, reg_skip, bool(recipe.species.get("allow_other")), reg_note,
                              recipe_change=check_recipe_change(old_raw, raw), replay=replay)
 
@@ -764,9 +771,10 @@ def adoption_of(source: Source, old_raw: dict | None, raw: dict, recipe: Recipe,
 # --- 実行 -------------------------------------------------------------------
 def _try_recipe(source: Source, recipe: Recipe, fetcher: Fetcher, attempt: dict | None = None) -> Result:
     ex = Executor(fetcher, recipe)
-    docs = ex.resolve(source.url)
-    visited = getattr(ex, "visited", None)
-    res = build(source, recipe, docs, visited)
+    with cpu_limit():
+        docs = ex.resolve(source.url)
+        visited = getattr(ex, "visited", None)
+        res = build(source, recipe, docs, visited)
     if attempt is not None:
         attempt["new_recipe"] = _new_recipe_outcome(recipe, res, docs, visited)
     return res
