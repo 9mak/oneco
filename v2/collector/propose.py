@@ -25,7 +25,7 @@ from . import claude_fallback
 from .ai_repair import _SAFE_SLUG, PROPOSALS_DIR
 from .empty_proposal import insert_texts, quoted, read_info
 from .registry import ROOT, load_sources
-from .repair_gate import recipe_hash
+from .repair_gate import text_hash
 
 MAX_PR_PER_RUN = 5
 DRAFT, ZERO_TEXT = "のレシピ案", "に 0 頭の文を足す案"   # PR の題名の終わり。開いている PR がどちらかも、これで見分ける
@@ -175,7 +175,7 @@ def _empty_pr_body(slug: str, name: str, why: str, info: dict[str, Any], writer:
         "merge する前に、元のページを開いて人が確かめること:\n"
         "- 文が「この掲載元に子がいない」という意味か。休止・点検・移転のお知らせや、別の区分の文なら採らない\n"
         "- ページのほかの所に、読めていない子が載っていないか\n\n"
-        "merge すれば翌日の収集から 0 頭になり、読めない通知が止まる。採らないなら close（同じページの間、AI は呼ばない）。\n"
+        "merge すれば翌日の収集から 0 頭になり、読めない通知が止まる。採らないなら close（同じ案は 2 度作らない）。\n"
     )
 
 
@@ -293,7 +293,7 @@ def propose(
                     _put_away(f, "stale", day)
                     continue
                 dest.write_text(merged, encoding="utf-8")
-            elif base and base.group(1) != recipe_hash(dest):   # PR にすると、人の直しを消す差分になる
+            elif base and not (dest.exists() and base.group(1) == text_hash(dest.read_text(encoding="utf-8"))):   # PR にすると、人の直しを消す差分になる
                 print(f"{slug}: 案を書いた後に main のレシピが変わったので PR にしない（案は古い）")
                 _put_away(f, "stale", day)
                 continue

@@ -141,7 +141,9 @@ def full_message(report: list[dict[str, Any]], state: dict[str, Any] | None = No
             lines.append(f"- {r['name']}: 前に読めた {w['from']} は {w['count']} 頭、今日は 0 頭。残っているのは {'・'.join(w['found'][:3])}{more}{_why(r)}")
     if ai_zero:
         lines.append(f"AI が「いない」と読んで 0 頭にした自治体 {len(ai_zero)} 件（元のページを見て確かめる）")
-        lines.extend(f"- {r['name']}: {_quote(r['ai_read'])} <{r['ai_read']['url']}>" for r in ai_zero)
+        for r in ai_zero:
+            why = f"（レシピにこの文を足す下書きは作れなかった: {page_text(r['zero_draft'], 200)}）" if r.get("zero_draft") else ""
+            lines.append(f"- {r['name']}: {_quote(r['ai_read'])}{why} <{r['ai_read']['url']}>")
     if ev["new_failing"]:
         lines.append(f"新たに読めなくなった自治体 {len(ev['new_failing'])} 件")
         lines.extend(f"- {r['name']}: {r['error']}{_why(r)}" for r in ev["new_failing"])

@@ -11,7 +11,7 @@ LLM は Claude API（claude_fallback.py。モデルは claude-opus-5-5・effort 
 `collector repair` は Claude API だけを使い、agy は呼ばない（2026-12-13 運営者の決定。12/11 は agy が答えられなかった日だけの予備だった）。
 claude_ask を渡されないとき（--claude なしで手で流す `collector repair`）だけ agy（Antigravity CLI、Gemini。モデルは agy の既定のまま）。
 使える AI が無ければ status "no_key"。
-案は collector propose が draft PR にし、オーナーが merge したときだけ本番に入る。
+レシピの正本が変わるのは、collector propose が作る draft PR を、元のページと見比べて merge したときだけ。
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ from .recipe import Executor, Recipe, RecipeError, SlowRecipeError, cpu_limit
 from .recipe_schema import validate_recipe_dict
 from .registry import ROOT, Source
 from .repair_attempts import dropped_head
+from .repair_gate import text_hash
 
 log = logging.getLogger("collector.repair")
 
@@ -993,7 +994,7 @@ def _repair(
     # 5. 検査を通ったときだけ「案」を書く。本番レシピ（recipes/）には触らない
     proposal: Path | None = None
     if save:
-        header = _proposal_header(error, run_date, note, len(res.animals), adoption_line, llm, meta.get("llm_model", ""), empty)
+        header = _proposal_header(error, run_date, note, len(res.animals), adoption_line, llm, meta.get("llm_model", ""), empty, original)
         try:
             proposal = write_proposal(proposals_dir or PROPOSALS_DIR, slug, header + recipe_text, page.html)
         except Exception as e:
@@ -1056,15 +1057,17 @@ def _redump(original_text: str, raw: dict, why: str) -> str:
 
 def _proposal_header(
     error: str | None, run_date: str | None, note: str = "", count: int = 0, adoption: str = "", llm: str = "agy",
-    model: str = "", empty: dict[str, Any] | None = None,
+    model: str = "", empty: dict[str, Any] | None = None, base: str | None = None,
 ) -> str:
-    """案の先頭のコメント。2 行目で普通の案（採用条件の結果）と 0 頭の文の案（empty。足した文と根拠）を見分ける。"""
+    """案の先頭のコメント。2 行目で普通の案（採用条件の結果）と 0 頭の文の案（empty。足した文と根拠）を見分ける。
+    base は、案のもとにした今のレシピ。普通の案だけに、そのハッシュを書く（0 頭の文の案は、main のレシピに文を足して比べる）。"""
     day = run_date or datetime.now(UTC).date().isoformat()
     why = re.sub(r"\s+", " ", error or "不明").strip()[:200]
     head = f"# proposal: run の日付 {day}・元の失敗理由 {why}・取れた頭数 {count}・{'足す文' if empty else '採用条件'}は次の行（人が差分を見て recipes/ へ反映する。今日の HTML は <slug>.today.html）\n"
     # JSON は ASCII だけで書く（ページの文に改行扱いの文字があっても、コメントの行が切れない）
     head += f"{empty_proposal.MARK}{json.dumps(empty)}\n" if empty else f"# 採用条件: {adoption or '(未評価)'}\n"
+    made_from = f"# base: {text_hash(base)}\n" if base and not empty else ""
     n = re.sub(r"\s+", " ", note).strip()[:300]
     if llm == "claude":  # Claude API が書いた案は、note が空でも行を残し、答えたモデルも書く（PR に誰が書いたかを出す）
-        return head + f"# claude note: {n or '(なし)'}\n# claude model: {model or claude_fallback.MODEL}\n"
-    return head + (f"# agy note: {n}\n" if n else "")
+        return head + f"# claude note: {n or '(なし)'}\n# claude model: {model or claude_fallback.MODEL}\n{made_from}"
+    return head + (f"# agy note: {n}\n" if n else "") + made_from

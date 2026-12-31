@@ -121,7 +121,7 @@ AI 修復は Claude API で動かす（2026-12-13 運営者の決定。`collecto
 - ページを途中で切らずに渡せた・辿るページを最後まで開けた・文字を取り出せない PDF が無い・AI がほかのページを見たいと答えていない（下のとおり開いて聞き直した後も）・引用した文が、今のレシピで読むページにある
 - 節や一覧ごとに 0 頭の文を見る掲載元（`empty_text_all`・`empty_text_each`・`empty_text_entries`・`urls` が 2 つ以上）と、同じページを別の掲載元も使う掲載元（川越市の犬と猫など）は、いつも 0 頭にしない（どの節の文か、引用だけでは分からない）
 
-0 頭にした晩も、`report-<日付>.json`・`state/sources.json`・`logs/events-*.jsonl` は failed のまま残す（レシピは直っていない）。0 頭になるのは公開する `latest.json` と `animals-<日付>.json` の `sources` だけで、次の晩もまた聞く。通知には毎晩、根拠の文とページの URL が出る（3 節）ので、人が元のページを見て確かめ、レシピに 0 頭の文を足す。**1 件でも間違いが見つかったら `night_ask.AI_ZERO` を `False` にする**（AI の読みは通知に出し続け、0 頭にはしなくなる）。
+0 頭にした晩も、`report-<日付>.json`・`state/sources.json`・`logs/events-*.jsonl` は failed のまま残す（レシピは直っていない）。0 頭になるのは公開する `latest.json` と `animals-<日付>.json` の `sources` だけで、次の晩もまた聞く。通知には毎晩、根拠の文とページの URL が出る（3 節）ので、人が元のページを見て確かめる。根拠の文は、レシピに足す下書き PR にもなる（下の「0 頭の文を足す案」）ので、子がいなければ merge する。**1 件でも間違いが見つかったら `night_ask.AI_ZERO` を `False` にする**（AI の読みは通知に出し続け、0 頭にはしなくなる）。
 聞かない掲載元: 接続できない・5xx・遮断中・保守ページの日、入口が 401・403・404・410 の日、辿った子ページが全部 404 の日、ホスト障害の疑いの間（3-1。直した案で子を載せている掲載元にだけは聞く。その晩は「いない」と読んでも 0 頭にしない）、描画（render）するページ、レシピを読めない掲載元。
 AI が「ほかのページも見たい」と答えたら、そのページを 3 つまで開いて（`night_ask.MORE_PAGES`）、もう 1 回だけ聞く。開くのは、今夜のページに本当にあるリンクのうち、同じサイトの、台帳の別の行の入口でないページだけ。それでも足りないと答えたら、一覧は途中までとみなす（直して載せず、0 頭にもしない）。
 **同じ晩に直して載せる（W006 T704。`collector/night_fix.py`）**: AI が子の一覧を書き写せた掲載元は、続けて Claude API にレシピを直させる。案を書くたびに下の確かめを機械で行い、通らなければ理由と、案を当てた結果を返して、3 回まで書き直させる。全部通った案で読めた子を、その晩の `latest.json` に足す。載せる値は、いつも直したレシピで読んだもの。AI の一覧は、その読みが正しいかを見る物差しにだけ使う。読んだ値のうち、一覧で確かめられたものだけを載せる: 一覧に無い値、一覧と違う名前・年齢、一覧と違う写真（同じ行にある別の 1 枚）は空にし、備考は出さず、電話は台帳のものにする。空にした値は「気をつける所」に出る。
@@ -173,15 +173,15 @@ AI の案は **採用条件**（`collector/ai_repair.py` の `adoption_of`、W00
 **d は誤採用を止めない。止めるのは人の目（PR の差分）。** 保存 HTML で 0 頭（旧構造に当たらない・保存に無い URL を辿った）のときは不合格にせず、「回帰 NG（旧構造の可能性）」に「今日の HTML の頭数 N・前回 ok M 頭」を添える。N が M の ± max(2, 50%) から外れるなら「回帰 NG（強）」と一段強く書く。保存 HTML で 1 頭以上取れて範囲外のときだけ不合格。
 合否と警告は案の 2 行目 `# 採用条件:` と PR 本文に載る。
 
-**0 頭の文を足す案（W006 T671。`collector/empty_proposal.py`）**: 夜の収集では、AI が「いない」と読んだ掲載元の修復を呼ばず、「いる」と読んだのに 0 頭になる案も捨てるので、この案は出ない（T704。手で流す `collector repair` だけに残る）。AI の案で読み直しても 0 頭の日は、AI のレシピを使わない。AI が `empty_text` に足した文だけを取り出し、次の 2 つを満たす文だけを今のレシピに足した案にする。
+**0 頭の文を足す案（W006 T671・T704。`collector/empty_proposal.py`）**: AI が「いない」と読み、確かめを通って 0 頭にした晩は、根拠になった文を今のレシピの `empty_text` に足した案を置く（`night_fix.leave_zero_text`。AI はもう 1 度呼ばない）。merge すれば、次の晩からレシピだけで 0 頭と読める。同じレシピを使う掲載元がほかにもあるときと、前に PR にしたのと同じ案のとき（`data/proposals/done/` を見る）は置かない。置けなかった理由は、通知の行の後ろに出る。手で流す `collector repair` でも、AI の案で読み直して 0 頭だった日は、AI のレシピを使わず、AI が `empty_text` に足した文だけで同じことをする。足すのは、次の 2 つを満たす文だけ。
 
 1. 今のレシピで辿った今日の文書（本文と img の alt）に出ていて、足すと 0 頭と確定できる
-2. 子がいた直近の日に保存したページ（`data/last_ok/<slug>/` の全部の文書。1 つのレシピを使う掲載元が複数あれば、その全部）に出ていない
+2. 子がいた直近の日に保存したページ（`data/last_ok/<slug>/` の全部の文書。AI が直した案で載せた晩が最後なら `data/last_fix/<slug>/`。1 つのレシピを使う掲載元が複数あれば、その全部）に出ていない
 
 1〜9 の数字を含む文（日付・頭数）、数字で始まる文、連絡先に見えるものが入った文は足さない。節や一覧ごとに 0 頭の文を見る掲載元（`empty_text_all`・`empty_text_each`・`empty_text_entries`）は案にしない。文を足さずに 0 頭と確定した案（全行除外）も今までどおり捨てる。一度も保存が無い掲載元は案にし、PR の本文に「子がいた日のページでは確かめていない」と出す。保存があるのに読めない日は案にしない。
 案の 2 行目は `# 0 頭の文:`（足した文と根拠の JSON）。PR の差分は足す文の行だけになる。**この検査は、休止や点検のお知らせと、別の区分の 0 頭の文を見分けない。見分けるのは人の目**（PR の本文に、足す文と前後の文、元のページの URL が出る）。
-`collector propose` は PR にする直前に、その slug の最新の status（`data/report-*.json` の最新）を見る。ok か empty に戻っていたら案は古いので PR にせず `data/proposals/stale/` へ移す（W006 T634 v8）。0 頭の文を足す案は、確かめた後に main のレシピの中身が変わっていたときも同じ。
-AI は案を書くだけ。案は `collector propose` が draft PR にし、**オーナーが PR を merge したときだけ本番に入る**（自動 merge はしない）。PR は作業用 clone（`ONECO_REPAIR_CLONE`、既定 `<v2>/../.repair-clone`）から作るので、`git` と `gh` が要る。
+`collector propose` は PR にする直前に、その slug の最新の status（`data/report-*.json` の最新）を見る。ok か empty に戻っていたら案は古いので PR にせず `data/proposals/stale/` へ移す（W006 T634 v8）。案を書いた後に main のレシピが変わっていたとき（人の直しを消す差分になる）と、0 頭の文を足す案が待っている間に AI が子を見つけたときも同じ。
+レシピの正本が変わるのは、**差分を元のページと見比べて PR を merge したときだけ**（自動 merge はしない。2026-12-30 運営者の決定で、はじめの 2 週間は 1 件ずつ見る。7 割以上がそのまま使えて間違いが 0 件なら、自動にする）。PR が開いたまま新しい案ができたら、main から作り直して差し替える。0 頭の文を足す PR と普通の案の PR は、互いに差し替えない。人がコミットを足したブランチには触らない。**PR の本文は書き直されるので、気づいたことはコメントに書く。** PR は作業用 clone（`ONECO_REPAIR_CLONE`、既定 `<v2>/../.repair-clone`）から作るので、`git` と `gh` が要る。
 
 資格情報は自動 PR 専用のトークンに限定する（W006 T622）。個人の `gh auth login`（repo・workflow 等の広い scope）や macOS の osxkeychain に入っている個人の資格情報は使わない:
 1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token。Repository access は **Only select repositories → 9mak/oneco** だけ、Permissions は **Contents: Read and write** と **Pull requests: Read and write** の 2 つだけ（Metadata は自動で Read）。期限は 90 日（切れたら同じ手順で再発行）
@@ -212,7 +212,7 @@ AI は案を書くだけ。案は `collector propose` が draft PR にし、**�
    - 一覧を使えない晩（途中まで・答えが食い違う）、描画（render）する掲載元、`night_fix.AI_FIX` を `False` にしている間は、直して載せない。代わりに、`status: failed` のうち AI が「いる」と読んだもの（描画する掲載元は聞かずに）に、**続けて 1 回だけ** Claude API にレシピ案を書かせる（1-5。agy は呼ばない）。返った YAML は strict schema（`collector/recipe_schema.py`）で検査してから試し、1 頭以上取れて採用条件を通るか、0 頭の文を足す案の検査（1-5）を通ったら **案として `data/proposals/<slug>.yaml` に保存する（`recipes/<slug>.yaml` は書き換えない。W006 T614）**。status は failed のまま。新レシピで同じ id が 2 回以上出るものは案にしない（重複）
    - AI 修復の試行は、不採用も含めて **run ごとに** `data/repair_attempts/<日付>/<slug>-<run_id>.yaml`（W006 T633）に残る。AI が返した YAML と note、新レシピの結果（頭数・行数・捨てた行の先頭 3 行・0 頭の根拠の種類 `empty_evidence` と当たった文言 `empty_matched`）、どの段まで進んだか（`reached`: entry → answered → ran）、エラーが入る。入口の HTML（PDF なら .pdf）も同じ名前で並ぶので、同じ日に 2 回走っても上書きしない。人の直しと突き合わせて「AI の 0 頭の文言は正しかったか」を後から測る材料。`data/` は git 管理外で、日付ディレクトリは run の開始時に 30 日より前のものを消す（ログと同じ日数）。記録を書けなくても収集は続く
 2. `collector notify` — report に読めない自治体（failed）が 1 件でもある日は毎日 Discord に送る（ほか、AI 修復の隔離などがあるとき）。1 通に入らない日は、行の切れ目で最大 5 通に分ける。平常時は何も送らない
-   - `collector propose`（`ONECO_AI_REPAIR=1` のときだけ）— `data/proposals/*.yaml` のうち `recipes/` と中身が違うものを、作業用 clone から `repair/<slug>` ブランチ（日付なし）の **draft PR** にする（最大 5 件）。同じ slug の open な PR があれば飛ばす。close した PR は、入口ページかレシピかコードが変わって AI をまた呼ぶと、同名ブランチを上書きしてまた draft PR が出ることがある（止めたいなら `enabled: false` か `link_only` にする）。PR にした案は `data/proposals/done/` へ移す。PR の中身は `diff` を見て、採るなら **merge**（翌日の収集から本番に入る）、採らないなら close。merge は Claude も cron もしない
+   - `collector propose`（`ONECO_AI_REPAIR=1` のときだけ）— `data/proposals/*.yaml` のうち `recipes/` と中身が違うものを、作業用 clone から `repair/<slug>` ブランチ（日付なし）の **draft PR** にする（最大 5 件）。同じ slug の open な PR があれば、新しい案に差し替える（1-5）。close した PR は、AI がまた違う案を書くと、同名ブランチを上書きしてまた draft PR が出ることがある（止めたいなら `enabled: false` か `link_only` にする）。PR にした案は `data/proposals/done/` へ移す。PR の中身は `diff` を見て、採るなら **merge**（翌日の収集から本番に入る）、採らないなら close。merge は Claude も cron もしない
 3. `site/build.py` — `data/latest.json` から `site/dist/` を作る
 4. `wrangler deploy`（`ops/wrangler.jsonc`）— `site/dist/` を Cloudflare Workers の静的アセットへ
 5. **月曜（JST）だけ** `collector discover --notify` — 環境省リンク集と台帳の差分のうち、確認済み一覧（`registry/discover_known.yaml`）に無いもの（新しく増えた・消えた自治体）があるときだけ Discord に 1 通（4 節）。成否は「全部成功」に数えない（失敗しても rc・healthcheck・「失敗した工程」通知に影響しない）
@@ -239,7 +239,7 @@ Discord の文面はこの形:
 | `HTTP 404` / `HTTP 5xx` / `ConnectError` | ページ自体が無い・落ちている | ブラウザで URL を開く。移転していれば台帳の `url` を直す。掲載をやめたなら `mode: link_only` か `enabled: false` |
 | `robots.txt により拒否` | 自治体が bot を断っている | 読まない。`enabled: false` にして、必要なら電話で確認 |
 | `follow: '…' が見つからない` / `0 頭で empty_text も無い` | ページ構造が変わった。AI 修復も失敗している | セッションで「読めなくなった自治体を直して」と頼む（Claude が実ページと保存ページで原因を確かめ、テスト → レビュー → PR → merge まで行う。例: #122・#133）。手で見るなら本番クローンで `cd ~/oneco-collect/v2 && ../.venv/bin/python -m collector show <slug>`・`collector fetch <url> --selectors`・`collector repair <slug> --show`（AI に案を書かせる）を回し、`recipes/<slug>.yaml` を直す（書き方は `docs/RECIPE.md`）。本当に 0 頭の日で書き方が新しいだけのことが多い（2026-11-06〜18 の 25 件中 12 件） |
-| `AI が「いない」と読んで 0 頭にした自治体 N 件` | 読めなかったが、AI が「載せるべき子はいない」と読み、確かめ（1-5）も通ったので、サイトには 0 頭と出した。レシピは直っていないので、直すまで毎晩出る | 行の URL を開き、子がいないことと、「」の文が 0 頭の意味であることを見る。合っていれば、その文をレシピの `empty_text` に足す。**子がいたら `night_ask.AI_ZERO` を `False` にして merge し**（次の収集から 0 頭にしなくなる）、レシピを直す |
+| `AI が「いない」と読んで 0 頭にした自治体 N 件` | 読めなかったが、AI が「載せるべき子はいない」と読み、確かめ（1-5）も通ったので、サイトには 0 頭と出した。レシピは直っていないので、直すまで毎晩出る | 行の URL を開き、子がいないことと、「」の文が 0 頭の意味であることを見る。合っていれば、その文を足す下書き PR（別に 1 通届く）を merge する。`下書きは作れなかった` と出た行は、理由を見て、手でレシピの `empty_text` に足す。**子がいたら `night_ask.AI_ZERO` を `False` にして merge し**（次の収集から 0 頭にしなくなる）、レシピを直す |
 | `AI が直して公開データに入れた自治体 N 件` | 読めなかったか 0 頭と読んだが、AI がレシピを直し、読めた子をサイトに載せた（1-5）。レシピの正本はまだ直っていないので、下書き PR を merge するまで毎晩出る | 行の URL を開き、頭数・番号・写真が合っているかを見る。`気をつける所:` は機械が確かめきれなかったこと。合っていれば、下書き PR を見て merge する。**違う子や違う写真が出ていたら `night_fix.AI_FIX` を `False` にして merge し**、レシピを直す（その日のうちに外す手順は 1-5） |
 | `（AI の読み: N 件いる）` | 子がいるのにレシピで読めていない。続けて、直せなかった理由（`AI は直せなかった: …`）か、直さなかった理由（`この一覧では確かめられないので載せない: …`）が出る | 上の `follow: …` と同じ手順でレシピを直す |
 | `（3 晩直せなかったので、…AI に直させない）` | 3 晩試して、確かめを通る案が書けなかった。子がいるかは毎晩聞き続ける | 人がレシピを直す（直せば、また AI に直させるようになる） |

@@ -43,7 +43,7 @@ OUTAGE_MIN_RATIO = 0.10
 BREAKER_TRIP = 3
 # report の行のうち、通知と state のための内部の印。公開する latest.json・animals-*.json の sources には入れない
 INTERNAL_ROW_KEYS = frozenset({"quarantine_started", "empty_fp", "empty_changed", "contacts_masked", "still_listed", "ai_read", "ai_zero", "ai_saw",
-                               "ai_fixed"})
+                               "ai_fixed", "zero_draft"})
 # 夜の AI（問いと修復）に使う時間は、1 晩でこの秒数まで（T704）。残りが 1 回の上限（問い 10 分・修復 15 分）より短ければ始めない。
 # 公開はこの後なので、AI が遅い晩も朝までに出る
 AI_NIGHT_S = 30 * 60
@@ -198,7 +198,7 @@ def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str
                state: dict[str, Any], out_dir: Path, date: str, run_id: str, until: float) -> list[Found]:
     """読めなかった slug と、0 頭の見張りに当たった slug に、いま載せるべき子がいるかを AI に聞く（T704。night_ask.py）。
     読みは report の ai_read に入れる。読めなかった slug で「いない」と確かめられた行には ai_zero を付ける（行は失敗のまま。公開の
-    JSON を作るときだけ 0 頭にする）。0 頭と読めた slug で AI が子を見つけた行には ai_saw を付け、いないと確かめられるまで毎晩聞く。
+    JSON を作るときだけ 0 頭にする）。その根拠の文は、レシピに足す下書きにする（作れなかった理由は zero_draft）。0 頭と読めた slug で AI が子を見つけた行には ai_saw を付け、いないと確かめられるまで毎晩聞く。
     子を見つけ、その一覧を直したレシピの物差しに使える slug を返す（レシピを直させる）。"""
     found: list[Found] = []
     question = night_ask.default_question()
@@ -235,6 +235,8 @@ def _ask_phase(asked: list[tuple[int, Source, Collected]], report: list[dict[str
             _remember_saw(state, row, date)
         if r["zero"]:
             row["ai_zero"] = ev["ai_zero"] = True
+            if why := night_fix.leave_zero_text(s, rec, r, error=row["error"], data_dir=out_dir, date=date):
+                row["zero_draft"] = why
         if r["state"] == "animals" and not r["why_not"]:
             found.append((idx, s, rec, r["answer"]["animals"]))
         log.info("%-28s AI の読み: %s%s %s", s.slug, r["state"], "（0 頭にする）" if r["zero"] else "", "・".join(r["why_not"]) or r["reason"])

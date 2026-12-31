@@ -11,8 +11,14 @@ from pathlib import Path
 
 import pytest
 from collector import propose as pr
+from collector.ai_repair import repair
+from collector.fetch import FakeFetcher
 from collector.registry import Source
-from collector.repair_gate import recipe_hash
+from collector.repair_gate import text_hash
+from test_claude_fallback_1211 import NEW_RECIPE, OLD_RECIPE, PAGE, URL, _source
+from test_night_ask_t704_20261230 import ANIMALS, NEW, RECIPE, _answer
+from test_night_ask_t704_20261230 import ZERO as ZERO_PAGE
+from test_night_fix_run_t704_20261231 import FixNight, _cards, _draft, _found
 
 NOW = '# 人が書いたコメント\nrows: "ul.old li"\nfields:\n  sex: "span"\n'
 FIXED = NOW.replace("ul.old", "ul.new")
@@ -92,7 +98,7 @@ class Hub:
     def draft(self, recipe: str = FIXED, base: str | None = "", slug: str = "w1", count: int = 2, second: str = "採用条件: (a)OK") -> None:
         """夜の収集が置く案。base が空なら今の本番のレシピ、None なら行ごと無い。"""
         if base == "":
-            base = recipe_hash(self.prod / "v2" / "recipes" / "w1.yaml")
+            base = text_hash((self.prod / "v2" / "recipes" / "w1.yaml").read_text(encoding="utf-8"))
         line = "" if base is None else f"# base: {base}\n"
         (self.pdir / f"{slug}.yaml").write_text(
             f"# proposal: run の日付 2027-01-01・元の失敗理由 0 頭で empty_text も無い・取れた頭数 {count}・採用条件は次の行\n# {second}\n{line}"
@@ -135,6 +141,31 @@ def test_a_draft_is_dropped_when_a_person_has_changed_the_recipe(hub):
     hub.edit(HUMAN)
     assert hub.propose() == 0
     assert hub.prs == {} and hub.put("stale") == ["w1-20270101.yaml"] and hub.put(".") == []
+
+
+def test_the_night_writes_which_recipe_the_draft_was_made_from(tmp_path, monkeypatch):
+    """もとのレシピは、AI に渡した文字列そのもの。書いた後に人がファイルを直しても、直す前のハッシュが残る。0 頭の文の案は、足す文だけを main に足すので要らない。"""
+    night = FixNight(tmp_path, monkeypatch)
+    left = night.data / "proposals" / "w1.yaml"
+    fix = night._fix
+
+    def edited_meanwhile(*a: str) -> dict:
+        night.sources[0].recipe_path.write_text(RECIPE + "# 人が足した行\n", encoding="utf-8")
+        return fix(*a)
+
+    night.run("2026-12-01", ANIMALS)
+    monkeypatch.setattr(night, "_fix", edited_meanwhile)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    assert f"\n# base: {text_hash(RECIPE)}\n" in left.read_text(encoding="utf-8")
+    night.run("2026-12-03", ZERO_PAGE, _answer(quote=NEW))
+    assert left.read_text(encoding="utf-8").splitlines()[1].startswith("# 0 頭の文: ") and "# base:" not in left.read_text(encoding="utf-8")
+
+
+def test_the_repair_that_only_leaves_a_draft_writes_it_too(tmp_path):
+    ask = {"recipe_yaml": NEW_RECIPE, "note": "", "_usage_note": ""}
+    r = repair(_source(tmp_path), fetcher=FakeFetcher({URL: PAGE}), claude_ask=lambda *a: ask, error="x", run_date="2027-01-01",
+               proposals_dir=tmp_path / "p", last_ok_dir=tmp_path / "none")
+    assert r.proposal_path is not None and f"\n# base: {text_hash(OLD_RECIPE)}\n" in r.proposal_path.read_text(encoding="utf-8")
 
 
 def test_a_draft_without_the_base_line_is_handled_as_before(hub):
