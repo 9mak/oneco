@@ -81,6 +81,8 @@ class Night:
         monkeypatch.setattr(night_ask, "default_question", lambda: self._question)
         monkeypatch.setattr(night_ask, "load_sources", lambda: self.sources)   # 台帳は試験の掲載元だけ
         monkeypatch.setattr(ai_repair, "repair", self._repair)
+        monkeypatch.setattr(night_ask, "AI_ZERO", True)   # 本番で止めている間も、動く形を確かめ続ける
+        monkeypatch.setattr(night_ask, "AI_WATCH", True)
 
     def _question(self, system: str, user: str, label: str) -> dict:
         assert system == night_ask.SYSTEM

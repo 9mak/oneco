@@ -73,6 +73,7 @@ class FixNight(Night):
         self.drafts: list[Any] = []
         self.wrote: list[str] = []   # その晩に、直す AI へ渡した文
         self.again: Any = None       # その晩に 2 回目を聞かれたときの答え（無ければ 1 回目と同じ）
+        monkeypatch.setattr(night_fix, "AI_FIX", True)
         monkeypatch.setattr(night_fix, "default_fix", lambda: self._fix)
         monkeypatch.setattr(night_fix, "load_sources", lambda: self.sources)
 
@@ -199,7 +200,14 @@ def test_a_recipe_used_by_several_sources_gets_no_draft(tmp_path, monkeypatch):
     night.answers["w2"] = _answer()
     night.run("2026-12-02", {URL: _cards("26-0102"), b.url: cats}, _found("26-0102"), _draft())
     assert "26-0102" in night.numbers("2026-12-02") and not (night.data / "proposals" / "w1.yaml").exists()
-    assert "下書き PR は作らない" in night.message("2026-12-02")
+    assert "気をつける所: 同じレシピを使う掲載元がほかにもあるので、下書き PR は作らない" in night.message("2026-12-02")   # 長い晩は後ろが切れるので、先頭に出す
+
+
+def test_animals_are_shown_even_if_the_draft_for_the_pull_request_cannot_be_left(night, monkeypatch):
+    monkeypatch.setattr(night_fix, "write_proposal", lambda *a: 1 / 0)
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    assert night.numbers("2026-12-02") == ["26-0102"] and "気をつける所: 下書きを置けなかった（ZeroDivisionError" in night.message("2026-12-02")
 
 
 def test_everything_of_the_night_is_kept(night):
@@ -209,6 +217,16 @@ def test_everything_of_the_night_is_kept(night):
     assert [t["answer"]["recipe_yaml"] for t in rec["tries"]] == [RECIPE, FIXED] and "1 頭も読めない" in rec["tries"][0]["result"]
     assert yaml.safe_load(rec["recipe"]) == yaml.safe_load(FIXED) and [a["management_no"] for a in rec["animals"]] == ["26-0102"]
     assert rec["collect_error"].startswith("0 頭で empty_text も無い") and rec["why"] == ""   # 1 回目の案の理由を残さない
+
+
+def test_why_the_saved_draft_did_not_work_is_kept(night):
+    """載っていた子が消えた理由を、後から調べられるようにする。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    night.run("2026-12-03", _cards("26-0102").replace("'cards'", "'boxes'"), _found("26-0102"), GIVE_UP)
+    rec = yaml.safe_load(next((night.data / "repair_attempts" / "2026-12-03").glob("w1-fix-*.yaml")).read_text(encoding="utf-8"))
+    assert rec["kept"] == {"day": "2026-12-02", "recipe": rec["kept"]["recipe"], "bad": ["今夜のページから子が 1 頭も読めない"]}
+    assert "ul.cards li" in rec["kept"]["recipe"] and "直せないと答えた" in rec["why"]
 
 
 # --- 直させ方 ---------------------------------------------------------------------------------
@@ -275,6 +293,15 @@ def test_the_species_of_the_list_can_be_read_and_compared(tmp_path, monkeypatch)
     night.run("2026-12-02", _cards("26-0102", more="隣は 犬 種別 猫"), _found("26-0102", species="猫"), wrong, right)
     assert "動物の種類が一覧と違う: 読み「dog」 一覧「猫」" in night.wrote[1]
     assert night.animals("2026-12-02")[0]["species"] == "cat" and "species の読み方" not in night.message("2026-12-02")
+
+
+def test_animals_other_than_dogs_and_cats_can_be_read(tmp_path, monkeypatch):
+    """種類の対応に other（犬猫以外）がある掲載元。ふだん載せている子は、直した晩も載せる。"""
+    species = 'species: {from: text, map: {"犬": dog, "猫": cat, "うさぎ": other}}\n'
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, species="mixed", recipe=RECIPE + species))
+    night.run("2026-12-01", _page(_li("26-0101", "/img/a1.jpg", "うさぎ")))
+    night.run("2026-12-02", _cards("26-0102", more="うさぎ"), _found("26-0102", species="うさぎ"), _draft(FIXED + species))
+    assert [(a["management_no"], a["species"]) for a in night.animals("2026-12-02")] == [("26-0102", "other")]
 
 
 def test_a_note_that_cannot_be_compared_is_told(tmp_path, monkeypatch):
@@ -502,6 +529,17 @@ def test_a_child_that_was_gone_tonight_is_not_asked_for_again(tmp_path, monkeypa
     assert night.numbers("2026-12-02") == ["26-0101"] and calls.count(C2) == 1
 
 
+def test_every_draft_reads_the_answer_of_the_form_from_the_first(tmp_path, monkeypatch):
+    """form を送る掲載元。2 回目の案も、今夜の 1 回目の答えから読む。"""
+    step = 'steps:\n  - submit_form: {form: "form[name=type]", set: {kind: lost}}\n'
+    entry = f"<html><body><main><h1>保護した犬</h1><form name='type' method='post' action='{URL}'><input type='hidden' name='kind' value=''></form></main></body></html>"
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=step + RECIPE))
+    night.run("2026-12-01", {URL: entry, f"{URL}#post1": ANIMALS})
+    night.run("2026-12-02", {URL: entry, f"{URL}#post1": _cards("26-0102")}, _found("26-0102"),
+              _draft(step + FIXED.replace("ul.cards", "ul.nothing")), _draft(step + FIXED))
+    assert night.numbers("2026-12-02") == ["26-0102"]
+
+
 def test_a_form_is_not_sent_again(tmp_path):
     rec = RecordingFetcher(FakeFetcher({f"{URL}#post1": "一覧"}))
     rec.post(URL, {})
@@ -625,6 +663,13 @@ def test_a_source_read_as_zero_that_cannot_be_repaired_is_told_and_left_after_th
     assert night.numbers("2026-12-05") == []
 
 
+def test_a_source_where_the_ai_saw_animals_is_not_told_as_readable_again(night):
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", ZERO, _answer("unclear"))
+    night.run("2026-12-03", _cards("26-0102", text=OLD), _found("26-0102"), GIVE_UP)
+    assert "子を見つけた自治体 1 件" in night.message("2026-12-03") and "読めるようになった" not in night.message("2026-12-03")
+
+
 # --- 直せない晩 -------------------------------------------------------------------------------
 def test_three_bad_drafts_leave_the_source_unread(night):
     night.run("2026-12-01", ANIMALS)
@@ -709,11 +754,17 @@ def test_animals_are_shown_even_if_the_draft_cannot_be_kept(night, monkeypatch):
 
 
 def test_a_saved_draft_works_even_when_there_is_no_time_or_the_source_is_quarantined(night, monkeypatch):
+    other = _cards("26-0102").replace("'cards'", "'boxes'")   # 使えている案では読めない作り
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
+    for day in ("03", "04", "05"):
+        night.run(f"2026-12-{day}", other, _found("26-0102"), GIVE_UP)
+    assert night.state()["fix"]["quarantined"] is True
+    night.run("2026-12-06", _cards("26-0102"), _found("26-0102"))
+    assert night.numbers("2026-12-06") == ["26-0102"]
     monkeypatch.setattr(run_mod, "AI_NIGHT_S", night_ask.TIMEOUT_S + 60)
-    night.run("2026-12-03", _cards("26-0102"), _found("26-0102"))
-    assert night.numbers("2026-12-03") == ["26-0102"]
+    night.run("2026-12-07", _cards("26-0102"), _found("26-0102"))
+    assert night.numbers("2026-12-07") == ["26-0102"]
 
 
 def test_the_words_of_the_ai_are_cleaned_before_the_notice(night):

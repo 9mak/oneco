@@ -609,7 +609,7 @@ def evaluate_adoption(
 ) -> Adoption:
     """a 必須項目 b 重複 c 行数の一致 d 直近 fixture での回帰。regression_count は新レシピを保存 HTML に当てた頭数
     （None なら d を飛ばす。理由は skip_reason）。last_ok_count は d の基準（保存時の頭数、無ければ state の値）。
-    a は extract.build が載せる値に揃える: species は dog/cat、None（警告）、allow_other なら other。
+    a は extract.build が載せる値に揃える: species は dog/cat、None（警告）、allow_other か map に other があれば other。
     根拠は写真・管理番号・収容日、または個体ページ URL（res.detail_ids）のどれか。
     W006 T634: v1 見出しの語が値に入る・v2 収容日以外に日付が入る（どちらも res だけで判定）。v3 は recipe_change
     （check_recipe_change の結果。None なら検査しない）、v4 は replay（compare_with_old の結果。None なら検査しない）。
@@ -764,7 +764,8 @@ def adoption_of(source: Source, old_raw: dict | None, raw: dict, recipe: Recipe,
         replay = compare_with_old(source, old_raw, recipe, replay_makers(source, last_ok_dir))
     except SlowRecipeError as e:   # merge すると、同じ文が並んだ晩に終わらない
         return Adoption([f"子がいた日のページに当てると、{e}"], [], [])
-    return evaluate_adoption(res, reg_count, baseline, reg_skip, bool(recipe.species.get("allow_other")), reg_note,
+    other = bool(recipe.species.get("allow_other")) or "other" in (recipe.species.get("map") or {}).values()
+    return evaluate_adoption(res, reg_count, baseline, reg_skip, other, reg_note,
                              recipe_change=check_recipe_change(old_raw, raw), replay=replay)
 
 

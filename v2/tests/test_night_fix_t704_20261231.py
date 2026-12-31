@@ -206,6 +206,18 @@ def test_the_kind_of_animal_must_match():
     assert _match(ONE, TWO, listed=listed, never="species") == ([], [])
 
 
+def test_animals_with_nothing_in_common_are_not_paired():
+    """名前と年齢しか無い掲載元。1 頭ずつでも、合う所が 1 つも無ければ同じ子とみなさない。"""
+    only = {"management_no": "", "sex": "", "breed": "", "color": "", "size": "", "shelter_date": "", "location": "", "photo": "", "url": "/pets/101.html"}
+    bad, _ = _match({**ONE, **only}, listed=[{**TWO, **only, "url": ""}])
+    assert [b.split(":")[0] for b in bad] == ["一覧にいるのに、読めなかった子", "一覧に無いのに、読んだ子"]
+
+
+def test_a_number_inside_another_number_is_not_the_same_value():
+    bad, _ = _match({**ONE, "size": "15kg"}, TWO, listed=[{**ONE, "size": "5kg"}, TWO])
+    assert bad == ["1番目の子の大きさが一覧と違う: 読み「15kg」 一覧「5kg」"]
+
+
 def test_animals_without_marks_are_paired_by_the_rest():
     a = {**ONE, "management_no": "", "name": "", "photo": "", "url": ""}
     b = {**TWO, "management_no": "", "name": "", "photo": "", "url": ""}

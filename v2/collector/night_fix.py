@@ -529,7 +529,7 @@ def _fix(out: dict[str, Any], case: Case, error: str, ask: claude_fallback.Ask |
         if not v.bad:
             return _use(out, v, day)
         said.append(f"## 前の晩に使えた案（{day}）\n\n```yaml\n{text.strip()}\n```\n\n### 今夜当てた結果\n\n{case.result(v)}")
-        out["why"] = "・".join(v.bad[:2])
+        out.update(why="・".join(v.bad[:2]), kept={"day": day, "recipe": text, "bad": v.bad})
     if ask is None:
         return
     for n in range(1, MAX_CALLS + 1):
@@ -554,8 +554,8 @@ def _fix(out: dict[str, Any], case: Case, error: str, ask: claude_fallback.Ask |
         v = case.judge(text)
         if not v.bad:
             _use(out, v, date)
-            out["notes"] = [*v.notes, *filter(None, (_keep(case.data_dir, case.source, date, v.recipe_yaml),
-                                                     _leave_draft(case, v, date, error, str(a.get("_model", "")))))]
+            left = _keep(case.data_dir, case.source, date, v.recipe_yaml), _leave_draft(case, v, date, error, str(a.get("_model", "")))
+            out["notes"] = [*filter(None, left), *v.notes]   # 通知は後ろから切れるので、人が次にすることに関わる分を先に置く
             return
         out["tries"][-1]["result"] = result = case.result(v)
         said.append(f"## {n} 回目に書いた案\n\n```yaml\n{text.strip()}\n```\n\n### 当てた結果\n\n{result}")

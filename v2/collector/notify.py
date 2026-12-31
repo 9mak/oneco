@@ -45,7 +45,7 @@ def decide(report: list[dict[str, Any]], state: dict[str, Any]) -> dict[str, lis
             continue
         if r["status"] in FAILING:
             out["still_failing" if prev in FAILING and not st.get("prev_fixed") else "new_failing"].append(r)
-        elif r["status"] in GOOD and prev in FAILING:
+        elif r["status"] in GOOD and prev in FAILING and not r.get("ai_saw"):   # 0 頭と読んだのに AI が子を見つけた行は、まだ読めていない
             out["recovered"].append(r)
     return out
 
