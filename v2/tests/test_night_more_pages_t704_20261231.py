@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from collector import night_ask, night_fix
 from collector import run as run_mod
-from collector.claude_fallback import RepairError
+from collector.claude_fallback import PaidRepairError, RepairError
 from test_night_ask_t704_20261230 import ANIMALS, HOST, LIST, NEW, URL, _answer, _page, _src
 from test_night_fix_run_t704_20261231 import (
     C1,
@@ -43,6 +43,20 @@ def test_the_page_the_ai_asks_for_is_shown_and_its_animals_are_published(night):
     kept = night.data / "repair_attempts" / "2026-12-02"
     assert any(b"26-0102" in p.read_bytes() for p in (kept / "pages" / "w1").glob("*.bin"))
     assert MORE in next(kept.glob("w1-ask-*.yaml")).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("link, need", [
+    ("<a href='list2.html'>一覧</a>", MORE),
+    ("<a href='list2.html'>一覧</a>", " list2.html\n"),
+    ("<a href='list2.html#dogs'>一覧</a>", "list2.html#dogs"),
+    ("<a href='list2.html?a=1&amp;b=2'>一覧</a>", "list2.html?a=1&amp;b=2"),
+    ("<map><area href='list2.html'></map>", "list2.html"),
+    ("<iframe src='list2.html'></iframe>", "list2.html"),
+], ids=["絶対の URL で答えた", "空白が付いた", "ページの中の位置つき", "HTML の書き方のまま", "地図のリンク", "埋め込んだページ"])
+def test_the_link_is_found_however_the_ai_writes_it(night, link, need):
+    url = f"{MORE}?a=1&b=2" if "?" in link else MORE
+    night.run("2026-12-02", {URL: _page(text=link), url: _cards("26-0102")}, _answer("unclear", need=(need,)), _draft(FOLLOW), again=_found("26-0102"))
+    assert len(night.asked) == 2 and "26-0102" in night.asked[1][1]
 
 
 @pytest.mark.parametrize("need", [
@@ -90,9 +104,12 @@ def test_there_must_be_time_for_another_question(night, monkeypatch):
     assert len(night.asked) == 1 and "AI の読み: 決められない" in night.message("2026-12-02")
 
 
-def test_the_cost_of_both_questions_is_told_when_the_second_fails(night):
-    night.run("2026-12-02", {URL: ENTRY, MORE: _cards("26-0102")}, WANT, again=RepairError("混んでいる"))
-    assert "（AI に聞けなかった: 混んでいる）" in night.message("2026-12-02") and "$0.09" in night.row("2026-12-02")["ai_read"]["note"]
+@pytest.mark.parametrize("error, cost", [
+    (RepairError("混んでいる"), "$0.09・今月 $1.00"), (PaidRepairError("混んでいる", usage_note="Claude API（x）で読んだ（$0.50・今月 $1.50）"), "$0.59・今月 $1.50")],
+    ids=["払っていない", "払った"])
+def test_the_cost_of_both_questions_is_told_when_the_second_fails(night, error, cost):
+    night.run("2026-12-02", {URL: ENTRY, MORE: _cards("26-0102")}, WANT, again=error)
+    assert "（AI に聞けなかった: 混んでいる）" in night.message("2026-12-02") and cost in night.row("2026-12-02")["ai_read"]["note"]
 
 
 def test_the_second_look_of_a_draft_opens_no_more_pages(tmp_path, monkeypatch):
