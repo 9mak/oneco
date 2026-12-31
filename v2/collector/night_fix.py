@@ -38,7 +38,7 @@ from .ai_repair import (
 )
 from .empty_proposal import saved_docs
 from .errors import ErrorInfo, host_of
-from .extract import FIELD_NAMES, Result, build
+from .extract import FIELD_NAMES, Result, build, page_text
 from .fetch import FetchError, Page, decode
 from .fix_match import FIELDS, compare, same_animal, who
 from .last_ok import RecordingFetcher, load_replay
@@ -475,7 +475,7 @@ def _leave_draft(case: Case, v: Verdict, date: str, error: str, model: str) -> s
     s = case.source
     if any(o.slug != s.slug and o.recipe_path == s.recipe_path for o in load_sources()):
         return "同じレシピを使う掲載元がほかにもあるので、下書き PR は作らない"
-    note = "。".join(["この案で読めた子を、その晩のサイトに載せた", *v.notes])
+    note = page_text("。".join(["この案で読めた子を、その晩のサイトに載せた", *v.notes]), 300)
     head = _proposal_header(error, date, note, len(v.read.result.animals) if v.read and v.read.result else 0, " ".join(v.adoption.split()), "claude", model)
     try:
         write_proposal(case.data_dir / "proposals", s.slug, head + v.recipe_yaml, next(iter(case.rec.pages.values())).html)

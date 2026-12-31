@@ -718,8 +718,21 @@ def test_a_saved_draft_works_even_when_there_is_no_time_or_the_source_is_quarant
 
 def test_the_words_of_the_ai_are_cleaned_before_the_notice(night):
     night.run("2026-12-01", ANIMALS)
-    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), {**GIVE_UP, "reason": "@everyone 090-1234-5678 に電話する"})
-    assert "＠everyone" in night.message("2026-12-02") and "@everyone" not in night.message("2026-12-02") and "1234" not in night.message("2026-12-02")
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), {**GIVE_UP, "reason": "@everyone 090-1234-5678 に電話する [申込](https://form.example.net/a)"})
+    msg = night.message("2026-12-02")
+    assert "＠everyone" in msg and "@everyone" not in msg and "1234" not in msg
+    assert "form.example.net/a" in msg and "https://form" not in msg and "](" not in msg   # 押せるリンクにしない
+
+
+def test_page_text_in_the_draft_cannot_call_people_or_leak_contacts(tmp_path, monkeypatch):
+    """下書きは、公開のリポジトリの PR になる。"""
+    named = RECIPE.replace("fields:", 'fields:\n  name: {regex: "名前 (\\\\S+)"}')
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=named))
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102", more="名前 モモ@mona"), _found("26-0102", name="モモ 090-1234-5678"),
+              _draft(named.replace('"ul.animals li"', '"ul.animals li, ul.cards li"')))
+    head = (night.data / "proposals" / "w1.yaml").read_text(encoding="utf-8")
+    assert "読み「モモ＠mona」" in head and "@mona" not in head and "1234" not in head
 
 
 def test_an_error_inside_does_not_stop_the_night(night, monkeypatch):

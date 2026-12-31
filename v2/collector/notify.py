@@ -19,7 +19,7 @@ from typing import Any
 import httpx
 
 from .empty_watch import SAW, shown
-from .extract import mask_contacts
+from .extract import page_text
 from .run import DATA_DIR, outage
 from .state import FAILING, GOOD, JST, STATE_DIR, load_state
 
@@ -50,15 +50,9 @@ def decide(report: list[dict[str, Any]], state: dict[str, Any]) -> dict[str, lis
     return out
 
 
-def _page_text(text: str, limit: int = 120) -> str:
-    """ページや AI の文を通知に出す形にする。連絡先を伏せ、改行を除き、「@」は全角にし（@everyone で全員が呼ばれる）、長ければ切る。"""
-    t = " ".join((mask_contacts(text)[0] or "").split()).replace("@", "＠")
-    return t if len(t) <= limit else f"{t[:limit]}…"
-
-
 def _quote(read: dict[str, Any]) -> str:
     """AI が「いない」の根拠にした文。文が無い日は、終わったと確かめた子の文。"""
-    return f"「{_page_text(read['quote'] or '・'.join(read['closed']))}」"
+    return f"「{page_text(read['quote'] or '・'.join(read['closed']))}」"
 
 
 def _calm(r: dict[str, Any]) -> bool:
@@ -74,36 +68,36 @@ def _found(r: dict[str, Any]) -> str:
         return f"{r['ai_saw']} に見つけた子は、今夜は見つからない（AI の読み: いない{_quote(read)}。続けては知らせない）"
     if read["state"] != "animals":
         return f"{r['ai_saw']} に見つけた{_why(r)}"
-    return f"{read['count']} 件" + (f"（{_page_text('・'.join(read['who']))}）" if read["who"] else "") + (f"（{why}）" if (why := _part(read)) else "") + _repair(r)
+    return f"{read['count']} 件" + (f"（{page_text('・'.join(read['who']))}）" if read["who"] else "") + (f"（{why}）" if (why := _part(read)) else "") + _repair(r)
 
 
 def _fixed(r: dict[str, Any]) -> str:
     """AI が直したレシピで載せた子と、見比べるときに気をつける所。"""
     f = r["ai_fixed"]
-    who = f"（{_page_text('・'.join(f['who']))}）" if f["who"] else ""
+    who = f"（{page_text('・'.join(f['who']))}）" if f["who"] else ""
     how = "今夜 AI が直した" if r["run_id"].startswith(f["day"]) else f"{f['day']} に直した案で読んだ"
-    notes = f"気をつける所: {_page_text('・'.join(f['notes']), 300)}" if f["notes"] else ""
+    notes = f"気をつける所: {page_text('・'.join(f['notes']), 300)}" if f["notes"] else ""
     return "。".join(x for x in (f"{f['count']} 頭{who}", how, f["cost"], notes) if x)
 
 
 def _part(read: dict[str, Any]) -> str:
     """AI が子を見つけたが、その一覧を使えない理由。"""
-    return f"この一覧では確かめられないので載せない: {_page_text('・'.join(read['why_not']), 200)}" if read["why_not"] else ""
+    return f"この一覧では確かめられないので載せない: {page_text('・'.join(read['why_not']), 200)}" if read["why_not"] else ""
 
 
 def _repair(r: dict[str, Any]) -> str:
     """AI 修復の結果。AI が書いた文とページの文も入る。"""
-    return f"（{_page_text(r['repair'], 500)}）" if r.get("repair") else ""
+    return f"（{page_text(r['repair'], 500)}）" if r.get("repair") else ""
 
 
 def _why(r: dict[str, Any]) -> str:
     """読めない行と 0 頭の見張りの行の後ろに付ける、AI の読み（T704）と AI 修復の結果。"""
     read, out = r.get("ai_read"), ""
     if read:
-        reason = _page_text(read["reason"])
+        reason = page_text(read["reason"])
         out = {"animals": f"（AI の読み: {read['count']} 件いる{'。' if _part(read) else ''}{_part(read)}）", "notice": f"（AI の読み: 休止などのお知らせ。{reason}）",
                "unclear": f"（AI の読み: 決められない。{reason}）", "failed": f"（AI に聞けなかった: {reason}）",
-               "none": f"（AI の読み: いない{_quote(read)}。{'0 頭にしなかった' if r['status'] in FAILING else '知らせを止めなかった'}理由: {_page_text('・'.join(read['why_not']), 200)}）"}[read["state"]]
+               "none": f"（AI の読み: いない{_quote(read)}。{'0 頭にしなかった' if r['status'] in FAILING else '知らせを止めなかった'}理由: {page_text('・'.join(read['why_not']), 200)}）"}[read["state"]]
     return out + _repair(r)
 
 

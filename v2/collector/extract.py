@@ -73,6 +73,13 @@ def mask_contacts(text: str | None) -> tuple[str | None, int]:
     return out, n1 + n2
 
 
+def page_text(text: str, limit: int = 120) -> str:
+    """ページや AI の文を、通知や下書きに出す形にする。連絡先を伏せ、改行を除き、「@」は全角にし（@everyone で全員が呼ばれる）、
+    押せるリンクにならないようにし、長ければ切る。"""
+    t = " ".join((mask_contacts(text)[0] or "").split()).replace("@", "＠").replace("://", "：//").replace("](", "] (")
+    return t if len(t) <= limit else f"{t[:limit]}…"
+
+
 @dataclass
 class Dropped:
     reason: str
