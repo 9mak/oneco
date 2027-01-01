@@ -555,10 +555,11 @@ def _checked(raw: Any) -> dict[str, Any]:
     return a
 
 
-def _open_more(answer: dict[str, Any], docs: list[Doc], pages: Any) -> bool:
-    """AI が見たいと答えたページを開く。開くのは、今夜のページに本当にあるリンクだけ（AI が書いた URL は開かない）。1 つでも開けたか。"""
+def _open_more(answer: dict[str, Any], docs: list[Doc], pages: Any) -> list[str] | None:
+    """AI が見たいと答えたページを開く。開くのは、今夜のページに本当にあるリンクだけ（AI が書いた URL は開かない）。
+    返すのは、見せられなかったページ。1 つも開けないか、もう 1 回聞く時間が無ければ None。"""
     if time.monotonic() + TIMEOUT_S > pages.until:
-        return False
+        return None
     links: dict[str, str] = {}
     for d in docs:
         for el in d.soup.find_all(["a", "area", "iframe"]) if d.soup else []:
@@ -569,13 +570,16 @@ def _open_more(answer: dict[str, Any], docs: list[Doc], pages: Any) -> bool:
                 continue
             links.setdefault(href, url)
             links.setdefault(url, url)
+    want = {href: links.get(unescape(href).strip()) for href in answer["need_pages"]}
     before = len(pages.rec.pages)
-    for url in [u for href in answer["need_pages"] if (u := links.get(unescape(href).strip()))][:MORE_PAGES]:
+    for url in [u for u in want.values() if u][:MORE_PAGES]:
         try:
             pages.get(url)
         except FetchError as e:
             log.info("AI が見たいと答えたページを開けない: %s", e)
-    return len(pages.rec.pages) > before
+    if len(pages.rec.pages) == before or time.monotonic() + TIMEOUT_S > pages.until:
+        return None
+    return [href for href, url in want.items() if url not in pages.rec.pages]
 
 
 def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: bool, data_dir: Path, date: str,
@@ -599,9 +603,16 @@ def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: b
             return _checked(raw), docs, cut
 
         a, docs, cut = ask()
-        own = len(docs)
-        if a["need_pages"] and more and _open_more(a, docs, more(encoding=recipe.encoding)):
-            a, docs, cut = ask()
+        own, failed = len(docs), len(rec.failed)
+        if a["need_pages"] and more and (unseen := _open_more(a, docs, more(encoding=recipe.encoding))) is not None:
+            try:
+                a, docs, cut = ask()
+                complete = complete and len(rec.failed) == failed
+                if a["state"] == "none":   # 見せられなかったページに、子がいるかもしれない
+                    a["need_pages"] += unseen
+            except claude_fallback.RepairError as e:   # 1 回目の答えを使う（need_pages が残るので、0 頭にも、直したレシピの物差しにもしない）
+                costs.append(getattr(e, "usage_note", ""))
+                a["reason"] += f"（聞き直せなかった: {e}）"
         out.update(state=a["state"], reason=a["reason"], answer=a)
         if a["state"] == "animals":
             out["why_not"] = _partial(a, docs, cut) + _both(a)
