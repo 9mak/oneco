@@ -117,10 +117,12 @@ class Pages:
         self.entries = {_address(s.url) for s in registry} - {_address(source.url)}
         self.left = MAX_NEW_PAGES
         self.posts = 0
+        self.used: set[str] = set()   # この案が読んだページ
 
     def restart(self) -> None:
         """案を当てる前に呼ぶ。form の応答を 1 回目から返す。"""
         self.posts = 0
+        self.used = set()
 
     def _check(self, url: str) -> None:
         why = "ほかのサイトのページ" if host_of(url) not in self.hosts else "台帳の別の行のページ" if _address(url) in self.entries else ""
@@ -147,6 +149,7 @@ class Pages:
 
     def get(self, url: str, encoding: str | None = None) -> Page:
         page = self.rec.pages.get(url) or self._open(url)
+        self.used.add(url)
         if page.html is None or encoding == self.encoding:
             return page
         return dataclasses.replace(page, html=decode(page.content, None, encoding))
@@ -275,13 +278,15 @@ def _own_words(spec: Any) -> set[str]:
 
 @dataclass
 class Verdict:
-    """案を確かめた結果。bad が空なら、read の子を公開データに入れてよい。notes は、載せるが人に知らせること。"""
+    """案を確かめた結果。bad が空なら、read の子を公開データに入れてよい。notes は、載せるが人に知らせること。
+    as_read は、一覧で確かめられない値を空にする前の写し。"""
 
     recipe_yaml: str
     bad: list[str]
     notes: list[str] = field(default_factory=list)
     adoption: str = ""
     read: Read | None = None
+    as_read: list[dict[str, Any]] = field(default_factory=list)
 
 
 _LOOKED = {"animals": "この一覧では確かめられない", "none": "いない", "notice": "休止などのお知らせ", "unclear": "決められない", "failed": "聞けなかった"}
@@ -356,15 +361,22 @@ class Case:
         kept = {f for f in (*FIELDS, "detail") if old.get(f) == new.get(f)}
         if (self.raw.get("species"), old.get("species")) == (raw.get("species"), new.get("species")):
             kept.add("species")
+        if self.raw.get("image") == raw.get("image"):
+            kept.add("photo")
         told = compare(res, self.listed, kept=kept, reads=self.reads, hosts=self.pages.hosts)
         strays, about_zero = self._zero_day(recipe, res)
-        bad = [*adoption.violations, *told.bad, *self._elsewhere(res.animals), *left_out, *strays]
+        there = {a["id"]: b["source"] for a in res.animals if (b := next((o for o in self.others if same_animal(a, o)), None))}
+        said = [(f"ほかの掲載元（{self.pages.names.get(there[a['id']], there[a['id']])}）が今夜載せている子", who(a)) for a in res.animals if a["id"] in there]
+        many = len(there) * 2 > len(res.animals)   # 半分を超えるなら、隣の節を読んだ案
+        bad = [*adoption.violations, *told.bad, *(f"{w}を読んだ: {x}" for w, x in said if many), *left_out, *strays]
+        as_read = [dict(a) for a in res.animals]
         if not bad:   # 一覧で確かめられた値だけを出す。備考と、子ごとの電話は比べられないので、備考は出さず、電話は台帳のものにする
             for a, values in told.hide:
                 a.update(values)
             for a in res.animals:
                 a.update(note=None, phone=self.source.phone)
-        return Verdict(text, bad, [*told.notes, *about_zero, *notes], adoption.line(), read)
+            res.animals[:] = [a for a in res.animals if a["id"] not in there]   # 同じ子を、違う区分で 2 か所に出さない
+        return Verdict(text, bad, [*(f"{w}なので、こちらには載せていない: {x}" for w, x in said), *told.notes, *about_zero, *notes], adoption.line(), read, as_read)
 
     def _left_out(self, recipe: Recipe) -> list[str]:
         """案を子がいた日のページに当てて、今のレシピが載せない子を読めば、その理由（人が rows の :not などで外している子）。"""
@@ -374,13 +386,10 @@ class Case:
         return [f"子がいた日のページ（{self.saved['date']}）で、今のレシピが載せない子を読んだ: {_animal(a)}"
                 for a in (now.animals if now else []) if a["id"] not in known]
 
-    def _elsewhere(self, animals: list[dict[str, Any]]) -> list[str]:
-        """ほかの掲載元が今夜載せている子を読んでいれば、その理由（同じ子が、違う区分で 2 か所に出る）。"""
-        return [f"ほかの掲載元（{self.pages.names.get(b['source'], b['source'])}）が今夜載せている子を読んだ: {who(a)}"
-                for a in animals if (b := next((o for o in self.others if same_animal(a, o)), None))]
-
     def _look_again(self) -> None:
         """一覧を作ったときに無かったページを案が開いていたら、そのページも見せて、一覧を作り直す。作れなければ NoListError。"""
+        for url in set(self.rec.pages) - self.listed_from - self.pages.used:   # 前の案だけが開いたページ
+            del self.rec.pages[url]
         if set(self.rec.pages) == self.listed_from:
             return
         if time.monotonic() + night_ask.TIMEOUT_S > self.until:
@@ -491,9 +500,10 @@ def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, 
         look: Callable[[], dict[str, Any]], until: float, data_dir: Path, date: str, last_ok_count: int | None,
         others: list[dict[str, Any]]) -> dict[str, Any]:
     """直したレシピで読めた子（animals。空なら載せない）と、その経緯。例外は投げない。ask が None なら、前の晩に使えた案だけを当てる。
+    as_read は、その子の値を空にする前の写し（後で直す掲載元が、同じ子を載せないように見比べる）。
     asked は AI を呼んだか、counted は「直せなかった晩」と数えるか。案を書かせた（払った）のに載せられなかった晩は、終わり方によらず数える
     （数えないと、直せない掲載元に毎晩払い続ける）。書かせる前に時間や鍵で終わった晩は数えない。"""
-    out: dict[str, Any] = {"animals": [], "contacts_masked": 0, "recipe": "", "day": "", "notes": [], "why": "", "cost": "", "asked": False, "counted": False,
+    out: dict[str, Any] = {"animals": [], "as_read": [], "contacts_masked": 0, "recipe": "", "day": "", "notes": [], "why": "", "cost": "", "asked": False, "counted": False,
                            "tries": [], "looks": []}
     case = None
     try:
@@ -503,7 +513,7 @@ def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, 
         out["why"] = str(e)
     except Exception as e:
         log.exception("%s: レシピを直せない", source.slug)
-        out.update(animals=[], why=f"{type(e).__name__}: {e}")
+        out.update(animals=[], as_read=[], why=f"{type(e).__name__}: {e}")
     if case:
         out.update(cost=claude_fallback.total(case.costs), looks=case.looks)
     out["counted"] = not out["animals"] and (out["counted"] or bool(out["tries"]))
@@ -512,7 +522,7 @@ def fix(source: Source, rec: RecordingFetcher, listed: list[dict[str, Any]], *, 
 
 def _use(out: dict[str, Any], v: Verdict, day: str) -> None:
     if v.read and v.read.result:
-        out.update(animals=v.read.result.animals, contacts_masked=v.read.result.contacts_masked, recipe=v.recipe_yaml, day=day, notes=v.notes, why="")
+        out.update(animals=v.read.result.animals, as_read=v.as_read, contacts_masked=v.read.result.contacts_masked, recipe=v.recipe_yaml, day=day, notes=v.notes, why="")
 
 
 def _fix(out: dict[str, Any], case: Case, error: str, ask: claude_fallback.Ask | None, date: str) -> None:

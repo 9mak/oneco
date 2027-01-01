@@ -4,7 +4,7 @@
 この 2 つが 1 頭ずつ合ったときだけ、読みを公開してよい。いちばん避けたいのは、違う子や、違う子の写真・場所を出すこと。
 
 出すのは、一覧で確かめられた値だけ。人が書いた指定のままでも、表の作りが変われば別の場所を読む（場所に犬種、番号に電話の一部）ので、
-一覧に無い値は空にして載せる。AI が変えた指定が一覧に無い値を読んだら、案ごと使わない（直させる）。
+一覧に無い値は空にして載せる。AI が変えた指定が、一覧に無い値や、一覧の言葉の途中だけ（「黒白」の「白」）を読んだら、案ごと使わない（直させる）。
 
 決まりは、今の正しいレシピの読みと AI の一覧を比べて決めた（2026-12-31 実測。288 掲載元・1,064 頭。違う値やほかの子の値を読んだ例は 0、
 どれかの値を空にするのは約 40 掲載元で、子が消える掲載元は 0）。
@@ -87,6 +87,12 @@ def _within(x: str, y: str) -> bool:
     return bool(x) and re.search((r"(?<!\d)" if x[0].isdigit() else "") + re.escape(x) + (r"(?!\d)" if x[-1].isdigit() else ""), y) is not None
 
 
+def _whole(a: Any, b: Any) -> bool:
+    """同じか、片方の言葉が全部もう片方にあるか。「ハナ」と「ハナ（仮）」はそう。「ハナ」と「ハナコ」、「白」と「黒白」は違う。"""
+    v, w = ({x for x in re.split(r"[\W_]+", _nfkc(x).lower()) if x} for x in (a, b))
+    return _text(a) == _text(b) or (bool(v and w) and (v <= w or w <= v))
+
+
 def _same(field: str, a: Any, b: Any) -> bool:
     if field == "sex":
         return _sex(a) == _sex(b)
@@ -95,10 +101,9 @@ def _same(field: str, a: Any, b: Any) -> bool:
         return _among(a, [b]) or _text(a) == _text(b)
     if field == "shelter_date" and (x := _ymd(a)) and (y := _ymd(b)):
         return x[1:] == y[1:] and (x[0] is None or y[0] is None or x[0] == y[0])
+    if field == "name":
+        return _whole(a, b)
     s, t = _text(a), _text(b)
-    if field == "name":   # 「ハナ（仮）」は「ハナ」と同じ子。「ハナコ」は別の子
-        v, w = ({x for x in re.split(r"[\W_]+", _nfkc(x).lower()) if x} for x in (a, b))
-        return s == t or (bool(v and w) and (v <= w or w <= v))
     return s == t or _within(s, t) or _within(t, s)
 
 
@@ -162,14 +167,15 @@ class _Said(NamedTuple):
 
 def _values(x: dict[str, Any], a: dict[str, Any], others: list[dict[str, Any]], kept: set[str], reads: set[str]) -> Iterator[_Said]:
     for f, label in FIELDS.items():
-        v, w = x[f], a.get(f)
-        same = bool(v and w and _same(f, v, w))
-        if v and f != "sex" and not (same if f in _EXACT else _text(v) == _text(w)) and any(_text(v) == _text(o.get(f)) for o in others):
+        v, w, keep = x[f], a.get(f), f in kept
+        same = bool(v and w and _same(f, v, w) and (keep or f in ("sex", *_EXACT) or _whole(v, w)))
+        theirs = v and f != "sex" and not (same if f in _EXACT else _text(v) == _text(w)) and any(_text(v) == _text(o.get(f)) for o in others)
+        if theirs and not (keep and (same or not w)):   # 「雑種」のように、たまたま同じだけの値もある
             yield _Said("bad", f, f"{label}「{v}」は、一覧ではほかの子の値")
-        elif v and w and (not same or _swallowed(f, v, w)):
-            yield _Said("hide" if f in kept and (same or f in _LOOSE) else "bad", f, f"{label}が一覧と違う", f": 読み「{v}」 一覧「{w}」")
+        elif v and w and (not same or theirs or _swallowed(f, v, w)):
+            yield _Said("hide" if keep and (same or f in _LOOSE) else "bad", f, f"{label}が一覧と違う", f": 読み「{v}」 一覧「{w}」")
         elif v and not w:
-            yield _Said("hide" if f in kept else "bad", f, f"{label}「{v}」が、一覧には無い")
+            yield _Said("hide" if keep else "bad", f, f"{label}「{v}」が、一覧には無い")
         elif w and not v and f in reads:
             yield _Said("bad" if f in _MUST else "note", f, f"{label}が読めていない", f"（一覧では「{w}」）")
 
@@ -187,12 +193,13 @@ def _signs(x: dict[str, Any], a: dict[str, Any], others: list[dict[str, Any]], r
     """写真・個別ページ・動物の種類の違い。"""
     p, q = x["photo"], a.get("photo")
     if p and not _same_url(p, q, hosts):
+        how = "hide" if "photo" in kept or (q and _same_row(row, q, others)) else "bad"
         if any(_same_url(p, o.get("photo"), hosts) for o in others):
             yield _Said("bad", "photo", f"写真「{p}」は、一覧ではほかの子の値")
         elif q:
-            yield _Said("hide" if _same_row(row, q, others) else "bad", "photo", "写真が一覧と違う", f": 読み「{p}」 一覧「{q}」")
+            yield _Said(how, "photo", "写真が一覧と違う", f": 読み「{p}」 一覧「{q}」")
         else:
-            yield _Said("bad", "photo", f"写真「{p}」が、一覧には無い")
+            yield _Said(how, "photo", f"写真「{p}」が、一覧には無い")
     elif q and not p and "photo" in reads and not x.get("photo_withheld"):
         yield _Said("bad", "photo", "写真が読めていない", f"（一覧では「{q}」）")
     u, w = x["page"], a.get("url")
@@ -222,7 +229,7 @@ class Compared(NamedTuple):
 
 
 def compare(res: Result, listed: list[dict[str, Any]], *, kept: set[str], reads: set[str], hosts: Collection[str | None]) -> Compared:
-    """kept は今のレシピと同じ指定の項目（FIELDS の名前と detail・species）、reads は今のレシピがページから読んでいる項目（FIELDS の名前と
+    """kept は今のレシピと同じ指定の項目（FIELDS の名前と photo・detail・species）、reads は今のレシピがページから読んでいる項目（FIELDS の名前と
     photo・species）、hosts はこの掲載元のサイト。"""
     rows = {a["id"]: row for row, animals, _ in res.traced for a in animals}
     read = [{**a, "photo": a["image_url"], "page": a["source_url"] if a["id"] in res.detail_ids else None} for a in res.animals]
