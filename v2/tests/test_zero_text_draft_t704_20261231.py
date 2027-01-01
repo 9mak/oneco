@@ -72,6 +72,13 @@ def test_a_piece_of_the_sentence_does_not_become_a_draft(night, quote, kept):
     assert (f"{NOTE}引用が文の一部だけで、0 頭の文にできない" in night.message("2026-12-02")) == (not kept)
 
 
+def test_a_sentence_in_wide_letters_becomes_a_draft(night):
+    wide = "現在、保護中の犬は ０ 頭です"
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _page(text=wide), _answer(quote=wide))
+    assert night.row("2026-12-02")["ai_zero"] and _left(night).endswith(insert_texts(RECIPE, [wide]))
+
+
 def test_a_shared_recipe_is_not_changed(tmp_path, monkeypatch):
     """足した文は、同じレシピを使うほかの掲載元も 0 頭にする。"""
     one, two = _src(tmp_path), _src(tmp_path, "w2", f"{HOST}/cats/")
