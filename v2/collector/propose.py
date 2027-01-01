@@ -270,7 +270,9 @@ def propose(
             continue
         try:
             _ensure_clone(clone)
-            query = ["--state", "open", "--json", "url,isDraft,title", "-q", '.[] | "\\(.url)\\t\\(.isDraft)\\t\\(.title)"']
+            # よその fork にも同じ名前のブランチを作れるので、このリポジトリから出した PR だけを見る
+            query = ["--state", "open", "--json", "url,isDraft,title,isCrossRepository",
+                     "-q", '.[] | select(.isCrossRepository | not) | "\\(.url)\\t\\(.isDraft)\\t\\(.title)"']
             url, _, seen = _run(["gh", "pr", "list", "--head", branch, *query], cwd=clone).partition("\n")[0].partition("\t")
             # 0 頭の文の案と普通の案は、互いに上書きしない。draft でなくなった PR は人が merge に進めたもので、替えると、見ていない案が入る
             if url and (empty or not (seen.startswith("true\t") and seen.endswith(DRAFT))):
@@ -311,12 +313,12 @@ def propose(
             night = re.search(r"run の日付 (\S+?)・", text)
             body = _empty_pr_body(slug, name, why, empty, writer) if empty else _pr_body(
                 slug, name, why, count, note, _adoption_line(text), writer, urls.get(slug, ""), night.group(1) if night else "")
-            told = ["--title", f"v2 repair: {name}（{slug}）{what}", "--body", body]
+            title = f"v2 repair: {name}（{slug}）{what}"
             renewed = bool(url)
-            if url:
-                _run(["gh", "pr", "edit", url, *told], cwd=clone)
+            if url:   # gh pr edit は project の欄も読みに行き、専用のトークンでは断られる
+                _run(["gh", "api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/pulls/{url.rsplit('/', 1)[-1]}", "-f", f"title={title}", "-f", f"body={body}"], cwd=clone)
             else:
-                out = _run(["gh", "pr", "create", "--draft", *told], cwd=clone).strip()
+                out = _run(["gh", "pr", "create", "--draft", "--title", title, "--body", body], cwd=clone).strip()
                 url = out.splitlines()[-1] if out else "(URL 不明)"
         except Exception as e:  # main のレシピが壊れている日も含めて、1 件の失敗で後ろの案を止めない
             print(f"{slug}: PR を作れなかった。飛ばす: {e}")

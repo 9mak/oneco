@@ -124,13 +124,13 @@ def test_a_sentence_that_fits_only_one_day_is_told(night, sentence, why):
 
 def test_the_night_goes_on_when_the_draft_cannot_be_left(night, monkeypatch):
     def broken(*a: Any) -> None:
-        raise OSError("disk full")
+        raise OSError("disk full @everyone")
 
     monkeypatch.setattr(night_fix, "write_proposal", broken)
     night.run("2026-12-01", ANIMALS)
     out = night.run("2026-12-02", ZERO, _answer(quote=NEW))
     assert out["w1"]["status"] == "empty" and night.row("2026-12-02")["ai_zero"]
-    assert f"{NOTE}OSError: disk full" in night.message("2026-12-02")
+    assert f"{NOTE}OSError: disk full ＠everyone" in night.message("2026-12-02")
 
 
 def test_the_form_is_not_sent_again_and_no_page_is_opened(tmp_path, monkeypatch):

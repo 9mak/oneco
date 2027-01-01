@@ -50,6 +50,7 @@ class Hub:
         self.pdir = self.data / "proposals"
         self.pdir.mkdir(parents=True)
         self.prs: dict[str, dict[str, str]] = {}   # ブランチ → open な PR
+        self.forks: list[dict[str, str]] = []   # よその人が、同じ名前のブランチから出した PR
         self.gh: list[str] = []
         self.broken = ""   # 失敗させる gh の操作
         self.sources = [self.source()]
@@ -80,19 +81,25 @@ class Hub:
     def _run(self, cmd: list[str], **kw: object) -> object:
         if cmd[0] != "gh":
             return self.real(cmd, **kw)   # type: ignore[call-overload]
-        self.gh.append(cmd[2])
-        if cmd[2] == self.broken:
+        if cmd[1:3] == ["pr", "edit"]:   # project の欄も読むので、本番のトークン（Contents と Pull requests だけ）では断られる
+            return subprocess.CompletedProcess(cmd, 1, "", "GraphQL: Resource not accessible by personal access token")
+        op = "edit" if cmd[1:4] == ["api", "-X", "PATCH"] else cmd[2]
+        self.gh.append(op)
+        if op == self.broken:
             return subprocess.CompletedProcess(cmd, 1, "", "boom")
         arg = {k: cmd[cmd.index(k) + 1] for k in ("--head", "--title", "--body") if k in cmd}
         out = ""
         if cmd[2] == "list":
-            out = "".join(f"{p['url']}\t{p['draft']}\t{p['title']}\n" for b, p in self.prs.items() if b == arg["--head"])
+            ours = "select(.isCrossRepository | not)" in cmd[-1]   # gh の --head は、よその fork の同じ名前のブランチも返す
+            rows = [*([] if ours else self.forks), *(p for b, p in self.prs.items() if b == arg["--head"])]
+            out = "".join(f"{p['url']}\t{p['draft']}\t{p['title']}\n" for p in rows)
         elif cmd[2] == "create":
             branch = self.git("-C", str(kw["cwd"]), "branch", "--show-current")
             self.prs[branch] = {"url": f"https://github.test/pr/{len(self.gh)}", "draft": "true", "title": arg["--title"], "body": arg["--body"]}
             out = self.prs[branch]["url"] + "\n"
-        elif cmd[2] == "edit":
-            next(p for p in self.prs.values() if p["url"] == cmd[3]).update(title=arg["--title"], body=arg["--body"])
+        elif op == "edit":
+            number = cmd[4].removeprefix("repos/{owner}/{repo}/pulls/")
+            next(p for p in self.prs.values() if p["url"].endswith(f"/pr/{number}")).update(dict(a.split("=", 1) for a in cmd[6::2]))
         return subprocess.CompletedProcess(cmd, 0, out, "")
 
     def draft(self, recipe: str = FIXED, base: str | None = "", slug: str = "w1", count: int = 2, second: str = "採用条件: (a)OK") -> None:
@@ -238,6 +245,14 @@ def test_a_closed_pull_request_does_not_stop_a_new_one(hub):
     hub.draft(AGAIN)
     assert hub.propose("20270102") == 0
     assert hub.recipe() == AGAIN and len(hub.commits()) == 1 and hub.gh.count("create") == 2
+
+
+def test_a_pull_request_from_a_fork_is_not_taken_for_ours(hub, capsys):
+    """公開のリポジトリなので、誰でも同じ名前のブランチから PR を出せる。その PR を「新しい案に替えた」と知らせると、中身を見ずに merge しかねない。"""
+    hub.forks = [{"url": "https://github.test/pr/fork", "draft": "true", "title": "v2 repair: w1市（w1）のレシピ案", "body": "x"}]
+    hub.draft()
+    assert hub.propose() == 0
+    assert hub.gh.count("create") == 1 and "edit" not in hub.gh and hub.forks[0]["body"] == "x" and "pr/fork" not in capsys.readouterr().out
 
 
 def test_the_text_is_renewed_the_next_night_when_it_failed(hub):
