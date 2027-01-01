@@ -25,6 +25,7 @@ import json
 import logging
 import math
 import queue
+import re
 import subprocess
 import threading
 import uuid
@@ -257,6 +258,15 @@ def _cap_note() -> str:
 
 
 CREDIT_LOW = "Claude API のクレジットが足りない（Max プランの月の分と買った分を使い切った。翌月のクレジットが入るまで呼べない。自動では課金されない）"
+
+
+def total(costs: list[str]) -> str:
+    """何回かに分けた額の文（_usage_note・usage_note）を合わせて 1 行にする。「今月」は最後の回のもの。"""
+    paid = [(c, m) for c in costs if (m := re.search(r"\$([\d.]+)(?=・)", c))]
+    if not paid:
+        return ""
+    last, m = paid[-1]
+    return f"{last[:m.start(1)]}{sum(float(x.group(1)) for _, x in paid):.2f}{last[m.end(1):]}"
 
 
 def _credit_exhausted(e: Exception) -> bool:

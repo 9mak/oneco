@@ -17,9 +17,13 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
+from collections.abc import Callable
+from html import unescape
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, NamedTuple
+from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Comment
 from bs4.dammit import EntitySubstitution
@@ -28,6 +32,7 @@ from bs4.formatter import HTMLFormatter
 from . import claude_fallback, empty_proposal
 from .ai_repair import _escape_untrusted
 from .empty_watch import file_name, fold, number_re, shown, signs_on, usable
+from .fetch import FetchError
 from .last_ok import RecordingFetcher
 from .recipe import _JUNK_IMAGE, INLINE_TAGS, Doc, Executor, Recipe, cpu_limit
 from .registry import Source, load_sources
@@ -39,6 +44,7 @@ AI_WATCH = True   # 0 頭と読めた晩にも聞くか（False なら、今ま�
 MAX_CHARS = 200_000   # 1 回に渡すページの文字数（全部のページを合わせて）。有効な掲載元の 98% が収まる（12/30 実測）
 TIMEOUT_S = 600   # 1 回の問いの上限（試しでいちばん長かった 1 回は約 6 分）
 AI_TIME_UP = "今夜の AI の時間を使い切った"
+MORE_PAGES = 3    # AI が「ほかのページも見たい」と答えた晩に、新しく開くページの数
 
 KIND = {"adoption": "里親募集（新しい飼い主を募集している子）", "sheltered": "保護中（保健所などが収容・保護している子）",
         "stray": "迷子（飼い主が分からないまま保護されている子）", "lost": "探しています（飼い主が探している子）"}
@@ -294,6 +300,9 @@ def _weak(sentence: str, source: Source) -> str:
     return "譲渡の子の文" if _ADOPTION.search(sentence) else ""
 
 
+NOT_FOUND = "引用がページに無い"
+
+
 def _why_not_said(source: Source, quote: str, pages: list[list[str]], saved: list[Doc]) -> str:
     """引用が「いない」の根拠にならない理由。根拠になれば空。"""
     q = _flat(quote)
@@ -301,7 +310,7 @@ def _why_not_said(source: Source, quote: str, pages: list[list[str]], saved: lis
         return "いないと書いた文が無い"
     problems = [_weak(s, source) for rows in pages for s in _sentences(q, rows)]
     if not problems:
-        return "引用がページに無い"
+        return NOT_FOUND
     if weak := next(filter(None, problems), ""):   # 引用が短いと何か所にも当たる。1 か所でも弱ければ使わない
         return weak
     if any(_DATE.sub("#", q) in _DATE.sub("#", "".join(_lines(d, hidden=True))) for d in saved):
@@ -469,10 +478,10 @@ def _traces(docs: list[Doc], saved: list[Doc], known: list[Doc], animals: list[d
     return why
 
 
-def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: list[Doc], *, complete: bool, cut: bool,
+def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: list[Doc], *, own: int, complete: bool, cut: bool,
                  read_today: bool, data_dir: Path, date: str) -> list[str]:
-    """AI が「いない」と答えた掲載元を 0 頭にしない理由。空なら 0 頭にしてよい。
-    complete は辿るページを最後まで開けたか、cut はページを途中で切って渡したか、read_today は同じ日にもう読めているか。"""
+    """AI が「いない」と答えた掲載元を 0 頭にしない理由。空なら 0 頭にしてよい。own は docs のうち、レシピが開いたページの数（後ろは AI の
+    求めで開いたページ）、complete は辿るページを最後まで開けたか、cut はページを途中で切って渡したか、read_today は同じ日にもう読めているか。"""
     why = _doubts(answer, docs, cut)
     if not AI_ZERO:
         why.append("AI の読みで 0 頭にするのを止めてある")
@@ -496,7 +505,9 @@ def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: l
         why.append(f"子がいた日のページの控えが、最後に子がいた {last.day} より古い")
     pages = [_lines(d) for d in docs]
     done = _done_marks(answer["closed"], pages)
-    said = _why_not_said(source, answer["quote"], pages, saved)
+    said = _why_not_said(source, answer["quote"], pages[:own], saved)
+    if len(pages) > own and said == NOT_FOUND:   # 後ろのページは控えに無く、子がいた日にも出ている文かを確かめられない
+        said = "引用が、今のレシピで読むページに無い"
     if said and not (done and len(done) == len(answer["closed"])):   # 残っている子が全部終わっていれば、文は無くてもよい
         why.append(said)
     why += _traces(docs, saved, [] if said else saved, last.animals, done, recipe)
@@ -536,21 +547,63 @@ def _checked(raw: Any) -> dict[str, Any]:
     return a
 
 
+def _open_more(answer: dict[str, Any], docs: list[Doc], pages: Any) -> list[str] | None:
+    """AI が見たいと答えたページを開く。開くのは、今夜のページに本当にあるリンクだけ（AI が書いた URL は開かない）。
+    返すのは、見せられなかったページ。1 つも開けないか、もう 1 回聞く時間が無ければ None。"""
+    if time.monotonic() + TIMEOUT_S > pages.until:
+        return None
+    links: dict[str, str] = {}
+    for d in docs:
+        for el in d.soup.find_all(["a", "area", "iframe"]) if d.soup else []:
+            href = str(el.get("href") or el.get("src") or "").strip()
+            try:
+                url = urljoin(d.url, href).split("#")[0]
+            except ValueError:   # 壊れたリンク（「http://[x」）
+                continue
+            links.setdefault(href, url)
+            links.setdefault(url, url)
+    want = {href: links.get(unescape(href).strip()) for href in answer["need_pages"]}
+    before = len(pages.rec.pages)
+    for url in [u for u in want.values() if u][:MORE_PAGES]:
+        try:
+            pages.get(url)
+        except FetchError as e:
+            log.info("AI が見たいと答えたページを開けない: %s", e)
+    if len(pages.rec.pages) == before or time.monotonic() + TIMEOUT_S > pages.until:
+        return None
+    return [href for href, url in want.items() if url not in pages.rec.pages]
+
+
 def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: bool, data_dir: Path, date: str,
-         question: claude_fallback.Ask, watched: bool = False) -> dict[str, Any]:
-    """1 回聞いて確かめた結果。state は animals・none・notice・unclear・failed（聞けなかった）。zero なら 0 頭にしてよい。例外は投げない。
+         question: claude_fallback.Ask, watched: bool = False, more: Callable[..., Any] | None = None) -> dict[str, Any]:
+    """聞いて確かめた結果。state は animals・none・notice・unclear・failed（聞けなかった）。zero なら 0 頭にしてよい。例外は投げない。
+    more は、AI が「ほかのページも見たい」と答えたときに、そのページを開く役を作る関数（night_fix.Pages）。開けたら、もう 1 回だけ聞く。
     watched はレシピで 0 頭と読めた晩。確かめ（why_not）は、0 頭にするためではなく、知らせを止めるために使う。
     animals の why_not は、一覧が途中までかもしれない理由と、答えが食い違う所（空でなければ、直したレシピの物差しに使わない）。"""
-    out: dict[str, Any] = {"state": "failed", "zero": False, "reason": "", "why_not": [], "note": "", "answer": None,
-                           "pages": list(rec.pages), "failed_pages": dict(rec.failed)}
+    out: dict[str, Any] = {"state": "failed", "zero": False, "reason": "", "why_not": [], "note": "", "answer": None}
+    costs: list[str] = []
     try:
         recipe = Recipe.load(source.recipe_path)
-        docs = _docs(rec.pages, recipe)
         rules = source.recipe_path.read_text(encoding="utf-8")
-        text, cut = prompt(source, without_zero_rules(rules) if watched else rules, docs, rec.failed, date if recipe.row_filter.get("field_not_past") else "")
-        raw = question(SYSTEM, text, source.slug)
-        out["note"] = str(raw.get("_usage_note", ""))
-        a = _checked(raw)
+
+        def ask() -> tuple[dict[str, Any], list[Doc], bool]:
+            docs = _docs(rec.pages, recipe)
+            text, cut = prompt(source, without_zero_rules(rules) if watched else rules, docs, rec.failed, date if recipe.row_filter.get("field_not_past") else "")
+            raw = question(SYSTEM, text, source.slug)
+            costs.append(str(raw.get("_usage_note", "")))
+            return _checked(raw), docs, cut
+
+        a, docs, cut = ask()
+        own, failed = len(docs), len(rec.failed)
+        if a["need_pages"] and more and (unseen := _open_more(a, docs, more(encoding=recipe.encoding))) is not None:
+            try:
+                a, docs, cut = ask()
+                complete = complete and len(rec.failed) == failed
+                if a["state"] == "none":   # 見せられなかったページに、子がいるかもしれない
+                    a["need_pages"] += unseen
+            except claude_fallback.RepairError as e:   # 1 回目の答えを使う（need_pages が残るので、0 頭にも、直したレシピの物差しにもしない）
+                costs.append(getattr(e, "usage_note", ""))
+                a["reason"] += f"（聞き直せなかった: {e}）"
         out.update(state=a["state"], reason=a["reason"], answer=a)
         if a["state"] == "animals":
             out["why_not"] = _partial(a, docs, cut) + _both(a)
@@ -560,14 +613,15 @@ def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: b
         elif a["state"] == "none" and watched:
             out["why_not"] = why_not_sure(source, recipe, a, docs, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
         elif a["state"] == "none":
-            out["why_not"] = why_not_zero(source, recipe, a, docs, complete=complete, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
+            out["why_not"] = why_not_zero(source, recipe, a, docs, own=own, complete=complete, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
             out["zero"] = not out["why_not"]
     except claude_fallback.RepairError as e:
-        out.update(state="failed", reason=str(e), note=out["note"] or getattr(e, "usage_note", ""))
+        costs.append(getattr(e, "usage_note", ""))
+        out.update(state="failed", reason=str(e))
     except Exception as e:
         log.exception("%s: AI に聞けない", source.slug)
         out.update(state="failed", zero=False, reason=f"{type(e).__name__}: {e}")
-    return out
+    return {**out, "note": claude_fallback.total(costs), "pages": list(rec.pages), "failed_pages": dict(rec.failed)}
 
 
 def not_asked(source: Source, reason: str) -> dict[str, Any]:
