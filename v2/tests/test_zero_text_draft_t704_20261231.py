@@ -63,6 +63,15 @@ def test_a_zero_without_such_a_sentence_leaves_no_draft(night):
     assert f"{NOTE}0 頭の根拠が、残っている子の「決まりました」などで、足せる文が無い" in night.message("2026-12-02")
 
 
+@pytest.mark.parametrize("quote, kept", [("おりません", False), ("犬は", False), ("保護中の犬", False), ("保護中の犬はおりません", True)])
+def test_a_piece_of_the_sentence_does_not_become_a_draft(night, quote, kept):
+    """「おりません」だけを足すと、子がいる日の「窓口に職員はおりません」でも 0 頭になる。引用だけで、いないと言い切っている文に限る。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", ZERO, _answer(quote=quote))
+    assert night.row("2026-12-02")["ai_zero"] and bool(_left(night)) == kept
+    assert (f"{NOTE}引用が文の一部だけで、0 頭の文にできない" in night.message("2026-12-02")) == (not kept)
+
+
 def test_a_shared_recipe_is_not_changed(tmp_path, monkeypatch):
     """足した文は、同じレシピを使うほかの掲載元も 0 頭にする。"""
     one, two = _src(tmp_path), _src(tmp_path, "w2", f"{HOST}/cats/")

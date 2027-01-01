@@ -173,7 +173,7 @@ AI の案は **採用条件**（`collector/ai_repair.py` の `adoption_of`、W00
 **d は誤採用を止めない。止めるのは人の目（PR の差分）。** 保存 HTML で 0 頭（旧構造に当たらない・保存に無い URL を辿った）のときは不合格にせず、「回帰 NG（旧構造の可能性）」に「今日の HTML の頭数 N・前回 ok M 頭」を添える。N が M の ± max(2, 50%) から外れるなら「回帰 NG（強）」と一段強く書く。保存 HTML で 1 頭以上取れて範囲外のときだけ不合格。
 合否と警告は案の 2 行目 `# 採用条件:` と PR 本文に載る。
 
-**0 頭の文を足す案（W006 T671・T704。`collector/empty_proposal.py`）**: AI が「いない」と読み、確かめを通って 0 頭にした晩は、根拠になった文を今のレシピの `empty_text` に足した案を置く（`night_fix.leave_zero_text`。AI はもう 1 度呼ばない）。merge すれば、次の晩からレシピだけで 0 頭と読める。同じレシピを使う掲載元がほかにもあるときと、前に PR にしたのと同じ案のとき（`data/proposals/done/` を見る）は置かない。置けなかった理由は、通知の行の後ろに出る。手で流す `collector repair` でも、AI の案で読み直して 0 頭だった日は、AI のレシピを使わず、AI が `empty_text` に足した文だけで同じことをする。足すのは、次の 2 つを満たす文だけ。
+**0 頭の文を足す案（W006 T671・T704。`collector/empty_proposal.py`）**: AI が「いない」と読み、確かめを通って 0 頭にした晩は、根拠になった文を今のレシピの `empty_text` に足した案を置く（`night_fix.leave_zero_text`。AI はもう 1 度呼ばない）。merge すれば、次の晩からレシピだけで 0 頭と読める。引用が文の一部だけで「いない」と言い切れないとき（「おりません」など）、同じレシピを使う掲載元がほかにもあるとき、前に PR にしたのと同じ案のとき（`data/proposals/done/` を見る）は置かない。置けなかった理由は、通知の行の後ろに出る。手で流す `collector repair` でも、AI の案で読み直して 0 頭だった日は、AI のレシピを使わず、AI が `empty_text` に足した文だけで同じことをする。足すのは、次の 2 つを満たす文だけ。
 
 1. 今のレシピで辿った今日の文書（本文と img の alt）に出ていて、足すと 0 頭と確定できる
 2. 子がいた直近の日に保存したページ（`data/last_ok/<slug>/` の全部の文書。AI が直した案で載せた晩が最後なら `data/last_fix/<slug>/`。1 つのレシピを使う掲載元が複数あれば、その全部）に出ていない
@@ -181,7 +181,7 @@ AI の案は **採用条件**（`collector/ai_repair.py` の `adoption_of`、W00
 1〜9 の数字を含む文（日付・頭数）、数字で始まる文、連絡先に見えるものが入った文は足さない。節や一覧ごとに 0 頭の文を見る掲載元（`empty_text_all`・`empty_text_each`・`empty_text_entries`）は案にしない。文を足さずに 0 頭と確定した案（全行除外）も今までどおり捨てる。一度も保存が無い掲載元は案にし、PR の本文に「子がいた日のページでは確かめていない」と出す。保存があるのに読めない日は案にしない。
 案の 2 行目は `# 0 頭の文:`（足した文と根拠の JSON）。PR の差分は足す文の行だけになる。**この検査は、休止や点検のお知らせと、別の区分の 0 頭の文を見分けない。見分けるのは人の目**（PR の本文に、足す文と前後の文、元のページの URL が出る）。
 `collector propose` は PR にする直前に、その slug の最新の status（`data/report-*.json` の最新）を見る。ok か empty に戻っていたら案は古いので PR にせず `data/proposals/stale/` へ移す（W006 T634 v8）。案を書いた後に main のレシピが変わっていたとき（人の直しを消す差分になる）と、0 頭の文を足す案が待っている間に AI が子を見つけたときも同じ。
-レシピの正本が変わるのは、**差分を元のページと見比べて PR を merge したときだけ**（自動 merge はしない。2026-12-30 運営者の決定で、はじめの 2 週間は 1 件ずつ見る。7 割以上がそのまま使えて間違いが 0 件なら、自動にする）。PR が開いたまま新しい案ができたら、main から作り直して差し替える。0 頭の文を足す PR と普通の案の PR は、互いに差し替えない。人がコミットを足したブランチと、draft を外した PR には触らない（merge に進めた PR の中身を、見ていない案に替えない）。**PR の本文は書き直されるので、気づいたことはコメントに書く。** PR は作業用 clone（`ONECO_REPAIR_CLONE`、既定 `<v2>/../.repair-clone`）から作るので、`git` と `gh` が要る。
+レシピの正本が変わるのは、**差分を元のページと見比べて PR を merge したときだけ**（自動 merge はしない。2026-12-30 運営者の決定で、はじめの 2 週間は 1 件ずつ見る。7 割以上がそのまま使えて間違いが 0 件なら、自動にする）。PR が開いたまま新しい案ができたら、main から作り直して差し替える。0 頭の文を足す PR と普通の案の PR は、互いに差し替えない。人がコミットを足したブランチと、draft を外した PR には触らない（merge に進めた PR の中身を、見ていない案に替えない）。人のコミットが残るブランチは、PR を閉じた後も上書きせず、新しい案を PR にできないことを毎晩知らせる。要らなくなったら、そのブランチを消す。**PR の本文は書き直されるので、気づいたことはコメントに書く。** PR は作業用 clone（`ONECO_REPAIR_CLONE`、既定 `<v2>/../.repair-clone`）から作るので、`git` と `gh` が要る。
 
 資格情報は自動 PR 専用のトークンに限定する（W006 T622）。個人の `gh auth login`（repo・workflow 等の広い scope）や macOS の osxkeychain に入っている個人の資格情報は使わない:
 1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token。Repository access は **Only select repositories → 9mak/oneco** だけ、Permissions は **Contents: Read and write** と **Pull requests: Read and write** の 2 つだけ（Metadata は自動で Read）。期限は 90 日（切れたら同じ手順で再発行）
@@ -212,7 +212,7 @@ AI の案は **採用条件**（`collector/ai_repair.py` の `adoption_of`、W00
    - 一覧を使えない晩（途中まで・答えが食い違う）、描画（render）する掲載元、`night_fix.AI_FIX` を `False` にしている間は、直して載せない。代わりに、`status: failed` のうち AI が「いる」と読んだもの（描画する掲載元は聞かずに）に、**続けて 1 回だけ** Claude API にレシピ案を書かせる（1-5。agy は呼ばない）。返った YAML は strict schema（`collector/recipe_schema.py`）で検査してから試し、1 頭以上取れて採用条件を通るか、0 頭の文を足す案の検査（1-5）を通ったら **案として `data/proposals/<slug>.yaml` に保存する（`recipes/<slug>.yaml` は書き換えない。W006 T614）**。status は failed のまま。新レシピで同じ id が 2 回以上出るものは案にしない（重複）
    - AI 修復の試行は、不採用も含めて **run ごとに** `data/repair_attempts/<日付>/<slug>-<run_id>.yaml`（W006 T633）に残る。AI が返した YAML と note、新レシピの結果（頭数・行数・捨てた行の先頭 3 行・0 頭の根拠の種類 `empty_evidence` と当たった文言 `empty_matched`）、どの段まで進んだか（`reached`: entry → answered → ran）、エラーが入る。入口の HTML（PDF なら .pdf）も同じ名前で並ぶので、同じ日に 2 回走っても上書きしない。人の直しと突き合わせて「AI の 0 頭の文言は正しかったか」を後から測る材料。`data/` は git 管理外で、日付ディレクトリは run の開始時に 30 日より前のものを消す（ログと同じ日数）。記録を書けなくても収集は続く
 2. `collector notify` — report に読めない自治体（failed）が 1 件でもある日は毎日 Discord に送る（ほか、AI 修復の隔離などがあるとき）。1 通に入らない日は、行の切れ目で最大 5 通に分ける。平常時は何も送らない
-   - `collector propose`（`ONECO_AI_REPAIR=1` のときだけ）— `data/proposals/*.yaml` のうち `recipes/` と中身が違うものを、作業用 clone から `repair/<slug>` ブランチ（日付なし）の **draft PR** にする（最大 5 件）。同じ slug の open な PR があれば、新しい案に差し替える（1-5）。close した PR は、AI がまた違う案を書くと、同名ブランチを上書きしてまた draft PR が出ることがある（止めたいなら `enabled: false` か `link_only` にする）。PR にした案は `data/proposals/done/` へ移す。PR の中身は `diff` を見て、採るなら **merge**（翌日の収集から本番に入る）、採らないなら close。merge は Claude も cron もしない
+   - `collector propose`（`ONECO_AI_REPAIR=1` のときだけ）— `data/proposals/*.yaml` のうち `recipes/` と中身が違うものを、作業用 clone から `repair/<slug>` ブランチ（日付なし）の **draft PR** にする（最大 5 件）。同じ slug の open な PR があれば、新しい案に差し替える（1-5）。close した PR は、AI がまた違う案を書くと、同名ブランチを上書きしてまた draft PR が出ることがある（止めたいなら `enabled: false` か `link_only` にする）。PR にした案は `data/proposals/done/` へ移す。PR の中身は `diff` を見て、採るなら **merge**（翌日の収集から本番に入る）、採らないなら close。`propose` も cron も merge はしない（はじめの 2 週間は Claude が 1 件ずつ見て merge する。1-5）
 3. `site/build.py` — `data/latest.json` から `site/dist/` を作る
 4. `wrangler deploy`（`ops/wrangler.jsonc`）— `site/dist/` を Cloudflare Workers の静的アセットへ
 5. **月曜（JST）だけ** `collector discover --notify` — 環境省リンク集と台帳の差分のうち、確認済み一覧（`registry/discover_known.yaml`）に無いもの（新しく増えた・消えた自治体）があるときだけ Discord に 1 通（4 節）。成否は「全部成功」に数えない（失敗しても rc・healthcheck・「失敗した工程」通知に影響しない）
@@ -448,5 +448,5 @@ python ops/verify_registry.py --write                                           
 | `v2 / ruff` | `ruff check --config ruff.toml v2` |
 | `v2 / pii-scan` | `cd v2 && python -m pytest -q tests/test_fixtures_pii_guard.py`（fixture に私人の連絡先が残っていないか） |
 
-T613（人が GitHub 画面で行う）: Settings → Branches → main の保護ルール → Required status checks から旧 4 つ（`Lint` `Test` `Type Check` `Build Package`）を外し、上の 3 つを追加する。「Do not allow bypassing the above settings」を ON にする。以後のマージは `gh pr merge --auto --squash`。
+T613（人が GitHub 画面で行う）: Settings → Branches → main の保護ルール → Required status checks から旧 4 つ（`Lint` `Test` `Type Check` `Build Package`）を外し、上の 3 つを追加する。「Do not allow bypassing the above settings」を ON にする。以後のマージは `gh pr merge --auto --merge`。
 旧 4 つを外したら `.github/workflows/required-checks-skip.yml`（旧 backend 用の見せかけ check）も不要になる。

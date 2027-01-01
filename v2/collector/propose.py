@@ -285,7 +285,10 @@ def propose(
             theirs = _run(["git", "-C", c, "for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"]).strip()
             subjects = _run(["git", "-C", c, "log", "--format=%s", f"origin/main..{theirs}"]).splitlines() if theirs else []
             if any(not s.startswith(f"v2 repair: {slug} ") for s in subjects):
-                print(f"{slug}: {branch} に人のコミットがあるので触らない")
+                if url:
+                    print(f"{slug}: {branch} に人のコミットがあるので触らない")
+                else:   # ブランチを消すまで、新しい案がずっと PR にならない
+                    _notify(f"レシピ案を PR にできない: {branch} に人のコミットが残っている（{name}）。要らなければ、このブランチを消す")
                 continue
             _run(["git", "-C", c, "checkout", "-B", branch, "origin/main"])
             dest = clone / "v2" / rel

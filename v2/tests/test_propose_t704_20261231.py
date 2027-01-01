@@ -81,7 +81,7 @@ class Hub:
     def _run(self, cmd: list[str], **kw: object) -> object:
         if cmd[0] != "gh":
             return self.real(cmd, **kw)   # type: ignore[call-overload]
-        if cmd[1:3] == ["pr", "edit"]:   # project の欄も読むので、本番のトークン（Contents と Pull requests だけ）では断られる
+        if cmd[1:3] == ["pr", "edit"]:   # project の欄も読むので、自動 PR 専用のトークン（Contents と Pull requests だけ）では断られる
             return subprocess.CompletedProcess(cmd, 1, "", "GraphQL: Resource not accessible by personal access token")
         op = "edit" if cmd[1:4] == ["api", "-X", "PATCH"] else cmd[2]
         self.gh.append(op)
@@ -217,15 +217,19 @@ def test_the_same_draft_only_renews_the_text(hub):
 
 
 @pytest.mark.parametrize("still_open", [True, False], ids=["開いている PR", "閉じた PR"])
-def test_a_branch_with_a_commit_of_a_person_is_left_alone(hub, still_open):
+def test_a_branch_with_a_commit_of_a_person_is_left_alone(hub, monkeypatch, still_open):
+    """PR が開いていなければ、そのブランチを消すまで新しい案を PR にできない。黙って止まらず、毎晩知らせる。"""
     hub.draft()
     hub.propose()
     hub.edit(HUMAN, branch="repair/w1", why="v2 repair: 名前も読むように直す")
     if not still_open:
         hub.prs.clear()
+    told: list[str] = []
+    monkeypatch.setattr(pr, "_notify", told.append)
     hub.draft(AGAIN)
-    assert hub.propose("20270102") == 0
+    assert [hub.propose(day) for day in ("20270102", "20270103")] == [0, 0]
     assert hub.recipe() == HUMAN and hub.put(".") == ["w1.yaml"] and hub.gh.count("create") == 1 and "edit" not in hub.gh
+    assert len(told) == (0 if still_open else 2) and all("w1市" in t and "repair/w1 に人のコミットが残っている" in t and "ブランチを消す" in t for t in told)
 
 
 def test_a_pull_request_taken_out_of_draft_is_left_alone(hub):

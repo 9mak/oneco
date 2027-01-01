@@ -505,6 +505,8 @@ def leave_zero_text(source: Source, rec: RecordingFetcher, r: dict[str, Any], *,
     置かなかったときは、その理由。前に PR にしたのと同じ案は、何も言わずに置かない（まだ開いているか、人が採らなかった）。"""
     if not r["zero_text"]:
         return "0 頭の根拠が、残っている子の「決まりました」などで、足せる文が無い"
+    if part := night_ask._weak(night_ask._flat(r["zero_text"]), source):   # 「おりません」だけを足すと、「窓口に職員はおりません」でも 0 頭になる
+        return f"引用が文の一部だけで、0 頭の文にできない（{part}）"
     if _shared(source):
         return "同じレシピを使う掲載元がほかにもある"
     root = data_dir / "proposals"
