@@ -585,7 +585,7 @@ def test_there_must_be_time_for_the_second_question(listed, monkeypatch):
 
 @pytest.mark.parametrize("url, why", [("https://other.example.com/101.html", "ほかのサイト"), (f"{HOST}/cats/index.html", "台帳の別の行"),
                                       (f"{HOST}/cats/index.html#a", "台帳の別の行"), (f"{HOST}/moved.html", "台帳の別の行"),
-                                      *((f"{HOST}{path}", "台帳の別の行") for path in ("/cats/", "/%63ats/index.html", "//cats/index.html", "/CATS/index.html"))])
+                                      *((f"{HOST}{path}", "台帳の別の行") for path in ("/cats/", "/%63ats/index.html", "//cats/index.html", "/CATS/index.html", "/cats/101.html"))])
 def test_other_sites_and_other_entries_are_not_opened(listed, monkeypatch, url, why):
     monkeypatch.setattr(FakeFetcher, "get", _redirected(FakeFetcher.get, {f"{HOST}/moved.html": f"{HOST}/cats/index.html"}))
     page = _entry(f"1={url}", ul="new")

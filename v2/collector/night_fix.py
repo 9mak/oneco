@@ -104,9 +104,14 @@ def _address(url: str) -> tuple[str, str, str]:
     return p.netloc.lower(), path.rstrip("/"), p.query
 
 
+def _under(address: tuple[str, str, str], entry: tuple[str, str, str]) -> bool:
+    """入口と同じページ（?p=2 も）か、その下のページか。"""
+    return address[0] == entry[0] and f"{address[1]}/".startswith(f"{entry[1]}/")
+
+
 class Pages:
-    """今夜開いたページを返し、無いものは、hosts のサイトの、台帳のほかの行の入口でないページだけを開く（リンクだけ載せる行、断られた行も入口に含む）。
-    描画はしない。form は送らず、今夜の応答を同じ並びで返す。"""
+    """今夜開いたページを返し、無いものは、hosts のサイトの、台帳のほかの行の入口でないページだけを開く。今夜読まない行（リンクだけ載せる行、
+    断られた自治体）は、その下のページも開かない。描画はしない。form は送らず、今夜の応答を同じ並びで返す。"""
 
     def __init__(self, source: Source, rec: RecordingFetcher, encoding: str | None, hosts: set[str | None], until: float) -> None:
         """hosts は、今夜開いたページのサイトのほかに、開いてよいサイト。"""
@@ -114,7 +119,9 @@ class Pages:
         self.hosts = hosts | {host_of(u) for p in rec.pages.values() for u in (p.url, p.final_url)} | {host_of(source.url)}
         registry = load_sources()
         self.names = {s.slug: s.name for s in registry}
-        self.entries = {_address(s.url) for s in registry} - {_address(source.url)}
+        me = _address(source.url)
+        self.entries = {_address(s.url) for s in registry} - {me}
+        self.closed = [a for s in registry if (s.mode == "link_only" or not s.enabled) and not _under(me, a := _address(s.url))]   # 自分の入口を含む行は除く
         self.left = MAX_NEW_PAGES
         self.posts = 0
         self.used: set[str] = set()   # この案が読んだページ
@@ -125,7 +132,9 @@ class Pages:
         self.used = set()
 
     def _check(self, url: str) -> None:
-        why = "ほかのサイトのページ" if host_of(url) not in self.hosts else "台帳の別の行のページ" if _address(url) in self.entries else ""
+        here = _address(url)
+        taken = here in self.entries or any(_under(here, e) for e in self.closed)
+        why = "ほかのサイトのページ" if host_of(url) not in self.hosts else "台帳の別の行のページ" if taken else ""
         if why:
             raise FetchError(f"{why}なので開かない: {url}", ErrorInfo("recipe", host=host_of(url), url=url))
 

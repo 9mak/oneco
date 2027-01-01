@@ -9,7 +9,8 @@ import pytest
 from collector import night_ask, night_fix
 from collector import run as run_mod
 from collector.claude_fallback import PaidRepairError, RepairError
-from test_night_ask_t704_20261230 import ANIMALS, HOST, LIST, NEW, URL, _answer, _page, _src
+from collector.fetch import FakeFetcher
+from test_night_ask_t704_20261230 import ANIMALS, HOST, LIST, NEW, URL, _answer, _li, _page, _src
 from test_night_fix_run_t704_20261231 import (
     C1,
     FIXED,
@@ -85,6 +86,48 @@ def test_three_pages_at_most_and_one_more_question(night):
     assert "AI がほかのページも見たいと答えた" in night.message("2026-12-02") and night.numbers("2026-12-02") == []
 
 
+def _none_with(*links: str) -> str:
+    """いないと書いてあるが、別のページへのリンクもある入口。"""
+    return _page(text=NEW + "".join(f"<br><a href='{h}'>収容した動物の情報</a>" for h in links))
+
+
+def test_zero_is_published_when_every_page_the_ai_asked_for_was_shown(night):
+    links = ("cat/", "dog/")
+    out = night.run("2026-12-02", {URL: _none_with(*links), **{f"{URL}{h}": _page(text="お知らせ") for h in links}}, _answer("unclear", need=links), again=_answer(quote=NEW))
+    assert len(night.asked) == 2 and out["w1"]["status"] == "empty" and night.row("2026-12-02")["ai_zero"]
+
+
+@pytest.mark.parametrize("need, status", [
+    (("cat/", "dog/"), 503), (("cat/", "dog/"), 404), (("cat/", "https://ads.example.com/dog/"), None), (("cat/", "gone.html"), None),
+    (("1.html", "2.html", "3.html", "dog/"), None)],
+    ids=["開けない", "消えた", "ほかのサイト", "リンクに無い", "4 つ目"])
+def test_a_page_that_was_not_shown_stops_the_zero(night, need, status):
+    """AI が見たいと答えたのに見せられなかったページには、子がいるかもしれない。2 回目の「いない」だけでは 0 頭にしない。"""
+    page = _none_with(*(h for h in need if h != "gone.html"))
+    night.run("2026-12-02", {URL: page, **{f"{URL}{h}": _page(text="お知らせ") for h in need}}, _answer("unclear", need=need),
+              status={f"{URL}dog/": status} if status else None, again=_answer(quote=NEW))
+    assert len(night.asked) == 2 and "AI がほかのページも見たいと答えた" in night.why("2026-12-02")
+
+
+def test_the_watch_still_tells_when_a_page_was_not_shown(night):
+    """0 頭のまま本文が変わった晩。見せられなかったページがあれば、2 回目の「いない」で知らせを止めない。"""
+    for day in ("2026-12-02", "2026-12-03", "2026-12-09"):   # 0 頭に変わってから 7 日は、本文が変わっても見ない
+        night.run(day, _page(text=OLD), _answer(quote=OLD))
+    page = _none_with("cat/", "dog/").replace(NEW, OLD)
+    night.run("2026-12-10", {URL: page, f"{URL}cat/": _page(text="お知らせ")}, _answer("unclear", need=("cat/", "dog/")), status={f"{URL}dog/": 503}, again=_answer(quote=OLD))
+    assert len(night.asked) == 2 and "知らせを止めなかった理由: AI がほかのページも見たいと答えた" in night.message("2026-12-10")
+
+
+@pytest.mark.parametrize("status, shown", [(503, []), (404, ["26-0102"])], ids=["開けない", "消えた"])
+def test_a_list_without_a_page_that_failed_to_open_is_not_used(night, status, shown):
+    """2 回目の一覧に、開けなかったページの子は入っていない。消えたページには子もいない。"""
+    page = _page(text="犬の一覧は<a href='list2.html'>1</a> <a href='list3.html'>2</a>")
+    night.run("2026-12-02", {URL: page, MORE: _cards("26-0102")}, _answer("unclear", need=("list2.html", "list3.html")), *([_draft(FOLLOW)] if shown else []),
+              status={f"{URL}list3.html": status}, again=_found("26-0102"))
+    assert len(night.asked) == 2 and night.numbers("2026-12-02") == shown
+    assert shown or "途中のページを開けなかった（HTTP 503）" in night.message("2026-12-02")
+
+
 def test_a_sentence_on_a_page_the_recipe_does_not_read_is_no_proof_of_zero(night):
     """子がいる日にも出ている文かどうかを、控えで確かめられない。"""
     night.run("2026-12-02", {URL: ENTRY, MORE: _page(text=NEW, ul="x")}, WANT, again=_answer(quote=NEW))
@@ -95,6 +138,40 @@ def test_the_watch_asks_again_too(night):
     """レシピは 0 頭と読んだが、AI が別のページに子を見つけた晩。"""
     night.run("2026-12-02", {URL: ENTRY.replace("犬の一覧は", f"{OLD}。犬の一覧は"), MORE: _cards("26-0102")}, WANT, _draft(FOLLOW), again=_found("26-0102"))
     assert night.numbers("2026-12-02") == ["26-0102"] and ["empty_text" in text for _, text in night.asked] == [False, False]
+
+
+def test_the_watch_keeps_what_the_first_answer_found(night):
+    """2 回目を聞けなくても、1 回目に見つけた子は忘れない（忘れると、0 頭のまま次の晩から聞かなくなる）。"""
+    page = _page(_li("26-0102", "/img/a2.jpg"), text=f"{OLD}<br><a href='list2.html'>次のページ</a>", ul="cards")
+    night.run("2026-12-02", {URL: page, MORE: _cards("26-0103")}, _found("26-0102", need=("list2.html",)), again=RepairError("混んでいる"))
+    assert len(night.asked) == 2 and night.state()["ai_saw"] == "2026-12-02" and "26-0102" in night.message("2026-12-02")
+
+
+@pytest.mark.parametrize("path, asked", [("/other/", 1), ("/other/?p=2", 1), ("/other/26-0102.html", 1), ("/stopped/26-0102.html", 1), ("/others.html", 2), ("/cats/?p=2", 2), ("/pets/list2.html", 2)],
+                         ids=["入口", "入口の 2 ページ目", "入口の下", "止めている行の入口の下", "名前が似たページ", "今夜読む行の 2 ページ目", "自分のページ"])
+def test_pages_below_the_entry_of_a_row_we_do_not_read_are_not_opened(tmp_path, monkeypatch, path, asked):
+    """リンクだけ載せる行（断られた自治体も）の子は、ほかの行からも読まない。自分の入口がその下にある行は、自分のページを開ける。"""
+    rows = [_src(tmp_path, slug=slug, url=f"{HOST}{entry}") for slug, entry in (("w2", "/other/"), ("w3", "/"), ("w4", "/cats/"), ("w5", "/stopped/"))]
+    rows[0].mode = rows[1].mode = "link_only"
+    rows[3].enabled = False
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path))
+    monkeypatch.setattr(night_fix, "load_sources", lambda: [*night.sources, *rows])
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", {URL: _page(text=f"<a href='{path}'>一覧</a>"), f"{HOST}{path}": _page(text="お知らせ")}, _answer("unclear", need=(path,)))
+    assert len(night.asked) == asked
+
+
+def test_the_time_is_checked_again_after_the_pages_were_opened(night, monkeypatch):
+    slept, get = [0.0], FakeFetcher.get
+    monkeypatch.setattr(night_ask, "time", SimpleNamespace(monotonic=lambda: time.monotonic() + slept[0]))
+
+    def slow(self, url, encoding=None):
+        slept[0] += (run_mod.AI_NIGHT_S - night_ask.TIMEOUT_S + 1) * (url == MORE)
+        return get(self, url, encoding)
+
+    monkeypatch.setattr(FakeFetcher, "get", slow)
+    night.run("2026-12-02", {URL: ENTRY, MORE: _cards("26-0102")}, WANT)
+    assert len(night.asked) == 1 and "AI の読み: 決められない" in night.message("2026-12-02")
 
 
 def test_there_must_be_time_for_another_question(night, monkeypatch):
@@ -108,9 +185,10 @@ def test_there_must_be_time_for_another_question(night, monkeypatch):
 @pytest.mark.parametrize("error, cost", [
     (RepairError("混んでいる"), "$0.09・今月 $1.00"), (PaidRepairError("混んでいる", usage_note="Claude API（x）で読んだ（$0.50・今月 $1.50）"), "$0.59・今月 $1.50")],
     ids=["払っていない", "払った"])
-def test_the_cost_of_both_questions_is_told_when_the_second_fails(night, error, cost):
+def test_the_first_answer_stays_when_the_second_question_fails(night, error, cost):
     night.run("2026-12-02", {URL: ENTRY, MORE: _cards("26-0102")}, WANT, again=error)
-    assert "（AI に聞けなかった: 混んでいる）" in night.message("2026-12-02") and cost in night.row("2026-12-02")["ai_read"]["note"]
+    assert "（AI の読み: 決められない。理由の文（聞き直せなかった: 混んでいる））" in night.message("2026-12-02")
+    assert cost in night.row("2026-12-02")["ai_read"]["note"]
 
 
 def test_the_second_look_of_a_draft_opens_no_more_pages(tmp_path, monkeypatch):
