@@ -555,7 +555,10 @@ def _open_more(answer: dict[str, Any], docs: list[Doc], pages: Any) -> bool:
     for d in docs:
         for el in d.soup.find_all(["a", "area", "iframe"]) if d.soup else []:
             href = str(el.get("href") or el.get("src") or "").strip()
-            url = urljoin(d.url, href).split("#")[0]
+            try:
+                url = urljoin(d.url, href).split("#")[0]
+            except ValueError:   # 壊れたリンク（「http://[x」）
+                continue
             links.setdefault(href, url)
             links.setdefault(url, url)
     before = len(pages.rec.pages)
