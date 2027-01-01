@@ -127,7 +127,7 @@ def _escape(text: str) -> str:
 
 
 def clean_html(html: str) -> str:
-    """AI に渡すページの本文。script・style・コメントを除き、header・nav・footer は枠だけ残す。タグ・class・id と、隠してある印は残す。"""
+    """AI に渡すページの本文。script・style・コメントを除き、ページの header・nav・footer は枠だけ残す。タグ・class・id と、隠してある印は残す。"""
     soup = BeautifulSoup(html, "lxml")
     body = soup.body or soup
     for c in body.find_all(string=lambda s: isinstance(s, Comment)):
@@ -135,7 +135,7 @@ def clean_html(html: str) -> str:
     for t in body.find_all(["script", "style", "link", "meta", "template"]):
         t.decompose()
     for t in body.find_all(["header", "nav", "footer"]):
-        if t.decomposed:
+        if t.decomposed or t.find_parent("article"):   # 記事の中の header は、その記事の見出し（福井県は、子の番号と写真がここにある）
             continue
         n = len(t.get_text(" ", strip=True))
         t.clear()
@@ -563,7 +563,10 @@ def _open_more(answer: dict[str, Any], docs: list[Doc], pages: Any) -> bool:
     for d in docs:
         for el in d.soup.find_all(["a", "area", "iframe"]) if d.soup else []:
             href = str(el.get("href") or el.get("src") or "").strip()
-            url = urljoin(d.url, href).split("#")[0]
+            try:
+                url = urljoin(d.url, href).split("#")[0]
+            except ValueError:   # 壊れたリンク（「http://[x」）
+                continue
             links.setdefault(href, url)
             links.setdefault(url, url)
     before = len(pages.rec.pages)

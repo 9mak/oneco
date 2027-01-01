@@ -52,7 +52,8 @@ def test_the_page_the_ai_asks_for_is_shown_and_its_animals_are_published(night):
     ("<a href='list2.html?a=1&amp;b=2'>一覧</a>", "list2.html?a=1&amp;b=2"),
     ("<map><area href='list2.html'></map>", "list2.html"),
     ("<iframe src='list2.html'></iframe>", "list2.html"),
-], ids=["絶対の URL で答えた", "空白が付いた", "ページの中の位置つき", "HTML の書き方のまま", "地図のリンク", "埋め込んだページ"])
+    ("<a href='http://[x'>地図</a><a href='list2.html'>一覧</a>", "list2.html"),
+], ids=["絶対の URL で答えた", "空白が付いた", "ページの中の位置つき", "HTML の書き方のまま", "地図のリンク", "埋め込んだページ", "壊れたリンクもあるページ"])
 def test_the_link_is_found_however_the_ai_writes_it(night, link, need):
     url = f"{MORE}?a=1&b=2" if "?" in link else MORE
     night.run("2026-12-02", {URL: _page(text=link), url: _cards("26-0102")}, _answer("unclear", need=(need,)), _draft(FOLLOW), again=_found("26-0102"))

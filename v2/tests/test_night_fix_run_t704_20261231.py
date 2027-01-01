@@ -416,11 +416,29 @@ def test_an_animal_that_another_source_shows_is_not_shown_twice(tmp_path, monkey
     night = FixNight(tmp_path, monkeypatch, a, b)
     night.run("2026-12-01", {URL: ANIMALS, b.url: ANIMALS.replace("26-010", "26-020").replace("/img/a", "/img/b")})
     adopt = _page(_li("26-0103", "/img/a3.jpg"), _li("26-0104"))
-    night.run("2026-12-02", {URL: _cards("26-0102", "26-0103"), b.url: adopt}, _found("26-0102", "26-0103"), _draft(), GIVE_UP)
-    assert "ほかの掲載元（w2市）が今夜載せている子を読んだ: 番号=26-0103" in night.wrote[1] and night.numbers("2026-12-02") == ["26-0103", "26-0104"]
-    # 写真の無い子は番号で見る
-    night.run("2026-12-03", {URL: _page(_li("26-0104"), ul="cards"), b.url: adopt}, _found("26-0104", photo=""), _draft(), GIVE_UP)
-    assert "今夜載せている子を読んだ: 番号=26-0104" in night.wrote[1]
+    # ふだんから両方に載っている子が混ざることもある（茨城県・香川県）。その子だけを外す
+    night.run("2026-12-02", {URL: _cards("26-0102", "26-0103"), b.url: adopt}, _found("26-0102", "26-0103"), _draft())
+    assert sorted((a["management_no"], a["source"]) for a in night.animals("2026-12-02")) == [("26-0102", "w1"), ("26-0103", "w2"), ("26-0104", "w2")]
+    assert "ほかの掲載元（w2市）が今夜載せている子なので、こちらには載せていない: 番号=26-0103" in night.message("2026-12-02") and night.row("2026-12-02")["ai_fixed"]["count"] == 1
+    # 半分を超えるなら、隣の節を読んだ案。写真の無い子は番号で見る
+    night.run("2026-12-03", {URL: _page(_li("26-0104"), ul="cards"), b.url: adopt}, _found("26-0104", photo=""), GIVE_UP)
+    assert "ほかの掲載元（w2市）が今夜載せている子を読んだ: 番号=26-0104" in night.wrote[0] and night.numbers("2026-12-03") == ["26-0103", "26-0104"]
+
+
+def test_an_animal_is_known_even_if_the_first_source_hid_its_number(tmp_path, monkeypatch):
+    """同じ晩に AI が直した 2 つに、同じ子がいる。先の方は、一覧に無かった番号を空にして載せた。後の方の番号と比べるのは、空にする前の番号。"""
+    a, b = _src(tmp_path), _src(tmp_path, "w2", f"{HOST}/adopt/", kind="adoption")
+    night = FixNight(tmp_path, monkeypatch, a, b)
+    adopt = ANIMALS.replace("26-010", "26-020").replace("/img/a", "/img/b")
+    night.run("2026-12-01", {URL: ANIMALS, b.url: adopt})
+    one = _page(_li("26-0103"), ul="cards")
+    night.answers = {"w1": _found("26-0103", photo="", management_no=""), "w2": _found("26-0103", "26-0203", photo="")}
+    night.run("2026-12-02", {URL: one, b.url: adopt}, None, _draft())
+    for day, text in (("2026-12-03", ""), ("2026-12-04", OLD)):   # 後の方が読めなかった晩と、0 頭と読めた晩
+        two = _page(_li("26-0103"), _li("26-0203"), ul="cards", text=text)
+        night.run(day, {URL: one, b.url: two}, None, *([_draft()] if day == "2026-12-03" else []))
+        assert [(x["source"], x["management_no"]) for x in night.animals(day)] == [("w1", None), ("w2", "26-0203")]
+    assert night.row("2026-12-04", "w2")["status"] == "empty"
 
 
 def test_what_the_checks_could_not_say_is_told(night):
@@ -438,6 +456,19 @@ def test_a_draft_that_loses_the_photo_is_not_used(night):
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft(FIXED.replace('"img@src"', '"ul.animals img@src"')), GIVE_UP)
     assert "写真が読めていない（一覧では「/img/a2.jpg」）" in night.wrote[1] and "直せないと答えた" in night.refused("2026-12-02")
+
+
+@pytest.mark.parametrize("rule, shown", [('"img@src"', True), ('"img[src]@src"', False)], ids=["人の指定のまま", "AI が変えた"])
+def test_a_photo_the_ai_did_not_see_is_not_shown(night, rule, shown):
+    """AI の一覧に写真が無い（図の案内と見た、本文の外にあった）。写真の指定が今のままなら、AI に直させても変わらないので、写真だけを出さずに載せる。"""
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102", photo=""), _draft(FIXED.replace('"img@src"', rule)), *([] if shown else [GIVE_UP]))
+    said = f"1番目の子の写真「{HOST}/img/a2.jpg」が、一覧には無い"
+    if shown:
+        [a] = night.animals("2026-12-02")
+        assert (a["management_no"], a["image_url"], a["photo_withheld"]) == ("26-0102", None, True) and "が、一覧には無いので出していない" in night.message("2026-12-02")
+    else:
+        assert said in night.wrote[1] and night.refused("2026-12-02")
 
 
 # --- 開いてよいページ -------------------------------------------------------------------------
@@ -509,6 +540,29 @@ def test_the_second_question_of_a_source_read_as_zero_has_no_zero_rules_either(l
     pages = {URL: _entry(f"1={C1}", ul="new").replace("<ul", f"<p>{OLD}</p><ul"), C1: _child(1)}
     listed.run("2026-12-02", pages, _found("26-0101", shelter_date=""), _draft(LIST_FIXED))
     assert listed.numbers("2026-12-02") == ["26-0101"] and ["empty_text" in text for _, text in listed.asked] == [False, False]
+
+
+def test_pages_only_an_earlier_draft_opened_are_left_out(night):
+    """関係のないお知らせを何枚も開いた案が通らなかった後の、一覧だけを読む正しい案。お知らせまで AI に見せ直すと、払った上に、長すぎて「途中まで」になる。"""
+    page = _cards("26-0102", text="<a href='/news.html'>お知らせ</a>")
+    news = _page(text="お知らせの本文")
+    wide = 'steps:\n  - follow_all: "p a@href"\n' + FIXED.replace("ul.cards", "ul.other")
+    night.run("2026-12-01", ANIMALS)
+    night.run("2026-12-02", {URL: page, f"{HOST}/news.html": news}, _found("26-0102"), _draft(wide), _draft())
+    assert "1 頭も読めない" in night.wrote[1] and night.numbers("2026-12-02") == ["26-0102"] and len(night.asked) == 1
+    docs = json.loads((night.data / "last_fix" / "w1" / "index.json").read_text(encoding="utf-8"))["docs"]
+    assert [d["url"] for d in docs] == [URL]
+
+
+def test_a_draft_may_read_only_some_of_the_pages_the_ai_saw(listed):
+    """終わった子のリンクを辿らない正しい案。AI に見せたページは減っていないので、聞き直さない。"""
+    pages = {URL: _entry(f"1={C1}", f"2={C2}").replace(f"<li><a href='{C2}'>", f"<li class='done'>決まりました <a href='{C2}'>"),
+             C1: _child(1, box="item"), C2: _child(2, box="item")}
+    fixed = LIST.replace("div.card", "div.card, div.item").replace("ul.list a@href", "ul.list li:not(.done) a@href")
+    listed.run("2026-12-02", pages, _found("26-0101"), _draft(fixed))
+    assert listed.numbers("2026-12-02") == ["26-0101"] and len(listed.asked) == 1
+    docs = json.loads((listed.data / "last_fix" / "w1" / "index.json").read_text(encoding="utf-8"))["docs"]
+    assert [d["url"] for d in docs] == [URL, C1, C2]
 
 
 @pytest.mark.parametrize("again, why, usd", [
