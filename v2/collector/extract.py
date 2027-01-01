@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -72,6 +73,13 @@ def mask_contacts(text: str | None) -> tuple[str | None, int]:
     return out, n1 + n2
 
 
+def page_text(text: str, limit: int = 120) -> str:
+    """ページや AI の文を、通知や下書きに出す形にする。連絡先を伏せ、改行を除き、「@」は全角にし（@everyone で全員が呼ばれる）、
+    押せるリンクにならないようにし、長ければ切る。"""
+    t = " ".join((mask_contacts(text)[0] or "").split()).replace("@", "＠").replace("://", "：//").replace("](", "] (")
+    return t if len(t) <= limit else f"{t[:limit]}…"
+
+
 @dataclass
 class Dropped:
     reason: str
@@ -89,6 +97,7 @@ class Result:
     ambiguous_empty: bool = False        # 全行除外だが肯定的な証拠が無く、0 頭とも読み取り失敗とも言い切れない（W006 T605）
     ambiguous_reason: str | None = None
     contacts_masked: int = 0             # 個人の携帯・メールを置き換えた件数（mask_contacts。report に残す）
+    traced: list[tuple[Row, list[dict[str, Any]], str]] = field(default_factory=list)   # 行ごとの結果（行・その行から載せた子・捨てた理由）。AI の直しが使う（T704）
     detail_ids: set[str] = field(default_factory=set)   # 個体ページ URL（detail か、辿った個体ページ〔_own_page〕）だけを根拠に動物とみなした行も含め、個体ページを持つ動物の id（採用条件 a が参照）
 
 
@@ -429,6 +438,14 @@ def _parse_jp_date(s: str | None) -> date | None:
         return None
 
 
+def _traced(rows: list[Row], res: Result) -> Iterator[Row]:
+    """行を順に渡し、その行が動物になったか、なぜ捨てられたかを res.traced に残す。"""
+    for row in rows:
+        animals, dropped = len(res.animals), len(res.dropped)
+        yield row
+        res.traced.append((row, res.animals[animals:], "・".join(d.reason for d in res.dropped[dropped:])))
+
+
 def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | None = None) -> Result:
     """docs: rows を適用する文書。visited: 入口から辿った全文書（empty_text の照合にも使う）。"""
     res = Result(docs=len(docs))
@@ -454,7 +471,7 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
     for doc in docs:
         rows = extract_rows(recipe, doc)
         res.rows += len(rows)
-        for row in rows:
+        for row in _traced(rows, res):
             f: dict[str, str | None] = {}
             for name, spec in recipe.fields.items():
                 f[name] = field_value(spec, row)

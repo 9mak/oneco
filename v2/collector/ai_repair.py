@@ -39,7 +39,7 @@ from .claude_fallback import RepairError
 from .extract import Result, build
 from .fetch import FakeFetcher, Fetcher, FetchError
 from .last_ok import LAST_OK_DIR, load_count, load_replay
-from .recipe import Executor, Recipe, RecipeError
+from .recipe import Executor, Recipe, RecipeError, SlowRecipeError, cpu_limit
 from .recipe_schema import validate_recipe_dict
 from .registry import ROOT, Source
 from .repair_attempts import dropped_head
@@ -578,6 +578,8 @@ def compare_with_old(
         compared += 1
         try:
             new_res = _try_recipe(source, new_recipe, make())  # type: ignore[arg-type]
+        except SlowRecipeError:
+            raise
         except Exception as e:  # 構造が違って動かないのは d の警告の範囲。ここでは落とさない
             log.info(
                 "%s: 保存ページに新レシピを当てられない（v4 は飛ばす）: %s: %s",
@@ -607,7 +609,7 @@ def evaluate_adoption(
 ) -> Adoption:
     """a 必須項目 b 重複 c 行数の一致 d 直近 fixture での回帰。regression_count は新レシピを保存 HTML に当てた頭数
     （None なら d を飛ばす。理由は skip_reason）。last_ok_count は d の基準（保存時の頭数、無ければ state の値）。
-    a は extract.build が載せる値に揃える: species は dog/cat、None（警告）、allow_other なら other。
+    a は extract.build が載せる値に揃える: species は dog/cat、None（警告）、allow_other か map に other があれば other。
     根拠は写真・管理番号・収容日、または個体ページ URL（res.detail_ids）のどれか。
     W006 T634: v1 見出しの語が値に入る・v2 収容日以外に日付が入る（どちらも res だけで判定）。v3 は recipe_change
     （check_recipe_change の結果。None なら検査しない）、v4 は replay（compare_with_old の結果。None なら検査しない）。
@@ -746,17 +748,34 @@ def _regress(
     except FetchError as e:  # 新レシピが保存に無い URL を辿った
         log.info("%s: 保存 HTML に無い URL を辿った: %s", source.slug, e)
         return 0, None, "保存に無い URL を辿って失敗", base
+    except SlowRecipeError:
+        raise
     except Exception as e:  # 保存 HTML に新レシピが当たらない（構造が違う）= 0 頭
         log.info("%s: 保存 HTML に新レシピを当てられない: %s: %s", source.slug, type(e).__name__, e)
         return 0, None, None, base
 
 
+def adoption_of(source: Source, old_raw: dict[str, Any] | None, raw: dict[str, Any], recipe: Recipe, res: Result, last_ok_dir: Path,
+                last_ok_count: int | None) -> Adoption:
+    """新レシピの読み res を、採用条件の全部に当てる。a 必須項目 b 重複 c 行数 d 直近 fixture での回帰（新レシピを保存済みの正常日 HTML に当てる）。
+    T634: v3 現行の指定を消していないか、v4 旧新レシピを保存ページに当てて項目が欠けないか。"""
+    try:
+        reg_count, reg_skip, reg_note, baseline = _regress(recipe, source, last_ok_dir, last_ok_count)
+        replay = compare_with_old(source, old_raw, recipe, replay_makers(source, last_ok_dir))
+    except SlowRecipeError as e:   # merge すると、同じ文が並んだ晩に終わらない
+        return Adoption([f"子がいた日のページに当てると、{e}"], [], [])
+    other = bool(recipe.species.get("allow_other")) or "other" in (recipe.species.get("map") or {}).values()
+    return evaluate_adoption(res, reg_count, baseline, reg_skip, other, reg_note,
+                             recipe_change=check_recipe_change(old_raw, raw), replay=replay)
+
+
 # --- 実行 -------------------------------------------------------------------
 def _try_recipe(source: Source, recipe: Recipe, fetcher: Fetcher, attempt: dict | None = None) -> Result:
     ex = Executor(fetcher, recipe)
-    docs = ex.resolve(source.url)
-    visited = getattr(ex, "visited", None)
-    res = build(source, recipe, docs, visited)
+    with cpu_limit():
+        docs = ex.resolve(source.url)
+        visited = getattr(ex, "visited", None)
+        res = build(source, recipe, docs, visited)
     if attempt is not None:
         attempt["new_recipe"] = _new_recipe_outcome(recipe, res, docs, visited)
     return res
@@ -907,7 +926,7 @@ def _repair(
         # AI が足した器の指定は評価の前に無条件に外す（T634 v6。器の指定は人だけが書く）
         raw, removed_roots = strip_added_empty_roots(old_raw, raw)
         if removed_roots:
-            recipe_text = _redump(recipe_text, raw, removed_roots)
+            recipe_text = _redump(recipe_text, raw, "T634: AI が足した器の指定を採用前に外した: " + " / ".join(removed_roots))
         violations = validate_recipe_dict(raw, source.url)
         if violations:
             return RepairResult(
@@ -956,24 +975,7 @@ def _repair(
             return RepairResult(slug, "failed", error=why, recipe_text=recipe_text, note=note)
         adoption_line = ""
     else:
-        # 採用条件（a 必須項目 b 重複 c 行数 d 直近 fixture での回帰）。d は新レシピを保存済みの正常日 HTML に当てる
-        reg_count, reg_skip, reg_note, baseline = _regress(
-            recipe, source, last_ok_dir or LAST_OK_DIR, last_ok_count
-        )
-        # T634: v3 現行の指定を消していないか、v4 旧新レシピを保存ページに当てて項目が欠けないか
-        replay = compare_with_old(
-            source, old_raw, recipe, replay_makers(source, last_ok_dir or LAST_OK_DIR)
-        )
-        adoption = evaluate_adoption(
-            res,
-            reg_count,
-            baseline,
-            reg_skip,
-            bool(recipe.species.get("allow_other")),
-            reg_note,
-            recipe_change=check_recipe_change(old_raw, raw),
-            replay=replay,
-        )
+        adoption = adoption_of(source, old_raw, raw, recipe, res, last_ok_dir or LAST_OK_DIR, last_ok_count)
         if removed_roots:
             adoption.warned.append(
                 "AI が足した器の指定を外した（" + " / ".join(removed_roots)[:200] + "）"
@@ -991,20 +993,10 @@ def _repair(
     # 5. 検査を通ったときだけ「案」を書く。本番レシピ（recipes/）には触らない
     proposal: Path | None = None
     if save:
-        proposal = (proposals_dir or PROPOSALS_DIR) / f"{slug}.yaml"
+        header = _proposal_header(error, run_date, note, len(res.animals), adoption_line, llm, meta.get("llm_model", ""), empty)
         try:
-            proposal.parent.mkdir(parents=True, exist_ok=True)
-            proposal.write_text(
-                _proposal_header(error, run_date, note, len(res.animals), adoption_line, llm, meta.get("llm_model", ""), empty)
-                + recipe_text,
-                encoding="utf-8",
-            )
-            if page.html is not None:  # 今日の HTML。期待値は assert しない（人が差分を見る。B2）
-                proposal.with_name(f"{slug}.today.html").write_text(page.html, encoding="utf-8")
-            Recipe.load(proposal)  # 書いたものが読み直せることを確認
+            proposal = write_proposal(proposals_dir or PROPOSALS_DIR, slug, header + recipe_text, page.html)
         except Exception as e:
-            proposal.unlink(missing_ok=True)
-            proposal.with_name(f"{slug}.today.html").unlink(missing_ok=True)
             return RepairResult(
                 slug, "failed", error=f"案の保存に失敗した: {e}", recipe_text=recipe_text
             )
@@ -1020,19 +1012,36 @@ def _repair(
     )
 
 
+def write_proposal(root: Path, slug: str, text: str, html: str | None) -> Path:
+    """案を root/<slug>.yaml に、今日の入口の HTML を <slug>.today.html に書く（期待値は assert しない。人が差分を見る。B2）。
+    書いたものが読み直せることも確かめ、できなければ両方を消して例外を上げる。"""
+    proposal, today = root / f"{slug}.yaml", root / f"{slug}.today.html"
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        proposal.write_text(text, encoding="utf-8")
+        if html is not None:
+            today.write_text(html, encoding="utf-8")
+        Recipe.load(proposal)
+    except Exception:
+        proposal.unlink(missing_ok=True)
+        today.unlink(missing_ok=True)
+        raise
+    return proposal
+
+
 def _load_raw(text: str | None) -> dict | None:
     """現行レシピの YAML を dict に。無い・読めない・マッピングでないなら None（新規扱い）。"""
     if not text:
         return None
     try:
         raw = yaml.safe_load(text)
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError, RecursionError):   # 無い日付（2026-02-30）・深すぎる入れ子は YAMLError にならない
         return None
     return raw if isinstance(raw, dict) else None
 
 
-def _redump(original_text: str, raw: dict, removed: list[str]) -> str:
-    """器の指定を外したレシピを YAML に書き戻す。AI が先頭に書いた # コメントは残し、外したことを 1 行足す
+def _redump(original_text: str, raw: dict, why: str) -> str:
+    """AI の案の一部を外した・戻したレシピを YAML に書き戻す。AI が先頭に書いた # コメントは残し、何を変えたか（why）を 1 行足す
     （YAML の途中のコメントは失われる）。"""
     lead = []
     for line in original_text.splitlines():
@@ -1040,10 +1049,7 @@ def _redump(original_text: str, raw: dict, removed: list[str]) -> str:
             lead.append(line)
         elif line.strip():
             break
-    lead.append(
-        "# T634: AI が足した器の指定を採用前に外した: "
-        + " / ".join(removed).replace("\n", " ")[:300]
-    )
+    lead.append("# " + why.replace("\n", " ")[:340])
     body = yaml.safe_dump(raw, allow_unicode=True, sort_keys=False, width=10_000)
     return "\n".join(lead) + "\n" + body
 

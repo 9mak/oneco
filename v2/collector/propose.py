@@ -85,6 +85,7 @@ RECOVERED_STATUSES = frozenset({"ok", "empty"})
 
 def latest_status(slug: str, report_dir: Path) -> str | None:
     """その slug の最新の report（data/report-YYYY-MM-DD.json のうち日付が最も新しいもの）の status。
+    AI が直したレシピで子を載せた晩（ai_fixed。T704）は、レシピの正本が直っていないので failed。
     report が無い・読めない・slug が載っていないときは None（判断材料が無いので止めない）。"""
     reports = sorted(report_dir.glob("report-*.json")) if report_dir.is_dir() else []
     if not reports:
@@ -97,7 +98,7 @@ def latest_status(slug: str, report_dir: Path) -> str | None:
         return None
     for row in rows:
         if isinstance(row, dict) and row.get("slug") == slug:
-            status = row.get("status")
+            status = "failed" if row.get("ai_fixed") else row.get("status")
             return status if isinstance(status, str) else None
     return None
 

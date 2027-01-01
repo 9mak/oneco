@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import io
 import re
+import signal
+import threading
 import unicodedata
 import warnings
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeVar
@@ -47,6 +50,52 @@ class RecipeError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.info = ErrorInfo("recipe", phase="parse")
+
+
+class SlowRecipeError(RecipeError):
+    """レシピを当てる計算が、上限の時間で終わらない。"""
+
+
+class _TimeUpError(BaseException):
+    """cpu_limit の合図。途中の except Exception に飲まれないように、Exception にしない。"""
+
+
+CPU_S = 60.0   # レシピを 1 組のページに当てる計算の上限（CPU の秒）。いちばん重い掲載元で 1.8 秒（2026-12-31、302 掲載元の保存ページで測った）
+
+
+@contextmanager
+def cpu_limit() -> Iterator[None]:
+    """中の計算が CPU_S 秒で終わらなければ SlowRecipeError。レシピをページに当てる所は、全部これで囲む。
+    検査を通る正規表現や CSS でも、ページの文しだいで終わらなくなる。1 つでも終わらないと、夜の収集が止まってサイトが更新されない。
+    ページを待つ時間は数えない。主スレッドでない所では合図を受け取れないので、何もしない。"""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def stop(*_: object) -> None:
+        raise _TimeUpError
+
+    before = signal.signal(signal.SIGPROF, stop)
+    try:
+        try:
+            signal.setitimer(signal.ITIMER_PROF, CPU_S)
+            yield
+        finally:
+            signal.setitimer(signal.ITIMER_PROF, 0)
+    except _TimeUpError:
+        raise SlowRecipeError(f"計算が {CPU_S:g} 秒で終わらない（正規表現か CSS の書き方が重い）") from None
+    finally:
+        signal.signal(signal.SIGPROF, before)
+
+
+@contextmanager
+def _no_cpu_limit() -> Iterator[None]:
+    """中の計算は、cpu_limit に数えず、途中で止めない。描画の途中で止めると、ブラウザの返事を待ったまま戻らず、収集の全部が止まる。"""
+    left = signal.setitimer(signal.ITIMER_PROF, 0)[0]
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_PROF, left)   # 残りの時間で再開する（上限の外なら 0 で、何も起きない）
 
 
 @dataclass
@@ -386,7 +435,8 @@ class Executor:
 
     def _get(self, url: str, render: bool = False, capture: str | None = None) -> Doc:
         if render:
-            page = self.fetcher.render(url, capture=capture, **self._render_opts())
+            with _no_cpu_limit():
+                page = self.fetcher.render(url, capture=capture, **self._render_opts())
             d = _make_doc(page.final_url, page.html or "")
             d.rendered = True
             d.captured = list(page.captured)

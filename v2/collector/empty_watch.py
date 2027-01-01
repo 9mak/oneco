@@ -177,17 +177,28 @@ def file_name(url: str) -> str:
     return unquote(re.split(r"[?#]", url, maxsplit=1)[0]).rsplit("/", 1)[-1].lower()
 
 
+SAW = "0 頭と読んだが、AI が子を見つけた"   # レシピは 0 頭と読めた晩に、AI の読みと食い違ったとき（T704）の、失敗の理由の代わり
+
+
+def shown(row: dict[str, Any]) -> int | None:
+    """report の行の晩に、レシピで読んで公開した頭数。AI が直したレシピで読んだ晩（ai_fixed。T704）も数える。
+    読めなかった晩は None（AI の読みだけで 0 頭と出した晩も。前にいた子を、次の晩も探せるように）。"""
+    if fixed := row.get("ai_fixed"):
+        return int(fixed["count"])
+    return int(row["count"]) if row["status"] in ("ok", "empty") else None
+
+
 def last_children(data_dir: Path, slug: str, date: str) -> tuple[str, list[dict[str, Any]]] | None:
-    """date より前で slug を最後に読めた日（report が ok か empty）と、その日の子。その日がもう 0 頭だった・記録が無いときは None。
+    """date より前で slug を最後に読めた日と、その日の子。その日がもう 0 頭だった・記録が無いときは None。
     読めなかった日・収集が飛んだ日・slug が report に無い日（run --only）は飛ばしてさかのぼる。"""
     for p in sorted(data_dir.glob("report-*.json"), reverse=True):
         day = p.stem.removeprefix("report-")
         if day >= date:   # 同じ日の再実行で、今日の 0 頭を前の晩と取り違えない
             continue
-        status = next((r["status"] for r in json.loads(p.read_text(encoding="utf-8")) if r["slug"] == slug), None)
-        if status == "empty":
+        n = next((shown(r) for r in json.loads(p.read_text(encoding="utf-8")) if r["slug"] == slug), None)
+        if n == 0:
             return None
-        if status == "ok":
+        if n is not None:
             animals = json.loads((data_dir / f"animals-{day}.json").read_text(encoding="utf-8"))["animals"]
             return day, [a for a in animals if a["source"] == slug]
     return None
