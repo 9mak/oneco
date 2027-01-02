@@ -3838,7 +3838,7 @@ sources:
     pdf: false
     list_link_pattern: null
     pdf_link_pattern: null
-  note: "2026-10-23 愛知県動物愛護センターから、示した表示方法（写真は保存・加工せず元の画像を参照、出典リンク、電話・所在地は掲載元の記載のみ）で差し支えないと返事。条件は、譲渡済みで掲載をやめた犬猫の写真は速やかに外すこと。毎日の収集で掲載元に無い子は翌日の公開から消え、掲載元を読めない日もその掲載元の前日分は出さない（サイト全体を前日のまま据え置くのは、回線断の日と収集が走らなかった日だけで、再開した日に外れる）ので、写真を表示に戻す（T630。記録漏れで反映は 2026-10-31）。Bubble 製 SPA。一覧の <a href> が無いので、エンジンの render_json（描画中の POST /elasticsearch/search の応答から _id を抜き ?page=list_dc_m&no=<_id> を辿る）で読む。2026-09-30 T509 で対応。個体ページごとに Playwright 描画するため 1 頭 5 秒ほどかかる。2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない）"
+  note: "2026-10-23 愛知県動物愛護センターから、示した表示方法（写真は保存・加工せず元の画像を参照、出典リンク、電話・所在地は掲載元の記載のみ）で差し支えないと返事。条件は、譲渡済みで掲載をやめた犬猫の写真は速やかに外すこと。毎日の収集で掲載元に無い子は翌日の公開から消え、掲載元を読めない日もその掲載元の前日分は出さない（サイト全体を前日のまま据え置くのは、回線断の日と収集が走らなかった日だけで、再開した日に外れる）ので、写真を表示に戻す（T630。記録漏れで反映は 2026-10-31）。Bubble 製 SPA。一覧の <a href> が無いので、エンジンの render_json（描画中の POST /elasticsearch/search の応答から _id を抜き ?page=list_dc_m&no=<_id> を辿る）で読む。2026-09-30 T509 で対応。個体ページごとに Playwright 描画するため 1 頭 5 秒ほどかかる。2026-10-18 掲載元ページに電話・所在地が無いので外した（T628。別資料の値は載せない） 2027-01-03 個体ページの「お問い合わせ」に本所・支所ごとの電話があるので、電話は子ごとにそこから読む（W006 T716。台帳の電話は空のまま）"
 - slug: pref_niigata
   name: 新潟県動物愛護センター（保護動物）
   municipality: 新潟県動物愛護センター
@@ -6306,7 +6306,7 @@ sources:
   recipe: recipes/city_takamatsu_kagawa-1.yaml
   enabled: true
   link_site: 高松市公式ホームページ
-  note: "2026-11-07 W006 確認: 一覧 URL（/udanimo/ani_infolist1.html）は今日も 404、入口 /udanimo/ani_top.html は保守・拒否ページ（incapsula）。市の告知（kurashi/shinotorikumi/koho/oshirase/webmaintenance.html・2026-11-04 更新）が「システムの安全性への対応のため」「高松市動物情報サイト「わんにゃん高松」」の公開を一時停止中とし、再開は「対応が完了次第」とだけ書く。市サイトの「動物・ペット」（kurashi/kurashi/pet/）と「高松市動物管理ステーション」のページは一覧を持たず、リンクはすべて /udanimo/ 向き。代わりの PDF・新 URL は見つからなかった。取れないと確定（公開停止中）。再開を検知できるよう recipe のまま残す（停止中は failed が続く）"
+  note: "2026-11-07 W006 確認: 一覧 URL（/udanimo/ani_infolist1.html）は今日も 404、入口 /udanimo/ani_top.html は保守・拒否ページ（incapsula）。市の告知（kurashi/shinotorikumi/koho/oshirase/webmaintenance.html・2026-11-04 更新）が「システムの安全性への対応のため」「高松市動物情報サイト「わんにゃん高松」」の公開を一時停止中とし、再開は「対応が完了次第」とだけ書く。市サイトの「動物・ペット」（kurashi/kurashi/pet/）と「高松市動物管理ステーション」のページは一覧を持たず、リンクはすべて /udanimo/ 向き。代わりの PDF・新 URL は見つからなかった。取れないと確定（公開停止中）。再開を検知できるよう recipe のまま残す（停止中は failed が続く）。2026-12-03 の収集から読めるようになった（公開の再開）。12/03 と 12/04 は 0 頭、12/05 から犬が載り、2027-01-03 は 3 頭"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_takamatsu_kagawa.py
@@ -6330,7 +6330,7 @@ sources:
   recipe: recipes/city_takamatsu_kagawa-2.yaml
   enabled: true
   link_site: 高松市公式ホームページ
-  note: "2026-11-07 W006 確認: 一覧 URL（/udanimo/ani_infolist1.html?infotype=1&animaltype=2）は今日も 404、入口は保守・拒否ページ（incapsula）。市が「システムの安全性への対応のため」わんにゃん高松の公開を一時停止中（告知 2026-11-04 更新・再開は対応完了次第）。市サイト内に代わりのページ・PDF は見つからなかった（詳細は city_takamatsu_kagawa-1）。取れないと確定（公開停止中）。再開を検知できるよう recipe のまま残す（停止中は failed が続く）"
+  note: "2026-11-07 W006 確認: 一覧 URL（/udanimo/ani_infolist1.html?infotype=1&animaltype=2）は今日も 404、入口は保守・拒否ページ（incapsula）。市が「システムの安全性への対応のため」わんにゃん高松の公開を一時停止中（告知 2026-11-04 更新・再開は対応完了次第）。市サイト内に代わりのページ・PDF は見つからなかった（詳細は city_takamatsu_kagawa-1）。取れないと確定（公開停止中）。再開を検知できるよう recipe のまま残す（停止中は failed が続く）。2026-12-03 の収集から読めるようになった（公開の再開）。12/08 から猫が載り、2027-01-03 は 3 頭"
   photo: pending
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/city_takamatsu_kagawa.py
@@ -6977,17 +6977,17 @@ sources:
   prefecture: 和歌山県
   phone: "0735-72-0525"
   address: 〒649-4122 和歌山県東牟婁郡串本町西向193
-  url: https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/hukushi/eisei/d00156928.html
-  verified_at: '2026-10-15'
-  verified_phone_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/hukushi/eisei/d00156928.html"
-  verified_address_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/hukushi/eisei/d00156928.html"
+  url: https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/kenkou/d00156924.html
+  verified_at: '2027-01-03'
+  verified_phone_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/kenkou/d00156924.html"
+  verified_address_url: "https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/kenkou/d00156924.html"
   kind: sheltered
   species: mixed
   mode: recipe
   recipe: recipes/pref_wakayama_shingu_kushimoto.yaml
   enabled: true
   link_site: 和歌山県公式ホームページ
-  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、掲載元を読めない日もその掲載元の前日分は出さない（サイト全体を前日のまま据え置くのは、回線断の日と収集が走らなかった日だけで、再開した日に外れる）ので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。
+  note: ハブ pref_wakayama から分割（2026-09-29）。2026-12-22 和歌山県 生活衛生課から、示した表示方法（写真は県のサーバーの画像をそのまま参照し、各ページに出典として県のページへのリンクを付ける）なら掲載してよいと返事。県のページで公開を終えた（公示期間が満了した）動物の写真も取り下げてほしいとのこと。毎日の収集で掲載元に無い子は翌日の公開から消え、掲載元を読めない日もその掲載元の前日分は出さない（サイト全体を前日のまま据え置くのは、回線断の日と収集が走らなかった日だけで、再開した日に外れる）ので、写真を出す（T655。POLICY.md 方針 1。愛知県の 10/23 の返事と同じ扱い）。2027-01-03 入口を串本支所の「犬・猫に関すること」（d00156924.html）に変え、そこの「現在、新宮保健所串本支所に収容されている犬・猫の情報は こちら」を辿って収容一覧を読む（T672）。それまで直接読んでいた一覧（d00156928.html）の題名は「収容犬・猫の情報（情報なし）」で、10/04 から 91 日続けて 0 頭だった。同じ保健所の本所（pref_wakayama_shingu）は子のいる日だけ別の URL に一覧を出すので、串本支所も、直接読むと子のいる日も 0 頭と出るおそれがある。写真の了承は、本所と同じく、同じ収容一覧を子のいる日に出す URL にも及ぶとみなす（方針 1）。
   photo: ok
   legacy:
     adapter_file: src/data_collector/adapters/rule_based/sites/pref_wakayama.py
@@ -11185,6 +11185,42 @@ sources:
   link_site: 香川県公式ホームページ
   photo: ok
   note: '要確認の棚卸しで追加（2026-11-17 W006 T640 2 回目）。西讃保健所で保護している迷い犬・迷い猫の情報一覧（HTML）。収容動物の PDF（pref_kagawa_pdf-3。公開期間は収容日の翌日から 7 日間の最新の収容動物）とは別の一覧で、公開期間を過ぎても保護が続いている子が載る。2026-11-17 の PDF は 2640152〜2640165 で、HTML の 2640145・2640144（11/5・11/4 収容）は 7 日たって PDF から外れた子なので、PDF の読み落としではなく足す。2026-11-17 時点で 5 頭（猫 1・犬 4）。「現在、掲載情報はありません」は 0 頭の日にも子のいる日にも出るので根拠にせず、枠はあるが個体管理番号も写真も無い日を 0 頭にする（Wayback 2025-09・2026-03 の 0 頭の日で確認）。 2026-12-02 香川県 健康福祉部 生活衛生課から、11/24 のお伺いに「今回提示いただいた使用方法であれば、転載等していただいて問題ない」と返事（リンクを張ったことの県への連絡は今回のメールで把握できたので、重ねての手続きは不要。T630・T655）。示した使用方法は、写真は oneco に保存せず県のサーバー上の画像をそのまま参照して表示（切り抜き・加工なし）、各ページに出典として県のページへのリンク、電話番号と所在地は県のページの記載だけを転記。写真を出す。 2026-12-25 県のホームページの作り替えで URL が移った（301）ので、url・verified_phone_url・verified_address_url を移転先にした。電話と所在地が移転先のページに載っていることを確かめた。'
+- slug: pref_kagawa_html-1
+  name: 香川県東讃保健福祉事務所（迷い犬・迷い猫の情報）
+  municipality: 香川県東讃保健福祉事務所
+  prefecture: 香川県
+  phone: 0879-29-8272
+  address: さぬき市津田町津田930番地2 大川合同庁舎3階（東讃保健福祉事務所）
+  url: https://www.pref.kagawa.lg.jp/kenko/eisei/1022076/1004103/1004104.html
+  verified_at: '2027-01-03'
+  verified_phone_url: "https://www.pref.kagawa.lg.jp/kenko/eisei/1022076/1004103/1004104.html"
+  verified_address_url: "https://www.pref.kagawa.lg.jp/kenko/eisei/1022076/1004103/1004104.html"
+  kind: stray
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_kagawa_html-1.yaml
+  enabled: true
+  link_site: 香川県公式ホームページ
+  photo: pending
+  note: '2027-01-03 に追加（W006 T716）。東讃保健所で保護している迷い犬・迷い猫の情報一覧（HTML）。収容動物の PDF（pref_kagawa_pdf-1）とは別の一覧で、公開期間（収容日の翌日から 7 日間）を過ぎても保護が続いている子が載る（中讃 pref_kagawa_html-2・西讃 pref_kagawa_html-3 と同じ関係。この一覧だけ台帳から漏れていた）。2027-01-03 時点は「現在、情報はありません。」で 0 頭。子のいる日の作りはまだ見ていないので、中讃と西讃の両方の書き方を読むレシピを pref_kagawa_html-1・-4 の 2 行で使い、違う作りの日は failed で通知される。電話と所在地はこのページに載っている値。写真は pending: 2026-12-02 の県の了承は 11/24 のお伺いで示した 7 ページについてのもので、このページは入っていない（確かめるまで文字の情報だけを出す）。'
+- slug: pref_kagawa_html-4
+  name: 香川県小豆保健所（迷い犬・迷い猫の情報）
+  municipality: 香川県小豆保健所
+  prefecture: 香川県
+  phone: 0879-62-1374
+  address: 小豆郡土庄町渕崎甲2079-5（小豆保健所）
+  url: https://www.pref.kagawa.lg.jp/kenko/hokenfukushi/1004225/1004239/1004241.html
+  verified_at: '2027-01-03'
+  verified_phone_url: "https://www.pref.kagawa.lg.jp/kenko/hokenfukushi/1004225/1004239/1004241.html"
+  verified_address_url: "https://www.pref.kagawa.lg.jp/kenko/hokenfukushi/1004225/1004239/1004241.html"
+  kind: stray
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_kagawa_html-1.yaml
+  enabled: true
+  link_site: 香川県公式ホームページ
+  photo: pending
+  note: '2027-01-03 に追加（W006 T716）。小豆保健所で保護している迷い犬・迷い猫の情報一覧（HTML）。収容動物の PDF（pref_kagawa_pdf-4）とは別の一覧で、公開期間（収容日の翌日から 7 日間）を過ぎても保護が続いている子が載る（中讃 pref_kagawa_html-2・西讃 pref_kagawa_html-3 と同じ関係。この一覧だけ台帳から漏れていた）。2027-01-03 時点は「現在、情報はありません。」で 0 頭。子のいる日の作りはまだ見ていないので、中讃と西讃の両方の書き方を読むレシピを pref_kagawa_html-1・-4 の 2 行で使い、違う作りの日は failed で通知される。電話と所在地はこのページに載っている値。写真は pending: 2026-12-02 の県の了承は 11/24 のお伺いで示した 7 ページについてのもので、このページは入っていない（確かめるまで文字の情報だけを出す）。'
 - slug: city_machida-5
   name: 町田市（収容動物のお知らせ）
   municipality: 町田市

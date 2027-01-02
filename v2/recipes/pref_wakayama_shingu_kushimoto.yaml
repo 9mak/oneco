@@ -1,25 +1,32 @@
-# 新宮保健所串本支所（収容犬・猫情報）https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/hukushi/eisei/d00156928.html
-# ハブ pref_wakayama から分割（2026-09-29）。ハブの「新宮保健所串本支所」リンクは概要ページで、
-# 「新宮保健所串本支所に収容されている犬・猫の情報はこちら」からこのページに辿り着く。
-# 執筆時点（2026-09-29、Wayback 2025-2026 の複数時点でも）は在庫 0（「現在、収容情報はありません。」）。
-# 列構成は同一テンプレートの湯浅・田辺保健所の実例（Wayback）で確認済み: table 1 つ = 全頭、1 行 = 1 頭。
-# 収容日/収容場所/動物種(・品種)/性別/成仔/体格/毛色/毛の長さ/首輪/備考/画像。
-# 見出し行自体は日付も番号も取れず自動で落ちる。
-rows: "table tr"
+# 新宮保健所 串本支所（収容犬・猫情報）。入口は串本支所の「犬・猫に関すること」
+#   https://www.pref.wakayama.lg.jp/prefg/130700/kenkou/kenkou/d00156924.html
+# ハブ pref_wakayama から分割（2026-09-29）。ハブの「新宮保健所串本支所」のリンク先がこの案内ページ。
+# 案内ページの「現在、新宮保健所串本支所に収容されている犬・猫の情報は こちら」のリンクから、収容一覧を辿って読む（2027-01-03）。
+# それまで直接読んでいた一覧（/130700/kenkou/hukushi/eisei/d00156928.html）の題名は「収容犬・猫の情報（情報なし）」で、10/04 から 91 日続けて
+# 0 頭だった。同じ保健所の本所（pref_wakayama_shingu）は、子のいる日だけ「（情報あり）」の別の URL に一覧を出し、案内ページのリンクを付け替える。
+# 串本支所も同じ作りなので、直接読むと、子のいる日も 0 頭と出る。
+# 子のいる日の URL はまだ見ていない。本所のように既知の URL に絞れないので、同じ置き場（/130700/kenkou/hukushi/eisei/）の一覧だけを辿る。
+# ほかの場所へ替わった日は follow が見つからず failed、一覧の作りが違う日も 0 頭の文が無いので failed になる。
+# 0 頭は、辿った一覧のページ自身の文だけで決める（empty_text_each。案内ページの文では決めない）。
+# 列は本所の一覧と同じ: 収容日/収容場所/動物種/品種/性別/成仔/体格/毛色/毛の長さ/首輪/備考/画像（1 行 = 1 頭）。
+# 見出しは th で、語が <p> で 2 つに割れる日がある（「収容 場所」「性 別」）ので、割れた形も label に並べる。
+steps:
+  - follow: "div#content p:-soup-contains('収容されている犬・猫の情報') a[href*='/130700/kenkou/hukushi/eisei/']@href"
+rows: "table tr:has(td)"
 image: "img@src"
 fields:
   shelter_date: {label: "収容日"}
-  location: {label: "収容場所"}
+  location: {label: ["収容場所", "収容 場所"]}
   breed: {label: "品種"}
-  species: {label: "動物種"}
-  sex: {label: "性別"}
-  age: {label: "成仔"}
-  size: {label: "体格"}
-  color: {label: "毛色"}
+  species: {label: ["動物種", "動物 種"]}
+  sex: {label: ["性別", "性 別"]}
+  age: {label: ["成仔", "成 仔"]}
+  size: {label: ["体格", "体 格"]}
+  color: {label: ["毛色", "毛 色"]}
   note: {label: "備考"}
 species:
   from: field
   map: {"犬": dog, "猫": cat}
-empty_text:
+empty_text_each:
   - "現在、収容情報はありません。"
   - "現在、収容している動物の情報はありません。"

@@ -9,6 +9,7 @@
 2026-12-25: 新宮（pref_wakayama_shingu）は収容一覧の URL が子の有無で替わるので、入口を案内ページ（d00203413.html）にした。
 了承を受けた当時の一覧の URL（d00000000.html）は PAGES に履歴として残し、今の入口（ENTRY）とは分ける。新宮の写真は、
 いったん pending にしたあと、了承は同じ収容一覧を子のいる日に出す URL（d00157479.html）にも及ぶとみなして、同じ日に ok に戻した。
+2027-01-03: 串本支所（pref_wakayama_shingu_kushimoto）も同じ作りなので、入口を串本支所の案内ページ（d00156924.html）にした。写真は新宮と同じ考えで ok のまま。
 公開リポジトリなので、note に担当者の名前やメールの原文は書かない（要旨だけ）。
 """
 
@@ -35,8 +36,9 @@ PAGES = {
     "pref_wakayama_shingu": f"{BASE}/130700/kenkou/hukushi/eisei/d00000000.html",
     "pref_wakayama_shingu_kushimoto": f"{BASE}/130700/kenkou/hukushi/eisei/d00156928.html",
 }
-# 今の台帳の入口。新宮は 2026-12-25 に案内ページへ替えた（収容一覧の URL が子の有無で替わるため）
-ENTRY = {**PAGES, "pref_wakayama_shingu": f"{BASE}/130700/kenkou/kenkou/d00203413.html"}
+# 今の台帳の入口。新宮は 2026-12-25、串本支所は 2027-01-03 に案内ページへ替えた（収容一覧の URL が子の有無で替わるため）
+ENTRY = {**PAGES, "pref_wakayama_shingu": f"{BASE}/130700/kenkou/kenkou/d00203413.html",
+         "pref_wakayama_shingu_kushimoto": f"{BASE}/130700/kenkou/kenkou/d00156924.html"}
 # 写真。8 行とも出す（新宮は 2026-12-25 に入口が替わったときにいったん pending にし、同じ日に ok に戻した）
 PHOTO = dict.fromkeys(PAGES, "ok")
 
