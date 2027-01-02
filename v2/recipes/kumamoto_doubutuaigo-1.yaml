@@ -1,18 +1,27 @@
 # 熊本県動愛 センター譲渡犬（保健所・センター収容犬の譲渡情報）。
-# 2026-10-04: 保健所の名前（kept_at）を label から selector に変更。label 方式は値（菊池保健所）に「保健所」を含むと隣の値を捨てる仕様で、各保健所の行が空になっていた。
-# 一覧 ul.list-4col li = 1 頭。個別 detail ページもあるが、一覧の dl に
-# 収容日・種類・性別・個体管理ナンバー・保健所・電話番号が全て揃うため follow 不要。
-# 19 件で 1 ページに収まるが、他 slug は複数ページになるため paginate は共通で付けておく。
+# 一覧（ul.list-4col li）には種類・性別・番号・保健所・電話しか無い。毛色・年齢・捕獲場所・首輪の有無・備考は 1 頭ずつのページ
+# （/animals/detail/<番号>）にだけあるので、そこまで読む（2027-01-03 T715。同じサイトの -2・-7・-8・-9・-10 も同じ読み方）。
+# 2026-12 は、写真の差し替えでファイル名が変わり、160 頭のうち 13 頭の ID（子のページの URL）が変わっていた。ID は管理番号から作る
+# （id_by_management_no。番号の頭の 2 文字は、センターの DC と、県の 10 の保健所の印）。
+# 「連絡先」は、今いる保健所・センターの名前（一覧では「保健所」）。
+# 備考は載せない。このページの子の半分以上の備考に「写真や文章の無断転載はご遠慮ください」とあり、県の返事は写真についてだけなので
+# （名前だけは備考の「愛称：」「呼称：」から読む）。
 steps:
   - paginate: ".paging .next a@href"
-rows: "ul.list-4col li"
-image: "img@src"
+  - follow_all: "ul.list-4col li a@href"
+    skip_errors: true   # 一覧を読んだあとに消えた子のページ（404・410）だけ飛ばす
+rows: "dl.animal-detail"
+image: "img.sp-image@src"
+id_by_management_no: ["DC", "AM", "AR", "AS", "HY", "KK", "MF", "MN", "UK", "YM", "YT"]
 fields:
-  shelter_date: {label: "収容日", regex: "(\\d{4}年\\d{1,2}月\\d{1,2}日)"}
+  name: {label: "備考", regex: "(?:愛称|呼称|名前)\\s*[:：]\\s*([^\\s。、]{1,15})(?=[\\s。、]|$)"}
+  management_no: {label: "ナンバー"}
   breed: {label: "種類"}
+  color: {label: "毛色"}
   sex: {label: "性別"}
-  management_no: {label: "個体管理ナンバー"}
-  kept_at: {selector: "dt:-soup-contains('保健所') + dd"}
-  phone: {label: "電話番号", regex: "(0\\d{1,4}-\\d{1,4}-\\d{3,4})"}   # 子ごとの収容先（保健所）の電話。2026-11-13 まで備考に出していた
-  detail: {selector: "a", attr: "href"}
+  age: {label: "年齢"}
+  location: {label: "捕獲場所"}
+  shelter_date: {label: "保護した日"}
+  kept_at: {label: "連絡先"}
+  phone: {label: "電話番号", regex: "(0\\d{1,4}-\\d{1,4}-\\d{3,4})"}   # 子ごとの保健所・センターの電話
 empty_text: ["0件中 0～0件目を表示"]
