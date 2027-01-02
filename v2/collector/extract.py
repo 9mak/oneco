@@ -184,6 +184,15 @@ def _empty_or_closed(row: Row, f: dict[str, str | None], img_abs: str | None) ->
     return not img_abs and _described(f) < 2
 
 
+_PLAIN_NO = re.compile(r"\s*\d+(?:\s*[-‐‑−–—ー－]\s*\d+)*\s*")   # 「3」「9-3-5」。0 頭の雛形に残る「8-3-」「R4-」「c-1」「n--1」には当たらない
+
+
+def _numbered(row: Row, f: dict[str, str | None]) -> bool:
+    """番号が数字とハイフンだけの 1 桁（番号が 1 から始まる掲載元の「3」「9-3-5」）で、種類・毛色・性別などが 2 つ以上読めている行。
+    番号だけが先に入った空の行と、掲載が終わった行は動物にしない。"""
+    return bool(_PLAIN_NO.fullmatch(f.get("management_no") or "")) and not _empty_or_closed(row, f, None)
+
+
 def _own_page(row: Row, f: dict[str, str | None]) -> bool:
     """follow・follow_all で辿った文書を丸ごと 1 行（rows: body。個体ページ 1 枚 = 1 頭）で読んだ行で、種類・毛色・性別などが
     2 つ以上読めている。その文書を個体ページ（detail）とみなす（熊本市 迷子猫 2026-12-16: 写真が無く保護日が「12月上旬」の子を
@@ -514,7 +523,7 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
             dv = f.pop("detail", None)   # 個体ページの URL（相対可）。写真の無い子でも個体ページがあれば動物とみなす
             if dv is None and _own_page(row, f):
                 dv = doc.url
-            has_key = looks_like_mgmt(f.get("management_no")) or looks_like_date(f.get("shelter_date")) or bool(dv)
+            has_key = looks_like_mgmt(f.get("management_no")) or looks_like_date(f.get("shelter_date")) or bool(dv) or _numbered(row, f)
             if not img_abs and not has_key:
                 res.dropped.append(Dropped("写真も管理番号も収容日も個体ページも無い", row.text()[:80]))
                 continue
