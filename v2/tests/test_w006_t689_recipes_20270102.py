@@ -53,7 +53,7 @@ def test_new_mark_gif_is_not_a_photo() -> None:
 @pytest.mark.parametrize(
     ("src", "photo"),
     [("/css/Browser/ItemList/new.gif", False), ("/shared_images/new.gif", False), ("new.gif", False),
-     ("/aigo/images/25198makoto.new2.jpg", True), ("/aigo/images/26017syui.new.jpg", True), ("/img/renew.gif", True)],
+     ("/aigo/images/25198makoto.new2.jpg", True), ("/aigo/images/26017syui.new.jpg", True), ("/img/renew.gif", True), ("/photos/new.jpg", True)],
 )
 def test_only_a_file_named_new_gif_is_junk(src: str, photo: bool) -> None:
     html = f'<div class="a"><img src="{src}"><p>ポチ</p></div>'
