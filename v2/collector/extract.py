@@ -28,7 +28,8 @@ from .recipe import (
 )
 from .registry import Source
 
-FIELD_NAMES = ["name", "sex", "age", "breed", "color", "size", "management_no", "shelter_date", "note", "location"]
+# location は見つかった・保護した場所、kept_at は今いる場所（保健所・センター・預かり先の名前。T690）
+FIELD_NAMES = ["name", "sex", "age", "breed", "color", "size", "management_no", "shelter_date", "note", "location", "kept_at"]
 _SPECIES_DEFAULT_MAP = {"犬": "dog", "いぬ": "dog", "イヌ": "dog", "猫": "cat", "ねこ": "cat", "ネコ": "cat", "仔猫": "cat", "子猫": "cat", "子犬": "dog", "仔犬": "dog"}
 
 # species.infer: true のときだけ使う「品種・毛色の欄にあれば犬猫が確実に言える語」（部分一致）。
@@ -153,7 +154,17 @@ _CLOSED_LISTING = re.compile(
     r"|飼い?主(?:さん|様)?(?:が見つかり(?!ます|ません|次第)|の(?:元|もと)(?:に|へ)戻り(?!たい)|に戻りました)"
     r"|(?:譲渡先?|飼い?主(?:さん|様)?|里親(?:さん|様)?|新しい(?:飼い?主(?:さん|様)?|家族))が(?:決まり|見つかり)(?!ます|ません|次第)"
     r"|譲渡済(?!みの場合)|譲渡(?:されました|しました|決定)")
-_DESCRIPTIVE = ("breed", "color", "sex", "age", "size", "location", "note")
+_DESCRIPTIVE = ("breed", "color", "sex", "age", "size", "note")
+
+
+def _place(f: dict[str, str | None]) -> str | None:
+    """見つかった場所か、今いる場所。片方しか書かない掲載元があるので、下の判定と ID では、2 つで 1 つの場所として数える。"""
+    return f.get("location") or f.get("kept_at")
+
+
+def _described(f: dict[str, str | None]) -> int:
+    """種類・毛色・性別・年齢・大きさ・備考・場所のうち、読めている数。"""
+    return sum(bool(v) for v in (_place(f), *map(f.get, _DESCRIPTIVE)))
 
 
 def _empty_or_closed(row: Row, f: dict[str, str | None], img_abs: str | None) -> bool:
@@ -170,7 +181,7 @@ def _empty_or_closed(row: Row, f: dict[str, str | None], img_abs: str | None) ->
     heading = nearest_heading(row.origin, "h2, h3, h4") if row.origin is not None else None
     if heading and _CLOSED_LISTING.search(heading):
         return True
-    return not img_abs and sum(bool(f.get(k)) for k in _DESCRIPTIVE) < 2
+    return not img_abs and _described(f) < 2
 
 
 def _own_page(row: Row, f: dict[str, str | None]) -> bool:
@@ -180,17 +191,17 @@ def _own_page(row: Row, f: dict[str, str | None]) -> bool:
     文書の一部を行にしたもの（1 枚に何頭も並ぶ・まとめた行の複製）は個体ページにしない。"""
     d = row.doc
     return (d.parent_url is not None and d.soup is not None and row.el is not None and row.el is d.soup.body
-            and sum(bool(f.get(k)) for k in _DESCRIPTIVE) >= 2)
+            and _described(f) >= 2)
 
 
 # 写真・管理番号・個体ページの無い子の ID が「名前＋収容日」でぶつかったときに足す項目（2026-12-13。豊中市のレビュー M1）
-_WIDE_ID_FIELDS = ("location", "breed", "color", "sex", "size", "age")
+_WIDE_ID_FIELDS = ("breed", "color", "sex", "size", "age")
 
 
 def wide_id(source: Source, f: dict[str, str | None]) -> str:
     """名前の無いページで同じ日に収容した別の子が「同じ ID」で消えないよう、ぶつかった行の ID を名前・収容日に
     場所・種類・毛色・性別・体格・年齢も足して作る。先に載った子の ID（make_id）は変えない。"""
-    key = "|".join([source.slug, str(f.get("name")), str(f.get("shelter_date"))] + [str(f.get(k)) for k in _WIDE_ID_FIELDS])
+    key = "|".join([source.slug, str(f.get("name")), str(f.get("shelter_date")), str(_place(f))] + [str(f.get(k)) for k in _WIDE_ID_FIELDS])
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
 
 

@@ -390,8 +390,8 @@ def test_detail_header_and_back_link(tmp_path: Path):
 
 
 def test_detail_facts_are_in_a_fixed_order_without_size(tmp_path: Path):
-    out = _build(tmp_path, [_a("dog000000001", **FULL), _a("lost00000001", kind="lost", **FULL)])
-    assert _dts(_animal(out, "dog000000001"), "この子の情報") == ["種類", "毛色", "性別", "年齢", "保護日", "保護・発見場所", "管理番号", "メモ"]
+    out = _build(tmp_path, [_a("dog000000001", kept_at="本所", **FULL), _a("lost00000001", kind="lost", **FULL)])
+    assert _dts(_animal(out, "dog000000001"), "この子の情報") == ["種類", "毛色", "性別", "年齢", "保護日", "保護・発見場所", "今いる場所", "管理番号", "メモ"]
     assert _dts(_animal(out, "lost00000001"), "この子の情報") == ["種類", "毛色", "性別", "年齢", "いなくなった日", "いなくなった場所", "管理番号", "メモ"]
     h = _animal(out, "dog000000001")
     assert "<dt>保護日</dt><dd>2026年11月1日</dd>" in h and "<dt>メモ</dt><dd>人なつこい</dd>" in h

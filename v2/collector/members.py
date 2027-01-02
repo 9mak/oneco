@@ -36,7 +36,7 @@ _ALL_PREFIX = re.compile(r"^(?:みんな|全員|全て|すべて|全部|とも�
 _COUNT_WORD = re.compile(r"[0-9０-９]+\s*(?:匹|頭|羽)")
 _KANJI_NUM = {"二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 # 分けて当てはめる項目。name は分ける元、note は全員に同じ文。ほか（section 等の内部の項目）はそのまま写す
-_RESOLVE = ("sex", "age", "breed", "color", "size", "shelter_date", "location", "species", "phone")
+_RESOLVE = ("sex", "age", "breed", "color", "size", "shelter_date", "location", "kept_at", "species", "phone")
 # 掲載が終わった言い方（extract._CLOSED_LISTING と同じ言い方に、「旅立ちました」と、まだ決まっていない言い方の除外を足した。
 # 「見つかりますように」「決まり次第」「決まりにくい」「決まりそう」「決まりましたら」は願い・条件・見込みなので外す。#172 reviewer M-3）
 _NOT_YET = r"(?!ます|ません|次第|にくい|づらい|そう|ましたら)"
