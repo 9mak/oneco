@@ -123,6 +123,12 @@ def test_lost_cats_and_others_keep_every_row_and_birds_are_other():
     assert all(a["shelter_date"] and a["management_no"] for a in res.animals)
 
 
+def test_lost_cat_whose_date_is_cut_by_a_br_keeps_its_day_and_place():
+    # 2025-26 は「令和7年5月27<br>日<br>浜尻町」。いなくなった日が「令和7年5月」、場所が「27 日 浜尻町」になっていた
+    by = {a["management_no"]: a for a in _run("city_takasaki-6", _fixture(6)).animals}
+    assert _pick(by["2025-26"], "shelter_date", "location") == {"shelter_date": "令和7年5月27日", "location": "浜尻町"}
+
+
 def test_lost_pages_have_no_year_filter_and_the_header_row_is_not_an_animal():
     for n in (5, 6):
         assert not (Recipe.load(ROOT / "recipes" / f"city_takasaki-{n}.yaml").row_filter or {}).get("text_has_any")

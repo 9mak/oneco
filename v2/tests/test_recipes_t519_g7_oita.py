@@ -43,7 +43,7 @@ def test_oita_1_seibu_takes_the_one_dog_and_drops_templates_and_returned():
     assert len(res.animals) == 1
     a = res.animals[0]
     assert {k: a.get(k) for k in ("species", "shelter_date", "age", "location", "color", "breed", "size", "sex", "note", "image_url")} == {
-        "species": "dog", "shelter_date": "令和 8年 9月 14日", "age": "5歳", "location": "九重町 町田", "color": "白・茶",
+        "species": "dog", "shelter_date": "令和8年9月14日", "age": "5歳", "location": "九重町 町田", "color": "白・茶",
         "breed": "雑種", "size": "中", "sex": "オス", "note": "左耳の先が切れている。白いビニール紐付き",
         "image_url": "https://www.pref.oita.jp/uploaded/image/2087538.JPG"}
     reasons = [d.reason for d in res.dropped]

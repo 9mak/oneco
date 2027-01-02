@@ -6,6 +6,7 @@
 4. row_until: 始まりの間の裸の文字もまとめた行に入れる。区切りが兄弟の中にあればその兄弟の手前で止める
 """
 
+import pytest
 from bs4 import BeautifulSoup
 from collector.recipe import Doc, Recipe, extract_rows, field_value, image_url, visible_text
 
@@ -37,6 +38,18 @@ def test_visible_text_handles_deep_nesting():
 def test_visible_text_still_joins_inline_and_separates_blocks():
     el = BeautifulSoup("<div><p><span>令</span>和8年<br>3月</p><p>犬</p> <b>オス</b></div>", "lxml").div
     assert visible_text(el) == "令和8年 3月 犬 オス"
+
+
+@pytest.mark.parametrize("html,want", [
+    ("<p>収容日：令和 8年12月18日<br>告示期限：令和８年12月27日</p>", "収容日：令和8年12月18日 告示期限：令和８年12月27日"),   # 千葉市 迷子猫（2026-12-18）
+    ("<p>令和7年5月27<br>日<br>浜尻町</p>", "令和7年5月27日 浜尻町"),                                       # 高崎市 行方不明猫 2025-26
+    ("<p>令和8年（2026年）12 月5 日（土曜日）</p>", "令和8年（2026年）12月5日（土曜日）"),                   # 佐賀県
+    ("<p>令和&nbsp; 　８年　１２月&nbsp; ８日</p>", "令和８年１２月８日"),                                    # 大分県（全角）
+    ("<p>収容日：令和８年 月 日</p>", "収容日：令和８年 月 日"),                                            # 0 頭の日の空欄の雛形はそのまま
+    ("<p>年齢：3 12月5日収容 体重 5 kg</p>", "年齢：3 12月5日収容 体重 5 kg"),                                # 前の数字とつなげない
+])
+def test_visible_text_closes_the_gaps_inside_a_date(html: str, want: str):
+    assert visible_text(BeautifulSoup(html, "lxml").p) == want
 
 
 # --- 3. td の見出し行 -----------------------------------------------------------------

@@ -403,6 +403,14 @@ def test_detail_facts_skip_empty_values(tmp_path: Path):
     assert _dts(_animal(_build(tmp_path, [a]), "dog000000001"), "この子の情報") == ["種類", "保護日", "保護・発見場所", "管理番号"]
 
 
+@pytest.mark.parametrize("mark", ["?", "？"])
+def test_detail_facts_skip_a_lone_question_mark(tmp_path: Path, mark: str):
+    # 沖縄県 aniwel_okinawa-6 の年齢の欄は「？」だけの子がいる（2027-01-02 は 3 頭）。「若い?」のように文字のある値は残す
+    out = _build(tmp_path, [_a("dog000000001", **{**FULL, "age": mark}), _a("dog000000002", **{**FULL, "age": "若い?"})])
+    assert "年齢" not in _dts(_animal(out, "dog000000001"), "この子の情報")
+    assert "<dt>年齢</dt><dd>若い?</dd>" in _animal(out, "dog000000002")
+
+
 def test_detail_contact_section_and_action_card(tmp_path: Path):
     out = _build(tmp_path, [_a("shel00000001", address="佐賀市八丁畷町"), _a("adop00000001", kind="adoption")])
     h = _animal(out, "shel00000001")
