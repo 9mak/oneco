@@ -219,6 +219,24 @@ def test_recipe_phone_field_overrides_the_ledger_phone_only_when_read():
     assert c["phone"] == "096-380-3153"
 
 
+@pytest.mark.parametrize("cell,ledger,want,masked", [
+    ("090-0000-0000", None, None, 1),                         # 個人の携帯は出さない。台帳に電話が無ければ空（サイトは「自治体のページでご確認ください」）
+    ("090-0000-0000", "096-380-3153", "096-380-3153", 1),     # 台帳に電話があればそれを出す
+    ("0968-44-4121", "096-380-3153", "0968-44-4121", 0),      # 固定電話はそのまま
+    ("0968-44-4121（内線123）、090-0000-0000", None, "0968-44-4121", 0),
+    ("44-4121", "096-380-3153", "096-380-3153", 0),           # 市外局番の無い番号は読まない（台帳の値）
+])
+def test_recipe_phone_field_never_shows_a_mobile_number(cell, ledger, want, masked):
+    src = Source(slug="t", name="t", municipality="熊本県動物愛護センター", prefecture="熊本県", url="https://x.jp/a/",
+                 kind="adoption", species="cat", phone=ledger)
+    recipe = Recipe.from_dict({"rows": "ul.list-4col li", "image": "img@src",
+                               "fields": {"management_no": {"label": "個体管理ナンバー"},
+                                          "phone": {"label": "電話番号", "regex": r"(0\d{1,4}-\d{1,4}-\d{3,4})"}}})
+    html = KUMA_LIST.replace("0966-63-4104", cell)
+    res = build(src, recipe, [Doc(url=src.url, html=html, soup=BeautifulSoup(html, "lxml"))])
+    assert (res.animals[0]["phone"], res.contacts_masked) == (want, masked)
+
+
 def test_kumamoto_municipality_is_not_an_abbreviation():
     from collector.registry import load_sources
     for s in load_sources(ROOT / "registry" / "sources.yaml"):

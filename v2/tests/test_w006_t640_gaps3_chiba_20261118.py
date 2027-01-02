@@ -56,7 +56,7 @@ def test_chiba_today_reads_2_kittens_and_none_is_on_the_transfercats_page():
         ("26102201", "雑種", "黒白", "メス"), ("26092501", "雑種", "キジ白", "メス")]
     assert all(a["species"] == "cat" for a in animals) and len({a["id"] for a in animals}) == 2
     assert [a["image_url"] for a in animals] == [CHIBA_IMG + "26102201.jpg", CHIBA_IMG + "20261030.jpg"]
-    assert animals[0]["age"] == "令和8年10 月1 日" and animals[0].get("note") is None and animals[1].get("note") is None   # コメントは読まない（11/30）
+    assert animals[0]["age"] == "令和8年10月1日" and animals[0].get("note") is None and animals[1].get("note") is None   # コメントは読まない（11/30）
     # 既存の譲渡猫の一覧（transfercats.html。city_chiba-8。2026-11-17 の保存ページ）に同じ子（管理番号・写真）はいない。2026-11-18 の実ページも同じ（18 頭に無い）
     other = _run("city_chiba-8", _fx("w006_city_chiba-8_20261117.html"))
     assert other.status == "ok" and len(other.result.animals) >= 10

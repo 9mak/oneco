@@ -14,7 +14,7 @@ fields:
   section: {from: heading, selector: "h3, h4"}
   sex: {from: heading, selector: "h3, h4", regex: "(雄|雌)"}
   age: {from: heading, selector: "h3", regex: "(1歳齢以上|1歳齢未満)"}
-  note: {from: heading, selector: "h3, h4", regex: "(ホームセンター[^（(]*にいる猫|預託中の猫)"}
+  note: {from: heading, selector: "h3, h4", regex: "^(?!1歳齢|雄|雌)(.+)"}   # 性別と年齢だけの見出し以外は、節の名前をそのまま出す（「持続的なケアが必要な猫」など）
 empty_absent:
   page: "#tmp_contents h1:-soup-contains('譲渡猫情報')"
   none: "#tmp_contents a[href$='.pdf']:has(> img), #tmp_contents img[src*='/images/1442/']"

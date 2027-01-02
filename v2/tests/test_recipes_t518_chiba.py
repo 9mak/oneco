@@ -69,6 +69,16 @@ def test_chiba_1_empty_days_are_zero_not_failed():
 
 
 # --- 千葉市 迷子猫: -1 と同じ作り。2 頭目は写真が無い。末尾に空の h4 と「子猫の育成ボランティア」のバナー ---------------
+def test_chiba_2_date_with_a_space_after_the_era_is_read_to_the_end():
+    # 2026-12-12〜12-28 の 5 頭は「収容日：令和 8年12月18日」と元号の後に空白があり、保護日が「令和」だけになっていた
+    html = _fixture("t518_chiba-2.html")
+    spaced = html.replace("収容日：令和8年", "収容日：令和 8年")
+    assert spaced != html
+    animals = _run("city_chiba-2", spaced).animals
+    assert [a["shelter_date"] for a in animals] == ["令和8年10月1日", "令和8年9月29日"]
+    assert [a["id"] for a in animals] == [a["id"] for a in _run("city_chiba-2", html).animals]
+
+
 def test_chiba_2_second_cat_has_no_photo_and_banner_is_not_an_animal():
     res = _run("city_chiba-2", _fixture("t518_chiba-2.html"))
     assert [a["management_no"] for a in res.animals] == ["26100101", "26092901"]

@@ -128,7 +128,7 @@ FIELDS = [
     ("note", "メモ"),
 ]
 # 表に出しても意味の無い値（「性別: 不明」「毛色: -」）
-EMPTY_VALS = {"", "-", "ー", "不明", "不詳", "その他", "なし", "無", "無し"}
+EMPTY_VALS = {"", "-", "ー", "?", "？", "不明", "不詳", "その他", "なし", "無", "無し"}
 PREF_ORDER = [
     "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
     "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
@@ -667,6 +667,11 @@ def link_site(a: dict[str, Any] | None) -> str:
     return str((a or {}).get("_link_site") or "自治体のページ")
 
 
+def pdf_mark(url: str) -> str:
+    """掲載元へのリンクの文の後ろに足す印。押すと PDF が開く URL なら「（PDF）」、ほかは空（POLICY.md 方針 63。2026-12-29 の決定）。"""
+    return "（PDF）" if re.search(r"\.pdf(?:[?#]|$)", url, re.I) else ""
+
+
 def source_link_word(s: dict[str, Any]) -> str:
     """情報源の一覧のリンクの語。台帳の link_label があればそれ、無ければ「（link_site）へ」、link_site も無ければ「自治体のページ」。"""
     if s.get("link_label"):
@@ -682,7 +687,7 @@ def placeholder(a: dict[str, Any] | None = None, *, small: bool = False, button_
     shown = "写真は自治体の<br>ページでご確認<br>ください" if small else esc(msg)
     if button_url:   # ボタン（リンク）を含むので role="img" にしない
         return (f'<div class="ph">{PH_DOTS}<span>{shown}</span><a class="ph-btn" href="{esc(button_url)}" rel="noopener" '
-                f'target="_blank">{esc(link_site(a))}で写真を見る ↗</a></div>')
+                f'target="_blank">{esc(link_site(a))}で写真を見る{pdf_mark(button_url)} ↗</a></div>')
     return f'<div class="ph" role="img" aria-label="{msg}">{PH_DOTS}<span>{shown}</span></div>'
 
 
@@ -724,7 +729,7 @@ def photo_credit(data: dict[str, Any], a: dict[str, Any]) -> str:
         return ""
     label, uri, name = lic
     src = safe_url(a.get("source_url"))
-    who = f'<a href="{esc(src)}" rel="noopener" target="_blank">{esc(name)}</a>' if src else esc(name)
+    who = f'<a href="{esc(src)}" rel="noopener" target="_blank">{esc(name)}{pdf_mark(src)}</a>' if src else esc(name)
     link = f'<a href="{esc(uri)}" rel="license noopener" target="_blank">{esc(label)}</a>'
     return f'<p class="photo-credit">{PHOTO_CREDIT_TEMPLATE.format(who=who, license=link)}</p>\n'
 
@@ -964,7 +969,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
     # 迷子情報の子は今のまま（POLICY.md 方針 63。2026-12-06）
     adoption = kind == "adoption"
     if adoption and src:
-        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a))} ↗</a>'
+        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a))}{pdf_mark(src)} ↗</a>'
         actions.append(f'<p class="action-note">{ADOPTION_NOTE_TEMPLATE.format(link=link)}</p>')
     if tel:
         actions.append(f'<a class="btn-primary" href="{esc(tel)}">{"問い合わせ先 " if operator else ""}{esc(phone)} に電話する</a>')
@@ -974,7 +979,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
         )
     elif not adoption:
         actions.append(
-            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a)) if a.get("_link_site") else "自治体の公式ページ"}を見る ↗</a>'
+            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a)) if a.get("_link_site") else "自治体の公式ページ"}を見る{pdf_mark(src)} ↗</a>'
         )
     # 「迎える準備」枠（広告）は里親募集の子だけ。保護中・迷子・探してます の子は飼い主の元に帰るかもしれない（T506）
     # 自治体が広告を断った掲載元（台帳の no_ads）の子には出さない（2026-12-28）
@@ -1058,7 +1063,7 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
         for s in by_pref[p]:
             status = str(s.get("status") or "")
             url = safe_url(s.get("url"))
-            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(source_link_word(s))}</a>' if url else ""
+            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(source_link_word(s))}{pdf_mark(url)}</a>' if url else ""
             kind = KINDS.get(str(s.get("kind")), "")
             sp = source_species(s)
             if status == "ok":
@@ -1348,7 +1353,7 @@ p{margin:.4em 0}
 .attr{display:inline-flex;align-items:center;font-size:12px;color:#334155;background:#f1f5f9;border-radius:5px;padding:1px 7px;line-height:1.45;overflow-wrap:anywhere}
 .card-muni{display:flex;align-items:flex-start;gap:5px;line-height:1.4;font-size:.8rem;color:var(--mute);margin:0}
 .ico{width:14px;height:14px;flex:none;margin-top:2px;color:var(--mute)}
-.card-note{font-size:.8rem;color:var(--mute);background:#f8fafc;border-radius:6px;padding:4px 8px;margin:2px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.card-note{font-size:.8rem;color:var(--mute);background:#f8fafc;border-radius:6px;border:solid transparent;border-width:4px 8px;margin:2px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* カード: 2 列（スマホ 2 列・600px 以上 3 列。写真が上） */
 .animal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media (min-width:600px){.animal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
