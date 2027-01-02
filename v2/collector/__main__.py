@@ -199,7 +199,7 @@ def cmd_repair(args: argparse.Namespace) -> int:
 
 
 def cmd_propose(args: argparse.Namespace) -> int:
-    """data/proposals の案を draft PR にする。merge はオーナー。"""
+    """data/proposals の案を draft PR にする。merge はしない。"""
     from .propose import propose
 
     return propose(dry_run=args.dry_run)
@@ -253,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--claude", action="store_true",
                    help="AI を Claude API にする（夜の修復と同じ。agy は使わない。Keychain の鍵を使い、Max プランの API クレジットから引かれる。--dry-run でも呼ぶ）")
     a.set_defaults(fn=cmd_repair)
-    a = sub.add_parser("propose", help="data/proposals の案を draft PR にする（作業用 clone から。merge はオーナー）")
+    a = sub.add_parser("propose", help="data/proposals の案を draft PR にする（作業用 clone から。merge はしない）")
     a.add_argument("--dry-run", action="store_true", help="PR にする予定の案を表示するだけ")
     a.set_defaults(fn=cmd_propose)
     args = p.parse_args(argv)

@@ -97,6 +97,11 @@ def context_hash() -> str:
     return h.hexdigest()[:16]
 
 
+def text_hash(recipe_text: str) -> str:
+    """レシピの文字列のハッシュ。下書き PR の案に、もとにしたレシピとして書く（propose.py が、main で変わっていないかを見る）。"""
+    return hashlib.sha256(recipe_text.encode()).hexdigest()[:16]
+
+
 def recipe_hash(path: Path) -> str:
     """その掲載元の今のレシピのハッシュ。指紋の ctx に足す（AI に渡す今のレシピを人が直したら、隔離も proposed も解く）。"""
     try:

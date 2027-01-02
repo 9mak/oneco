@@ -1,9 +1,10 @@
 """data/proposals/*.yaml（AI が書いたレシピ案）を draft PR にする（W006 T619）。
 
 本番 clone には書かない。作業用 clone（ONECO_REPAIR_CLONE、既定 <v2>/../.repair-clone）で
-origin/main から repair/<slug>（日付なし。同じ slug は常に同じブランチ）を切り、案を v2/recipes/<slug>.yaml に置いて push → gh pr create --draft。
+origin/main から repair/<slug>（日付なし。同じ slug は常に同じブランチ）を切り、台帳がその掲載元に使うレシピへ案を置いて push → gh pr create --draft。
+開いたままの PR があれば、main から作り直して新しい案に替える（W006 T704。人のコミットがあるブランチと、draft を外した PR には触らない）。
 0 頭の文の案（W006 T671）はファイルを置き換えず、origin/main のレシピに文だけを足す（差分は足す文の行だけ）。
-PR の merge はしない（オーナーが差分を見て merge したときだけ翌日の収集から本番に入る。採らないなら close）。
+PR の merge はしない（差分を元のページと見比べた人が merge する。翌日の収集から本番に入る。採らないなら close）。
 """
 
 from __future__ import annotations
@@ -24,8 +25,10 @@ from . import claude_fallback
 from .ai_repair import _SAFE_SLUG, PROPOSALS_DIR
 from .empty_proposal import insert_texts, quoted, read_info
 from .registry import ROOT, load_sources
+from .repair_gate import text_hash
 
 MAX_PR_PER_RUN = 5
+DRAFT, ZERO_TEXT = "のレシピ案", "に 0 頭の文を足す案"   # PR の題名の終わり。開いている PR がどちらかも、これで見分ける
 JST = timezone(timedelta(hours=9))
 
 
@@ -83,24 +86,24 @@ def _ensure_clone(clone: Path) -> None:
 RECOVERED_STATUSES = frozenset({"ok", "empty"})
 
 
-def latest_status(slug: str, report_dir: Path) -> str | None:
-    """その slug の最新の report（data/report-YYYY-MM-DD.json のうち日付が最も新しいもの）の status。
-    AI が直したレシピで子を載せた晩（ai_fixed。T704）は、レシピの正本が直っていないので failed。
-    report が無い・読めない・slug が載っていないときは None（判断材料が無いので止めない）。"""
+def _latest_row(slug: str, report_dir: Path) -> dict[str, Any]:
+    """その slug の最新の report（data/report-YYYY-MM-DD.json のうち日付が最も新しいもの）の行。
+    report が無い・読めない・slug が載っていないときは空（判断材料が無いので止めない）。"""
     reports = sorted(report_dir.glob("report-*.json")) if report_dir.is_dir() else []
     if not reports:
-        return None
+        return {}
     try:
         rows = json.loads(reports[-1].read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return None
-    if not isinstance(rows, list):
-        return None
-    for row in rows:
-        if isinstance(row, dict) and row.get("slug") == slug:
-            status = "failed" if row.get("ai_fixed") else row.get("status")
-            return status if isinstance(status, str) else None
-    return None
+        return {}
+    return next((r for r in rows if isinstance(r, dict) and r.get("slug") == slug), {}) if isinstance(rows, list) else {}
+
+
+def latest_status(slug: str, report_dir: Path) -> str | None:
+    """最新の report の status。AI が直したレシピで子を載せた晩（ai_fixed。T704）は、レシピの正本が直っていないので failed。無ければ None。"""
+    row = _latest_row(slug, report_dir)
+    status = "failed" if row.get("ai_fixed") else row.get("status")
+    return status if isinstance(status, str) else None
 
 
 def _differs(proposal: Path, recipe: Path) -> bool:
@@ -141,9 +144,9 @@ def _adoption_line(text: str) -> str:
     return m.group(1) if m else ""
 
 
-def _pr_body(slug: str, name: str, why: str, count: str, note: str, adoption: str = "", writer: str = "agy") -> str:
+def _pr_body(slug: str, name: str, why: str, count: str, note: str, adoption: str = "", writer: str = "agy", url: str = "", day: str = "") -> str:
     return (
-        f"slug: {slug}\n自治体: {name}\n元の失敗理由: {why}\n新レシピで取れた頭数: {count}\n"
+        f"slug: {slug}\n自治体: {name}\n入口のページ: {url or '(不明)'}\n案を書いた晩: {day or '(不明)'}\n元の失敗理由: {why}\n新レシピで取れた頭数: {count}\n"
         f"採用条件: {adoption or '(不明)'}\n\n"
         "merge すれば翌日の収集から本番に入る。採らないなら close。\n"
         "（案の先頭の `# proposal:` コメントは手がかり。差分を見て判断する）\n\n"
@@ -172,7 +175,7 @@ def _empty_pr_body(slug: str, name: str, why: str, info: dict[str, Any], writer:
         "merge する前に、元のページを開いて人が確かめること:\n"
         "- 文が「この掲載元に子がいない」という意味か。休止・点検・移転のお知らせや、別の区分の文なら採らない\n"
         "- ページのほかの所に、読めていない子が載っていないか\n\n"
-        "merge すれば翌日の収集から 0 頭になり、読めない通知が止まる。採らないなら close（同じページの間、AI は呼ばない）。\n"
+        "merge すれば翌日の収集から 0 頭になり、読めない通知が止まる。採らないなら close（同じ案は 2 度作らない）。\n"
     )
 
 
@@ -187,11 +190,20 @@ def _notify(msg: str) -> None:
         print(f"-- Discord に送れなかった: {e}")
 
 
-def _to_stale(proposal: Path, day: str) -> None:
-    """古くなった案を proposals/stale/ へ移す。"""
-    stale = proposal.parent / "stale"
-    stale.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(proposal), str(stale / f"{proposal.stem}-{day}.yaml"))
+def _put_away(proposal: Path, where: str, day: str) -> None:
+    """済んだ案を proposals/done/ へ、古くなった案を proposals/stale/ へ移す。同じ日の 2 つ目からは、後ろに番号を付ける。"""
+    to = proposal.parent / where
+    to.mkdir(parents=True, exist_ok=True)
+    n = len(list(to.glob(f"{proposal.stem}-{day}*.yaml")))
+    shutil.move(str(proposal), str(to / f"{proposal.stem}-{day}{f'-{n + 1}' if n else ''}.yaml"))
+
+
+def _same_on(clone: Path, commit: str, rel: str, text: str) -> bool:
+    """そのコミットのレシピが、コメントのほかは案と同じか。"""
+    try:
+        return bool(yaml.safe_load(_run(["git", "-C", str(clone), "show", f"{commit}:v2/{rel}"])) == yaml.safe_load(text))
+    except (StepError, yaml.YAMLError):
+        return False
 
 
 def propose(
@@ -211,6 +223,7 @@ def propose(
     sources = load_sources()
     names = {s.slug: s.name for s in sources}
     recipes = {s.slug: s.recipe for s in sources}
+    urls = {s.slug: s.url for s in sources}
     clone = clone_dir()
     made = 0
     failed = 0
@@ -226,8 +239,7 @@ def propose(
             print(f"{slug}: 案の 2 行目が読めないので飛ばす: {e}")
             failed += 1
             continue
-        # 1 つのレシピを使う掲載元が複数あることがある。0 頭の文は、台帳がその掲載元に使うレシピへ足す
-        rel = (recipes.get(slug) if empty else None) or f"recipes/{slug}.yaml"
+        rel = recipes.get(slug) or f"recipes/{slug}.yaml"   # 台帳がその掲載元に使うレシピ（別の名前のこともある）
         if not _differs(f, ROOT / rel):
             print(f"{slug}: 本番レシピと同じ内容なので飛ばす")
             continue
@@ -235,7 +247,13 @@ def propose(
         if status in RECOVERED_STATUSES:
             print(f"{slug}: 最新の status が {status} に戻っているので PR にしない（案は古い）")
             if not dry_run:
-                _to_stale(f, day)
+                _put_away(f, "stale", day)
+            continue
+        row = _latest_row(slug, rdir)
+        if empty and (row.get("ai_fixed") or (row.get("ai_read") or {}).get("state") == "animals"):
+            print(f"{slug}: AI が子を見つけたので、0 頭の文を足す PR にしない（案は古い）")
+            if not dry_run:
+                _put_away(f, "stale", day)
             continue
         if made >= MAX_PR_PER_RUN:
             print(f"{slug}: 1 回の PR は最大 {MAX_PR_PER_RUN} 件。残りは次回")
@@ -244,44 +262,47 @@ def propose(
         name = names.get(slug, slug)
         why, count, note = _header_info(text)
         writer = _writer(text)
-        what = "に 0 頭の文を足す案" if empty else "のレシピ案"
+        base = re.search(r"^# base: (\S+)$", text, re.M)   # 案のもとにした、そのときのレシピ
+        what = ZERO_TEXT if empty else DRAFT
         if dry_run:
             print(f"{slug}: PR を作る予定（{branch}・{count} 頭）")
             made += 1
             continue
         try:
             _ensure_clone(clone)
-            if _run(
-                [
-                    "gh",
-                    "pr",
-                    "list",
-                    "--head",
-                    branch,
-                    "--state",
-                    "open",
-                    "--json",
-                    "url",
-                    "-q",
-                    ".[].url",
-                ],
-                cwd=clone,
-            ).strip():
+            # よその fork にも同じ名前のブランチを作れるので、このリポジトリから出した PR だけを見る
+            query = ["--state", "open", "--json", "url,isDraft,title,isCrossRepository",
+                     "-q", '.[] | select(.isCrossRepository | not) | "\\(.url)\\t\\(.isDraft)\\t\\(.title)"']
+            url, _, seen = _run(["gh", "pr", "list", "--head", branch, *query], cwd=clone).partition("\n")[0].partition("\t")
+            # 0 頭の文の案と普通の案は、互いに上書きしない。draft でなくなった PR は人が merge に進めたもので、替えると、見ていない案が入る
+            if url and (empty or not (seen.startswith("true\t") and seen.endswith(DRAFT))):
                 print(f"{slug}: open な PR が既にある。飛ばす")
                 continue
             c = str(clone)
             # --prune: close した PR のブランチをリモートで消すと、手元の origin/repair/<slug> が古い情報として残り、
             # 次の --force-with-lease が stale info で失敗する（2026-11-06 pref_hiroshima-1）。消えた参照をここで掃除する
             _run(_git("-C", c, "fetch", "--prune", "origin"))
+            theirs = _run(["git", "-C", c, "for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"]).strip()
+            subjects = _run(["git", "-C", c, "log", "--format=%s", f"origin/main..{theirs}"]).splitlines() if theirs else []
+            if any(not s.startswith(f"v2 repair: {slug} ") for s in subjects):
+                if url:
+                    print(f"{slug}: {branch} に人のコミットがあるので触らない")
+                else:   # ブランチを消すまで、新しい案がずっと PR にならない
+                    _notify(f"レシピ案を PR にできない: {branch} に人のコミットが残っている（{name}）。要らなければ、このブランチを消す")
+                continue
             _run(["git", "-C", c, "checkout", "-B", branch, "origin/main"])
             dest = clone / "v2" / rel
             if empty:
                 merged = insert_texts(dest.read_text(encoding="utf-8"), empty["texts"])
                 if yaml.safe_load(merged) != yaml.safe_load(text):
                     print(f"{slug}: 案を確かめた後に main のレシピが変わったので PR にしない（案は古い）")
-                    _to_stale(f, day)
+                    _put_away(f, "stale", day)
                     continue
                 dest.write_text(merged, encoding="utf-8")
+            elif base and not (dest.exists() and base.group(1) == text_hash(dest.read_text(encoding="utf-8"))):   # PR にすると、人の直しを消す差分になる
+                print(f"{slug}: 案を書いた後に main のレシピが変わったので PR にしない（案は古い）")
+                _put_away(f, "stale", day)
+                continue
             else:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, dest)
@@ -289,33 +310,25 @@ def propose(
             _run(
                 ["git", "-C", c, "commit", "-m", f"v2 repair: {slug} {what}（{'agy' if writer == 'agy' else 'claude'}・{count} 頭）"]
             )
-            _run(
-                _git("-C", c, "push", "--force-with-lease", "-u", "origin", branch)
-            )  # 前回（close 済み）の同名ブランチを上書き
-            out = _run(
-                [
-                    "gh",
-                    "pr",
-                    "create",
-                    "--draft",
-                    "--title",
-                    f"v2 repair: {name}（{slug}）{what}",
-                    "--body",
-                    _empty_pr_body(slug, name, why, empty, writer)
-                    if empty
-                    else _pr_body(slug, name, why, count, note, _adoption_line(text), writer),
-                ],
-                cwd=clone,
-            )
+            if not (url and _same_on(clone, theirs, rel, text)):   # 開いている PR と同じ中身なら、自動試験をやり直させない
+                lease = f"--force-with-lease={branch}:{theirs}" if theirs else "--force-with-lease"   # 確かめたコミットの上にだけ
+                _run(_git("-C", c, "push", lease, "-u", "origin", branch))   # 前回（close 済み）の同名ブランチも上書き
+            night = re.search(r"run の日付 (\S+?)・", text)
+            body = _empty_pr_body(slug, name, why, empty, writer) if empty else _pr_body(
+                slug, name, why, count, note, _adoption_line(text), writer, urls.get(slug, ""), night.group(1) if night else "")
+            title = f"v2 repair: {name}（{slug}）{what}"
+            renewed = bool(url)
+            if url:   # gh pr edit は project の欄も読みに行き、専用のトークンでは断られる
+                _run(["gh", "api", "-X", "PATCH", f"repos/{{owner}}/{{repo}}/pulls/{url.rsplit('/', 1)[-1]}", "-f", f"title={title}", "-f", f"body={body}"], cwd=clone)
+            else:
+                out = _run(["gh", "pr", "create", "--draft", "--title", title, "--body", body], cwd=clone).strip()
+                url = out.splitlines()[-1] if out else "(URL 不明)"
         except Exception as e:  # main のレシピが壊れている日も含めて、1 件の失敗で後ろの案を止めない
             print(f"{slug}: PR を作れなかった。飛ばす: {e}")
             failed += 1
             continue
         made += 1
-        url = out.strip().splitlines()[-1] if out.strip() else "(URL 不明)"
-        done = pdir / "done"
-        done.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(f), str(done / f"{slug}-{day}.yaml"))
-        _notify(f"0 頭の文を足す案 PR: {url}（{name}）{quoted(empty['texts'])}" if empty else f"レシピ案 PR: {url}（{name}）")
+        _put_away(f, "done", day)
+        _notify(f"0 頭の文を足す案 PR: {url}（{name}）{quoted(empty['texts'])}" if empty else f"レシピ案 PR{'（新しい案に替えた）' if renewed else ''}: {url}（{name}）")
     print(f"propose: PR {made} 件" + (f"・失敗 {failed} 件" if failed else ""))
     return 1 if failed else 0

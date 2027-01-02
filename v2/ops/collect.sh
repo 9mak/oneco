@@ -79,7 +79,7 @@ step run "$PY" -m collector run
 # 2. 通知（直近の report を見て、異常があるときだけ Discord に送る。長い日は最大 5 通）
 step notify "$PY" -m collector notify
 
-# 2b. AI が書いたレシピ案（data/proposals）を draft PR にする。merge はオーナー（ONECO_AI_REPAIR=1 のときだけ）
+# 2b. AI が書いたレシピ案（data/proposals）を draft PR にする。merge はしない（ONECO_AI_REPAIR=1 のときだけ）
 if [ "${ONECO_AI_REPAIR:-}" = "1" ]; then
   step propose "$PY" -m collector propose
 fi

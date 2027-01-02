@@ -109,6 +109,15 @@ def test_a_page_that_was_not_shown_stops_the_zero(night, need, status):
     assert len(night.asked) == 2 and "AI がほかのページも見たいと答えた" in night.why("2026-12-02")
 
 
+def test_a_night_that_stopped_halfway_is_not_zero_after_the_second_question(tmp_path, monkeypatch):
+    """AI の求めたページは開けても、レシピが辿る途中で止まって開いていないページは残っている。"""
+    night = FixNight(tmp_path, monkeypatch, _src(tmp_path, recipe=LIST))
+    night.run("2026-12-01", {URL: _entry(f"1={C1}"), C1: _child(1)})
+    page = _entry(f"1={C1}").replace("</main>", f"<p>{NEW}</p><p><a href='list2.html'>一覧</a></p></main>")
+    night.run("2026-12-02", {URL: page, MORE: _page(text="お知らせ")}, WANT, status={C1: 403}, again=_answer(quote=NEW))
+    assert len(night.asked) == 2 and "ページを辿る途中で止まり" in night.why("2026-12-02")
+
+
 def test_the_watch_still_tells_when_a_page_was_not_shown(night):
     """0 頭のまま本文が変わった晩。見せられなかったページがあれば、2 回目の「いない」で知らせを止めない。"""
     for day in ("2026-12-02", "2026-12-03", "2026-12-09"):   # 0 頭に変わってから 7 日は、本文が変わっても見ない
@@ -147,13 +156,15 @@ def test_the_watch_keeps_what_the_first_answer_found(night):
     assert len(night.asked) == 2 and night.state()["ai_saw"] == "2026-12-02" and "26-0102" in night.message("2026-12-02")
 
 
-@pytest.mark.parametrize("path, asked", [("/other/", 1), ("/other/?p=2", 1), ("/other/26-0102.html", 1), ("/stopped/26-0102.html", 1), ("/others.html", 2), ("/cats/?p=2", 2), ("/pets/list2.html", 2)],
-                         ids=["入口", "入口の 2 ページ目", "入口の下", "止めている行の入口の下", "名前が似たページ", "今夜読む行の 2 ページ目", "自分のページ"])
+@pytest.mark.parametrize("path, asked", [("/other/", 1), ("/other/?p=2", 1), ("/other/26-0102.html", 1), ("/stopped/26-0102.html", 1), ("/cats/", 1), ("/others.html", 2), ("/cats/?p=2", 2), ("/pets/list2.html", 2)],
+                         ids=["入口", "入口の 2 ページ目", "入口の下", "止めている行の入口の下", "今夜読む行の入口", "名前が似たページ", "今夜読む行の 2 ページ目", "自分のページ"])
 def test_pages_below_the_entry_of_a_row_we_do_not_read_are_not_opened(tmp_path, monkeypatch, path, asked):
     """リンクだけ載せる行（断られた自治体も）の子は、ほかの行からも読まない。自分の入口がその下にある行は、自分のページを開ける。"""
-    rows = [_src(tmp_path, slug=slug, url=f"{HOST}{entry}") for slug, entry in (("w2", "/other/"), ("w3", "/"), ("w4", "/cats/"), ("w5", "/stopped/"))]
-    rows[0].mode = rows[1].mode = "link_only"
-    rows[3].enabled = False
+    entries = (f"{HOST}/other/", f"{HOST}/", "https://www.other.example.com/cats/", f"{HOST}/cats/", f"{HOST}/stopped/")
+    rows = [_src(tmp_path, slug=f"r{n}", url=url) for n, url in enumerate(entries)]
+    for r in rows[:3]:
+        r.mode = "link_only"
+    rows[4].enabled = False
     night = FixNight(tmp_path, monkeypatch, _src(tmp_path))
     monkeypatch.setattr(night_fix, "load_sources", lambda: [*night.sources, *rows])
     night.run("2026-12-01", ANIMALS)

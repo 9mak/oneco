@@ -478,9 +478,17 @@ def _traces(docs: list[Doc], saved: list[Doc], known: list[Doc], animals: list[d
     return why
 
 
+class Zero(NamedTuple):
+    """AI の「いない」を確かめた結果。"""
+
+    why_not: list[str]   # 0 頭にしない理由。空なら 0 頭にしてよい
+    text: str = ""       # 引用のうち、「いない」の根拠になると確かめられたもの（レシピの 0 頭の文に足せる）
+    saved: str = ""      # 見比べた、子がいた日のページの置き場（last_ok か last_fix）
+
+
 def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: list[Doc], *, own: int, complete: bool, cut: bool,
-                 read_today: bool, data_dir: Path, date: str) -> list[str]:
-    """AI が「いない」と答えた掲載元を 0 頭にしない理由。空なら 0 頭にしてよい。own は docs のうち、レシピが開いたページの数（後ろは AI の
+                 read_today: bool, data_dir: Path, date: str) -> Zero:
+    """AI が「いない」と答えた掲載元を 0 頭にしない理由を集める。own は docs のうち、レシピが開いたページの数（後ろは AI の
     求めで開いたページ）、complete は辿るページを最後まで開けたか、cut はページを途中で切って渡したか、read_today は同じ日にもう読めているか。"""
     why = _doubts(answer, docs, cut)
     if not AI_ZERO:
@@ -498,9 +506,9 @@ def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: l
         info, saved = empty_proposal.saved_docs(last.pages if last else data_dir / "last_ok", source.slug, recipe)
     except Exception:
         log.exception("%s: 子がいた日の控えを読めない", source.slug)
-        return [*why, "子がいた日のページの控えを読めない"]
+        return Zero([*why, "子がいた日のページの控えを読めない"])
     if last is None or not saved:
-        return [*why, "子がいた日のページの控えが無い"]
+        return Zero([*why, "子がいた日のページの控えが無い"])
     if str(info["date"]) < last.day:
         why.append(f"子がいた日のページの控えが、最後に子がいた {last.day} より古い")
     pages = [_lines(d) for d in docs]
@@ -513,7 +521,7 @@ def why_not_zero(source: Source, recipe: Recipe, answer: dict[str, Any], docs: l
     why += _traces(docs, saved, [] if said else saved, last.animals, done, recipe)
     if not last.zero_since and (n := _unmarked(last.animals)):
         why.append(f"前にいた子のうち、番号も写真も無くて照らし合わせられない子が {n} 頭")
-    return why
+    return Zero(why, "" if said else answer["quote"], last.pages.name)
 
 
 # --- 1 回の問い -------------------------------------------------------------------------------
@@ -577,6 +585,7 @@ def _open_more(answer: dict[str, Any], docs: list[Doc], pages: Any) -> list[str]
 def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: bool, data_dir: Path, date: str,
          question: claude_fallback.Ask, watched: bool = False, more: Callable[..., Any] | None = None) -> dict[str, Any]:
     """聞いて確かめた結果。state は animals・none・notice・unclear・failed（聞けなかった）。zero なら 0 頭にしてよい。例外は投げない。
+    zero_text は「いない」の根拠になると確かめた文、zero_saved は見比べた子がいた日のページの置き場（0 頭の文を足す下書きに使う）。
     more は、AI が「ほかのページも見たい」と答えたときに、そのページを開く役を作る関数（night_fix.Pages）。開けたら、もう 1 回だけ聞く。
     watched はレシピで 0 頭と読めた晩。確かめ（why_not）は、0 頭にするためではなく、知らせを止めるために使う。
     animals の why_not は、一覧が途中までかもしれない理由と、答えが食い違う所（空でなければ、直したレシピの物差しに使わない）。"""
@@ -613,8 +622,8 @@ def read(source: Source, rec: RecordingFetcher, *, complete: bool, read_today: b
         elif a["state"] == "none" and watched:
             out["why_not"] = why_not_sure(source, recipe, a, docs, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
         elif a["state"] == "none":
-            out["why_not"] = why_not_zero(source, recipe, a, docs, own=own, complete=complete, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
-            out["zero"] = not out["why_not"]
+            z = why_not_zero(source, recipe, a, docs, own=own, complete=complete, cut=cut, read_today=read_today, data_dir=data_dir, date=date)
+            out.update(why_not=z.why_not, zero=not z.why_not, zero_text=z.text, zero_saved=z.saved)
     except claude_fallback.RepairError as e:
         costs.append(getattr(e, "usage_note", ""))
         out.update(state="failed", reason=str(e))

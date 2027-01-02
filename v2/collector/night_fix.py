@@ -26,7 +26,7 @@ from urllib.parse import unquote, urlsplit
 
 from soupsieve import SelectorSyntaxError
 
-from . import claude_fallback, night_ask
+from . import claude_fallback, empty_proposal, night_ask
 from .ai_repair import (
     _escape_untrusted,
     _load_raw,
@@ -36,7 +36,6 @@ from .ai_repair import (
     extract_yaml,
     write_proposal,
 )
-from .empty_proposal import saved_docs
 from .errors import ErrorInfo, host_of
 from .extract import FIELD_NAMES, Result, build, page_text
 from .fetch import FetchError, Page, decode
@@ -318,7 +317,7 @@ class Case:
         self.recipe_yaml = source.recipe_path.read_text(encoding="utf-8")
         self.raw = _load_raw(self.recipe_yaml) or {}
         self.recipe = Recipe.load(source.recipe_path)
-        self.saved, saved = saved_docs(data_dir / "last_ok", source.slug, self.recipe)
+        self.saved, saved = empty_proposal.saved_docs(data_dir / "last_ok", source.slug, self.recipe)
         self.saved_docs = saved
         self.before = _try(source, self.recipe, load_replay(data_dir / "last_ok", source.slug)) if saved else None   # 子がいた日の、今のレシピの読み
         self.pages = Pages(source, rec, self.recipe.encoding, {host_of(d.url) for d in saved}, until)
@@ -489,18 +488,51 @@ def has_draft(data_dir: Path, source: Source) -> bool:
     return AI_FIX and _kept(data_dir, source) is not None
 
 
+def _shared(source: Source) -> bool:
+    """同じレシピを使う掲載元がほかにもあるか。あれば、直すと、ほかの掲載元の読み方も変わる。"""
+    return any(o.slug != source.slug and o.recipe_path == source.recipe_path for o in load_sources())
+
+
 def _leave_draft(case: Case, v: Verdict, date: str, error: str, model: str) -> str:
     """下書き PR のもとを置く（propose.py が PR にする）。置かなかったときは、その理由。"""
     s = case.source
-    if any(o.slug != s.slug and o.recipe_path == s.recipe_path for o in load_sources()):
+    if _shared(s):
         return "同じレシピを使う掲載元がほかにもあるので、下書き PR は作らない"
-    note = page_text("。".join(["この案で読めた子を、その晩のサイトに載せた", *v.notes]), 300)
-    head = _proposal_header(error, date, note, len(v.read.result.animals) if v.read and v.read.result else 0, " ".join(v.adoption.split()), "claude", model)
+    note = page_text("。".join(["AI が書き写した今夜の一覧と、1 頭ずつ合った案", *v.notes]), 300)
+    head = _proposal_header(error, date, note, len(v.read.result.animals) if v.read and v.read.result else 0, " ".join(v.adoption.split()), "claude", model,
+                            base=case.recipe_yaml)
     try:
         write_proposal(case.data_dir / "proposals", s.slug, head + v.recipe_yaml, next(iter(case.rec.pages.values())).html)
     except Exception as e:
         log.exception("%s: 下書きを置けない", s.slug)
         return f"下書きを置けなかった（{type(e).__name__}: {e}）"
+    return ""
+
+
+def leave_zero_text(source: Source, rec: RecordingFetcher, r: dict[str, Any], *, error: str, data_dir: Path, date: str) -> str:
+    """AI の「いない」の根拠になった文を、今のレシピの 0 頭の文に足す下書き PR のもとを置く。r は night_ask.read の結果。AI は呼ばない。
+    置かなかったときは、その理由。前に PR にしたのと同じ案は、何も言わずに置かない（まだ開いているか、人が採らなかった）。"""
+    if not r["zero_text"]:
+        return "0 頭の根拠が、残っている子の「決まりました」などで、足せる文が無い"
+    if part := night_ask._weak(night_ask._flat(r["zero_text"]), source):   # 「おりません」だけを足すと、「窓口に職員はおりません」でも 0 頭になる
+        return f"引用が文の一部だけで、0 頭の文にできない（{part}）"
+    if _shared(source):
+        return "同じレシピを使う掲載元がほかにもある"
+    root = data_dir / "proposals"
+    try:
+        recipe = Recipe.load(source.recipe_path)
+        pages: Any = Pages(source, rec, recipe.encoding, set(), until=0)   # 今夜開いたページだけ。新しくは開かない
+        text, info = empty_proposal.check(source, source.recipe_path.read_text(encoding="utf-8"), dataclasses.replace(recipe, empty_text=[r["zero_text"]]),
+                                          pages, data_dir / r["zero_saved"])
+        if any(_load_raw(p.read_text(encoding="utf-8")) == _load_raw(text) for p in (root / "done").glob(f"{source.slug}-*.yaml")):
+            return ""
+        head = _proposal_header(error, date, page_text(r["reason"], 300), llm="claude", empty=info)
+        write_proposal(root, source.slug, head + text, next(iter(rec.pages.values())).html)
+    except empty_proposal.EmptyProposalError as e:
+        return str(e)
+    except Exception as e:
+        log.exception("%s: 0 頭の文の下書きを置けない", source.slug)
+        return f"{type(e).__name__}: {e}"
     return ""
 
 
