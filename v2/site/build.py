@@ -123,6 +123,7 @@ FIELDS = [
     ("age", "年齢"),
     ("shelter_date", "保護日"),
     ("location", "保護・発見場所"),
+    ("kept_at", "今いる場所"),
     ("management_no", "管理番号"),
     ("note", "メモ"),
 ]

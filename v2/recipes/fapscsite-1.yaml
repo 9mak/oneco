@@ -25,7 +25,8 @@ fields:
   management_no: {selector: "h2.entry-title", regex: '管理番号[:：]\s*([A-Za-z0-9.~～\-①②③➀➁➂]+)'}   # 「No.7F-6-2迷い猫を保護しています。」のように題が続く投稿は番号の部分だけ
   detail: {selector: "a[href*='/lost_animal/']", attr: href}
   shelter_date: {label: "保護日"}
-  location: {join: [{label: ["保護エリア", "収容場所"]}, {label: "保護した場所"}]}   # センターの公示は「敦賀市 沢」（保護エリア + 保護した場所）、一般の方の保護情報は「保護主宅（福井エリア）　問い合わせ先：本所」
+  location: {join: [{label: "保護エリア"}, {label: "保護した場所"}]}   # 「敦賀市 沢」。一般の方の保護情報には無い
+  kept_at: {label: "収容場所"}   # 「本所」「嶺南支所（敦賀市）」。一般の方の保護情報は「保護主宅（福井エリア）　問い合わせ先：本所」
   breed: {label: "品種"}
   sex: {label: "性別"}
   age: {label: "年齢"}

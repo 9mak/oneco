@@ -17,7 +17,7 @@ row_filter:
 image: {selector: "img[src*='w=1024']@src"}
 fields:
   management_no: {regex: "No\\s*\\.\\s*(\\S+)"}
-  location: {regex: "No\\s*\\.\\s*\\S+\\s+(\\S*(?:支所|本所)\\S*)"}
+  kept_at: {regex: "No\\s*\\.\\s*\\S+\\s+(\\S*(?:支所|本所)\\S*)"}
   breed: {regex: "No\\s*\\.\\s*\\S+\\s+\\S+\\s+(\\S+)"}
   color: {regex: "No\\s*\\.\\s*\\S+\\s+\\S+\\s+\\S+\\s+(\\S+)"}
   sex: {regex: "No\\s*\\.\\s*\\S+(?:\\s+\\S+){3}\\s+(オス|メス)"}

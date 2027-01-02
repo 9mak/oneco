@@ -250,9 +250,9 @@ def tolerance_range(base: int) -> tuple[int, int]:
 
 # --- 値の検査（W006 T634・改善 4。反証 critique 1-4・1-7・2-4 で直した版） ----------------------------------
 # 件数と必須項目だけでは、値が壊れた案（豊田 #76: location が見出し行の語、広島 #84: location に日付）を止められない。
-# 見るのは location・breed・color・sex・size の 5 項目だけ。note・age は自由文で、見出しの語や日付が正しく入る
+# 見るのは location・kept_at・breed・color・sex・size の 6 項目だけ。note・age は自由文で、見出しの語や日付が正しく入る
 # （2026-11-05 の公開データ 199 slug・2,212 頭で、note・age まで広げると 55 slug の正しい値に当たった）。
-VALUE_FIELDS = ("location", "breed", "color", "sex", "size")
+VALUE_FIELDS = ("location", "kept_at", "breed", "color", "sex", "size")
 # 値が見出しの語そのもの、または見出しの語で始まるときだけ当てる（途中に出る語は当てない。山梨の「全体の毛色は黒で…」、
 # 長野市の「…小さいレモンほどの大きさ」、横須賀の「MIX(品種不明)」は正しい値）。長い語を先に並べる
 HEADING_WORDS = (
@@ -480,6 +480,7 @@ _COMPARE_FIELDS = (
     "shelter_date",
     "note",
     "location",
+    "kept_at",
     "image_url",
     "species",
 )

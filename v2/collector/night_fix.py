@@ -379,11 +379,11 @@ class Case:
         many = len(there) * 2 > len(res.animals)   # 半分を超えるなら、隣の節を読んだ案
         bad = [*adoption.violations, *told.bad, *(f"{w}を読んだ: {x}" for w, x in said if many), *left_out, *strays]
         as_read = [dict(a) for a in res.animals]
-        if not bad:   # 一覧で確かめられた値だけを出す。備考と、子ごとの電話は比べられないので、備考は出さず、電話は台帳のものにする
+        if not bad:   # 一覧で確かめられた値だけを出す。備考・今いる場所・子ごとの電話は比べられないので、備考と今いる場所は出さず、電話は台帳のものにする
             for a, values in told.hide:
                 a.update(values)
             for a in res.animals:
-                a.update(note=None, phone=self.source.phone)
+                a.update(note=None, kept_at=None, phone=self.source.phone)
             res.animals[:] = [a for a in res.animals if a["id"] not in there]   # 同じ子を、違う区分で 2 か所に出さない
         return Verdict(text, bad, [*(f"{w}なので、こちらには載せていない: {x}" for w, x in said), *told.notes, *about_zero, *notes], adoption.line(), read, as_read)
 

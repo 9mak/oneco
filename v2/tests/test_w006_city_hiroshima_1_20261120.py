@@ -98,6 +98,7 @@ def test_today_page_reads_same_dog_id_and_fields():
         "shelter_date": "令和8年11月9日",
         "note": "マイクロチップなし",
         "location": "安芸区中野東5丁目",
+        "kept_at": None,
     }
 
 

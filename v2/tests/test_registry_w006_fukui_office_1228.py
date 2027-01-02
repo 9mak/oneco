@@ -128,4 +128,4 @@ def test_saved_pages_split_into_the_same_animals_as_before(name: str, main: str,
     if main_nos is not None:
         assert (na, nb) == (main_nos, branch_nos)
     else:
-        assert nb and all("支所" in x["location"] for x in b) and not any("支所" in x["location"] for x in a)
+        assert nb and all("支所" in x["kept_at"] for x in b) and not any("支所" in x["kept_at"] for x in a)
