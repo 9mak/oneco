@@ -184,6 +184,15 @@ def _empty_or_closed(row: Row, f: dict[str, str | None], img_abs: str | None) ->
     return not img_abs and _described(f) < 2
 
 
+_PLAIN_NO = re.compile(r"\s*\d+(?:\s*[-‐‑−–—ー－]\s*\d+)*\s*")   # 「3」「9-3-5」。0 頭の雛形に残る「8-3-」「R4-」「c-1」「n--1」には当たらない
+
+
+def _numbered(row: Row, f: dict[str, str | None]) -> bool:
+    """番号が数字とハイフンだけの 1 桁（番号が 1 から始まる掲載元の「3」「9-3-5」）で、種類・毛色・性別などが 2 つ以上読めている行。
+    番号だけが先に入った空の行と、掲載が終わった行は動物にしない。"""
+    return bool(_PLAIN_NO.fullmatch(f.get("management_no") or "")) and not _empty_or_closed(row, f, None)
+
+
 def _own_page(row: Row, f: dict[str, str | None]) -> bool:
     """follow・follow_all で辿った文書を丸ごと 1 行（rows: body。個体ページ 1 枚 = 1 頭）で読んだ行で、種類・毛色・性別などが
     2 つ以上読めている。その文書を個体ページ（detail）とみなす（熊本市 迷子猫 2026-12-16: 写真が無く保護日が「12月上旬」の子を
@@ -337,16 +346,23 @@ def _all_excluded_evidence(recipe: Recipe, docs: list[Doc]) -> tuple[str | None,
     html_docs = [d for d in docs if getattr(d, "soup", None) is not None]
     groups = _label_groups(recipe)
     seen_headings: set[str] = set()
+
+    def known(heads: set[str]) -> bool:
+        return sum(1 for g in groups if any(lb in h for lb in g for h in heads)) * 2 >= len(groups)
+
+    def headed(table: list[list[str]]) -> bool:
+        return any(known({_norm_label(c) for c in row if c}) for row in table[:5])   # 見出しの上に別の行が付く表もある（_pdf_rows と同じ範囲）
+
     if groups:
-        for d in html_docs:
+        for d in docs:
             for row in extract_rows(recipe, d):
-                if row.el is None:
-                    continue
-                heads = _table_headings(row.el)
+                # PDF の表の行は、見出し名 → 値 を持っている（"0"・"1"… の列番号は見出しに数えない）
+                heads = _table_headings(row.el) if row.el is not None else {_norm_label(k) for k in row.cells or {} if not k.isdigit()}
                 seen_headings |= heads
-                hit = sum(1 for g in groups if any(lb in h for lb in g for h in heads))
-                if hit * 2 >= len(groups):
-                    return "all_excluded+headings", ""
+                if known(heads):
+                    if all(headed(t) for x in docs for t in x.pdf_tables or []):
+                        return "all_excluded+headings", ""
+                    return None, "全行除外だが、見出しの行が無い表がある（次のページへ続く表なら、1 行目の子が見出しとして消えている）"
     exp = "・".join(sorted(expected_labels(recipe))) or "なし"
     act = "・".join(sorted(seen_headings)) or "なし"
     reasons = [f"全行除外だが見出しの項目名が一致しない（期待 {exp}・実際 {act}）"]
@@ -514,7 +530,7 @@ def build(source: Source, recipe: Recipe, docs: list[Doc], visited: list[Doc] | 
             dv = f.pop("detail", None)   # 個体ページの URL（相対可）。写真の無い子でも個体ページがあれば動物とみなす
             if dv is None and _own_page(row, f):
                 dv = doc.url
-            has_key = looks_like_mgmt(f.get("management_no")) or looks_like_date(f.get("shelter_date")) or bool(dv)
+            has_key = looks_like_mgmt(f.get("management_no")) or looks_like_date(f.get("shelter_date")) or bool(dv) or _numbered(row, f)
             if not img_abs and not has_key:
                 res.dropped.append(Dropped("写真も管理番号も収容日も個体ページも無い", row.text()[:80]))
                 continue

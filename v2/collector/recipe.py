@@ -1161,7 +1161,8 @@ def field_value(spec: Any, row: Row) -> str | None:
     elif row.cells is not None:
         if "header" in spec:
             key = str(spec["header"]).replace(" ", "")
-            val = next((v for k, v in row.cells.items() if key in k), None)
+            # 見出しが丸ごと同じ列を先に読む（神奈川県の PDF の「保護/目撃」は、左の「保護/目撃日」にも含まれる）。無ければ語を含む最初の列
+            val = row.cells[key] if key in row.cells else next((v for k, v in row.cells.items() if key in k), None)
         elif "index" in spec:
             val = row.cells.get(str(spec["index"]))
         elif "label" in spec:
