@@ -248,3 +248,14 @@ def test_ai_repair_may_not_loosen_text_lacks_unless():
         )
         == []
     )
+
+
+@pytest.mark.parametrize("slug", BOARDS)
+def test_posts_that_say_it_is_not_protected_are_dropped(slug):
+    """「保護ではないのですが、…いました」も、見かけただけの投稿（2027-01-02 の No.107）。同じ投稿が「保護しました」なら今までどおり載せる。"""
+    old = "保護をした訳ではないのですが、ここ1週間程、特に夜間学校の前に座っているのを見かけます"
+    html = _fx("26222")
+    assert old in html
+    assert _build(slug, "26222", html.replace(old, "保護ではないのですが、店の裏の付近にいました")) == []
+    (a,) = _build(slug, "26222", html.replace(old, "店の裏の付近にいたので保護しました"))
+    assert a["management_no"].endswith("保護No.102")
