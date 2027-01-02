@@ -59,7 +59,7 @@ def test_dog_today_reads_two_pages_28_dogs():
     animals = c.result.animals
     assert len(animals) == 28  # ページの「28件中 1～20件目」+「28件中 21～28件目」
     first = animals[0]
-    assert first["management_no"] == "AM00199" and first["location"] == "天草保健所"
+    assert first["management_no"] == "AM00199" and (first["location"], first["kept_at"]) == (None, "天草保健所")
     assert first["phone"] == "0969-23-0299" and first["shelter_date"]
     assert all(a["management_no"] and a["species"] == "dog" for a in animals)
     assert len({a["id"] for a in animals}) == 28

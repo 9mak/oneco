@@ -23,6 +23,6 @@ fields:
   age: {label: "年齢"}
   size: {label: "体格"}
   color: {label: "毛種／毛色"}
-  location: {label: "収容場所"}
+  kept_at: {label: "収容場所"}
   note: {label: "その他"}
   office: {label: "収容場所"}   # 本所と嶺南支所の行の振り分け用で出力しない

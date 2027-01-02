@@ -10,7 +10,8 @@ fields:
   sex: {label: "性別"}
   age: {label: "特徴", regex: "(\\d+歳(?:\\d+(?:か月|ヶ月|ヵ月|カ月|ケ月))?|(?<=推定)\\d+(?:か月|ヶ月|ヵ月|カ月|ケ月)半?齢?)"}   # 「推定1か月半齢」も（2026-11-07）
   note: {label: "特徴"}
-  location: {label: "収容場所", default: "横須賀市動物愛護センター"}
+  location: {label: "収容場所"}   # 同じサイトの保護のページでは、見つかった場所の欄。譲渡のページには今この欄が無い
+  kept_at: {default: "横須賀市動物愛護センター"}
 species:
   from: text
   allow_other: true   # species=mixed（犬/猫以外も想定）なので other を落とさない

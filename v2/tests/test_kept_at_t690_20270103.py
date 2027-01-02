@@ -20,9 +20,12 @@ from collector.ai_repair import _diff_animals, heading_in_values
 from collector.extract import build
 from collector.members import split_members
 from collector.recipe import Doc, Recipe
-from collector.registry import ROOT, Source
+from collector.registry import ROOT, Source, load_sources
 from test_night_ask_t704_20261230 import RECIPE, URL, _li, _page, _src
 from test_night_fix_run_t704_20261231 import FIXED, FixNight, _cards, _draft, _found
+
+FIX = ROOT / "tests" / "fixtures"
+SOURCES = {s.slug: s for s in load_sources(ROOT / "registry" / "sources.yaml")}
 
 
 def _build(html: str, source: Source, recipe: Recipe) -> list[dict[str, Any]]:
@@ -33,6 +36,15 @@ def _rows(html: str, species: str = "dog", **fields: str) -> list[dict[str, Any]
     """項目ごとの正規表現を書いたレシピで、ul の li を読む。"""
     src = Source(slug="x", name="x", municipality="x", prefecture="東京都", url=URL, kind="sheltered", species=species)
     return _build(f"<ul>{html}</ul>", src, Recipe.from_dict({"rows": "li", "fields": {k: {"regex": v} for k, v in fields.items()}}))
+
+
+def _read(slug: str, html: str) -> list[dict[str, Any]]:
+    src = SOURCES[slug]
+    return _build(html, src, Recipe.load(src.recipe_path))
+
+
+def _fx(name: str) -> str:
+    return (FIX / name).read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- 読み取り
@@ -91,6 +103,43 @@ def test_the_site_shows_it_under_its_own_name() -> None:
     assert list(got)[:3] == ["保護日", "保護・発見場所", "今いる場所"]
     assert (got["保護・発見場所"], got["今いる場所"]) == ("山鹿市", "山鹿保健所")
     assert "今いる場所" not in table(kept_at=None) and "保護・発見場所" not in table(location=None)
+
+
+# ---------------------------------------------------------------- 施設の名前を「保護・発見場所」に入れていた掲載元
+
+@pytest.mark.parametrize("slug", [f"kumamoto_doubutuaigo-{i}" for i in (1, 2, 7, 8, 9, 10)])
+def test_kumamoto(slug: str) -> None:
+    html = ('<ul class="list-4col"><li><a href="/animals/detail/1"><img src="/a.jpg"></a><dl><dt>収容日</dt><dd>2026年10月30日</dd><dt>種類</dt><dd>雑種</dd>'
+            "<dt>性別</dt><dd>オス</dd><dt>個体管理ナンバー</dt><dd>AM00199</dd><dt>保健所</dt><dd>天草保健所</dd><dt>電話番号</dt><dd>0969-23-0299</dd></dl></li></ul>")
+    (a,) = _read(slug, html)
+    assert (a["location"], a["kept_at"], a["phone"]) == (None, "天草保健所", "0969-23-0299")
+
+
+def test_fukui_tells_where_it_was_found_and_where_it_is() -> None:
+    page = _fx("t519v_g3_fapscsite1_today.html")
+    assert [(a["management_no"], a["location"], a["kept_at"]) for a in _read("fapscsite-1", page)[:2]] == [
+        ("HD26378", "坂井市 坂井町田島窪", "本所"), ("No.8T-10-4", None, "保護主宅(丹南エリア) 問い合わせ先:本所")]
+    assert [(a["location"], a["kept_at"]) for a in _read("fapscsite-1_reinan", page)] == [("敦賀市 沢", "嶺南支所(敦賀市)")]
+    page = _fx("w006_fapscsite-2_p2_20261107.html")
+    both = _read("fapscsite-2", page) + _read("fapscsite-2_reinan", page)
+    assert both and all(a["location"] is None and a["kept_at"] for a in both)
+
+
+def test_aichi() -> None:
+    html = ('<html><body><div>No . 尾263012 尾張支所(一宮市) 雑種 白黒 オス 4.20kg 10歳5ヵ月 特徴 人なつこい 管理番号 x</div>'
+            '<img src="https://x.example/y.jpg?w=1024"><a>猫の飼い方講習会へ</a></body></html>')
+    (a,) = _read("wannyan_navi_aichi", html)
+    assert (a["location"], a["kept_at"], a["breed"], a["management_no"]) == (None, "尾張支所(一宮市)", "雑種", "尾263012")
+
+
+@pytest.mark.parametrize("slug", ["yokosuka_doubutu-4", "yokosuka_doubutu-5", "yokosuka_doubutu-6"])
+@pytest.mark.parametrize("found", [None, "本町"])
+def test_yokosuka(slug: str, found: str | None) -> None:
+    # 同じサイトの保護のページでは「収容場所」は見つかった場所（本町など）。譲渡のページには今この欄が無い
+    cells = [("整理番号", "26-111"), ("分類", "猫(譲渡)"), ("種類", "MIX"), ("性別", "オス"), *([("収容場所", found)] if found else [])]
+    rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in cells)
+    (a,) = _read(slug, f'<html><body><div id="photos"><img src="a.jpg"></div><table>{rows}</table></body></html>')
+    assert (a["location"], a["kept_at"]) == (found, "横須賀市動物愛護センター")
 
 
 # ---------------------------------------------------------------- 夜に AI が直す案
