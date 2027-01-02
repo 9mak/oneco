@@ -79,6 +79,17 @@ def test_the_two_places_count_as_one_when_rows_that_are_not_animals_are_dropped(
     assert len(got) == n
 
 
+@pytest.mark.parametrize(("words", "n"), [("種類 雑種 収容先 本所", 1), ("場所 北町 収容先 本所", 0)])
+def test_the_place_also_counts_once_for_a_page_of_its_own(words: str, n: int) -> None:
+    """一覧から辿った 1 頭 1 枚のページ。写真も番号も日も無くても、種類と場所（今いる場所でもよい）が読めれば載せる。"""
+    src = Source(slug="x", name="x", municipality="x", prefecture="東京都", url=URL, kind="sheltered", species="dog")
+    recipe = Recipe.from_dict({"rows": "body", "fields": {k: {"regex": v} for k, v in (
+        ("breed", r"種類 (\S+)"), ("location", r"場所 (\S+)"), ("kept_at", r"収容先 (\S+)"))}})
+    html = f"<html><body><p>{words}</p></body></html>"
+    got = build(src, recipe, [Doc(url=f"{URL}1.html", html=html, soup=BeautifulSoup(html, "lxml"), parent_url=URL)]).animals
+    assert [(a["source_url"], a["kept_at"]) for a in got] == [(f"{URL}1.html", "本所")] * n
+
+
 def test_animals_of_one_post_each_get_their_own_facility() -> None:
     got = split_members({"name": "みき、まる", "kept_at": "みき→本所　まる→支所"}, "")
     assert got is not None and [(m.fields["name"], m.fields["kept_at"]) for m in got] == [("みき", "本所"), ("まる", "支所")]
@@ -123,6 +134,13 @@ def test_fukui_tells_where_it_was_found_and_where_it_is() -> None:
     page = _fx("w006_fapscsite-2_p2_20261107.html")
     both = _read("fapscsite-2", page) + _read("fapscsite-2_reinan", page)
     assert both and all(a["location"] is None and a["kept_at"] for a in both)
+
+
+@pytest.mark.parametrize(("slug", "office"), [("fapscsite-1", "本所"), ("fapscsite-1_reinan", "嶺南支所(敦賀市)")])
+def test_fukui_leaves_the_place_blank_when_only_the_facility_is_written(slug: str, office: str) -> None:
+    html = ('<article class="animal-item animal_kind-dog"><h2 class="entry-title">管理番号:HD26001</h2><dl class="spec">'
+            f"<dt>収容場所</dt><dd>{office}</dd><dt>品種</dt><dd>雑種</dd></dl></article>")
+    assert [(a["location"], a["kept_at"]) for a in _read(slug, html)] == [(None, office)]
 
 
 def test_aichi() -> None:
