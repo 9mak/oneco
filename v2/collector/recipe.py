@@ -34,6 +34,7 @@ _JUNK_IMAGE = re.compile(
     r"header|footer|nav|menu|line\.|dot\.|bg_|_bg|pixel|1x1|tracking|counter|sns|facebook|twitter|"
     r"line_|instagram|youtube|\.svg$|loading|print|mail\.|tel\.|map\.|pdf\.|zoom|"
     r"search(?=[^/]*$)|"   # 検索ボタン。ファイル名にだけ効かせる（町田市は写真が search_cat.images/ 配下にある）
+    r"(?:^|/)new\.gif|"   # 新着の印（鳥取県・埼玉県）。ファイル名がちょうど new.gif のときだけ（千葉県の 25198makoto.new2.jpg は写真）
     r"noimage|no[-_]?image|no[-_]?photo|nophoto|no[-_]?gazou|placeholder|dummy|junbichu|準備中)",   # 「写真なし」のプレースホルダ（山梨 noimage01.jpg・千葉県 no_gazou.png 等）
     re.I,
 )
