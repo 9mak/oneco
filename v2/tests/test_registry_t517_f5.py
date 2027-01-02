@@ -127,7 +127,7 @@ def _osaka_table(date: str) -> str:
 
 
 def test_osaka_shelter_date_western_and_japanese_eras():
-    for date, want in (("2026年10月3日", "2026年10月3日"), ("令和8年10月3日", "令和8年10月3日"), ("令和 8 年 10 月 3 日", "令和 8 年 10 月 3 日")):
+    for date, want in (("2026年10月3日", "2026年10月3日"), ("令和8年10月3日", "令和8年10月3日"), ("令和 8 年 10 月 3 日", "令和8年10月3日")):
         _, res = _run("pref_osaka", {OSAKA: f"<html><body><h4>猫</h4>{_osaka_table(date)}</body></html>"})
         assert [(a["species"], a["shelter_date"], a["location"]) for a in res.animals] == [("cat", want, "守口市竜田通")], date
 

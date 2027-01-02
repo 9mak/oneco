@@ -295,11 +295,16 @@ INLINE_TAGS = frozenset({
 })
 
 
+# 途中に空白や改行のある年月日（千葉市「令和 8年12月18日」、高崎市「令和7年5月27<br>日」）
+_SPACED_DATE = re.compile(r"(?:(?:(?:令和|平成|[RH])\s*)?\d{1,4}\s*年\s*)?\d{1,2}\s*月\s*\d{1,2}\s*日")
+
+
 def visible_text(el: Tag) -> str:
     """要素の文字。get_text(" ", strip=True) と同じだが、インライン要素の境目には空白を入れない。
 
     ブロック要素（td・th・li・p・div・dt・dd・h1-6 等）・br・img の境目と、元の HTML にある空白は
     今まで通り空白 1 つ（「犬」「オス」が別のセルなら「犬 オス」のまま）。文字列ごとの前後の空白は落とす。
+    年月日の途中の空白は詰める（最初の空白までを取る label や regex が、日付の途中で切れないように）。
     """
     parts: list[str] = []
     gap = False     # 次の文字列との間に空白を入れるか
@@ -329,7 +334,7 @@ def visible_text(el: Tag) -> str:
                 parts.append(" " if gap or s[0] != t[0] else "")
             parts.append(t)
             gap = s[-1] != t[-1]
-    return "".join(parts)
+    return _SPACED_DATE.sub(lambda m: "".join(m[0].split()), "".join(parts))
 
 
 # --- セレクタ -----------------------------------------------------------------

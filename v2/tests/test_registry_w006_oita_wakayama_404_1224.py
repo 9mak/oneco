@@ -108,7 +108,7 @@ def test_day_with_a_dog_reads_the_dog_from_the_ari_page() -> None:
     a = c.result.animals[0]
     keys = ("species", "sex", "location", "shelter_date", "breed", "age", "size", "color", "note")
     assert {k: a.get(k) for k in keys} == {
-        "species": "dog", "sex": "オス", "location": "新宮市 熊野川町", "shelter_date": "令和8年 12月23日",
+        "species": "dog", "sex": "オス", "location": "新宮市 熊野川町", "shelter_date": "令和8年12月23日",
         "breed": "雑種", "age": "成", "size": "中", "color": "茶", "note": "赤の 首輪"}
     assert a["image_url"] == f"{BASE}/hukushi/eisei/d00157479_d/img/003_s.jpg"
     assert a["source_url"] == ARI   # 子の出典は、子が載っている一覧のページ

@@ -5,6 +5,7 @@ Gemini の 1 次判定（軽い項目の欠け）を実ページで確かめて�
 """
 
 import dataclasses
+import re
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -113,6 +114,15 @@ def test_machida_other_color_with_inner_colons():
     animals = _animals("city_machida-4", _fx("w006c_city_machida-4_20261107.html"))
     sinamon = [a for a in animals if a.get("breed") == "シナモン文鳥"]
     assert "頭頂部、尾羽:焦げ茶色 体:薄茶色 頬:白色" in [a.get("color") for a in sinamon]
+
+
+def test_machida_children_do_not_disappear_when_the_date_has_a_space():
+    # 写真も番号も無い子は日付が読めないと載らない。「2026年7月 3日」と空白が入った日も、同じ子が同じ ID で残る
+    html = _fx("w006c_city_machida-4_20261107.html")
+    spaced = re.sub(r"(\d年\d+月)(\d+日)", r"\1 \2", html)
+    assert spaced != html
+    assert ([(a["id"], a["shelter_date"]) for a in _animals("city_machida-4", spaced)]
+            == [(a["id"], a["shelter_date"]) for a in _animals("city_machida-4", html)])
 
 
 # --- 熊本市 city_kumamoto-1: 保護日（「保護日時」でなく「保護日」） -------------------------------------------
