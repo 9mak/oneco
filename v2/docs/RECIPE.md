@@ -366,7 +366,7 @@ pdf:
   mode: table              # table: 表の 1 行 = 1 頭。 text: 文字列を regex で分割
   header_row: 0            # table のとき、見出し行の位置
 fields:
-  management_no: {header: "管理番号"}   # 見出し名で列を指す
+  management_no: {header: "管理番号"}   # 見出し名で列を指す。見出しが丸ごと同じ列があればその列、無ければこの語を含む最初の列
   sex: {header: "性別"}
   shelter_date: {header: "収容日"}
 ```
