@@ -388,10 +388,11 @@ def _repair_phase(report: list[dict[str, Any]], events: list[dict[str, Any]],
             _record_skip(out_dir, date, run_id, s.slug, reason, err, sha)
             log.info("%-28s %s", s.slug, row["repair"])
             continue
-        attempt: dict[str, Any] = {}
-        st, ask = state["sources"].get(s.slug, {}), claude_ask
-        if claude_ask and st.get("repair", {}).get("tries"):   # 前の晩に直せなかった
-            ask = partial(claude_ask, effort=claude_fallback.EFFORT_AGAIN)
+        st, ask, effort = state["sources"].get(s.slug, {}), claude_ask, claude_fallback.EFFORT
+        if claude_ask and st.get("repair", {}).get("tries"):   # 前の晩に直せなかった（読めた晩に state から消える）。毎晩変わるページがあるので、同じ失敗かは見ない
+            effort = claude_fallback.EFFORT_AGAIN
+            ask = partial(claude_ask, effort=effort)
+        attempt: dict[str, Any] = {"effort": effort}
         r = repair(s, fetcher=_Until(fetcher, until), error=err, last_ok_dir=out_dir / "last_ok",  # type: ignore[arg-type]
                    last_ok_count=st.get("last_ok_count"), attempt=attempt, claude_ask=ask, zero_ok=read is None)
         _record_attempt(out_dir, date, run_id, s.slug, r, err, attempt)

@@ -121,13 +121,15 @@ def test_the_draft_only_repair_goes_to_max_the_night_after_it_failed(night, monk
 
     monkeypatch.setattr(claude_fallback, "default_ask", lambda: ask)
     monkeypatch.setattr(ai_repair, "repair", repair)
-    page, partly = _cards("26-0102"), _found("26-0102", need=("/p2.html",))   # 一覧が途中までの晩は、前からの修復だけが動く
+    partly = _found("26-0102", need=("/p2.html",))   # 一覧が途中までの晩は、前からの修復だけが動く
     night.run("2026-12-01", ANIMALS)
-    night.run("2026-12-02", page, partly)
-    night.run("2026-12-03", page, partly)
+    night.run("2026-12-02", _cards("26-0102", text="12月2日 更新"), partly)
+    night.run("2026-12-03", _cards("26-0102", text="12月3日 更新"), partly)   # 毎晩変わるページでも、直せなかった次の晩は深くする
     night.run("2026-12-04", ANIMALS)   # 読めた
-    night.run("2026-12-05", page, partly)
+    night.run("2026-12-05", _cards("26-0102", text="12月5日 更新"), partly)
     assert efforts == ["high", "max", "high"] and results == []
+    kept = [yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted((night.data / "repair_attempts").glob("*/w1-*.yaml"))]
+    assert [(k["date"], k["effort"]) for k in kept if k.get("called")] == [("2026-12-02", "high"), ("2026-12-03", "max"), ("2026-12-05", "high")]
 
 
 def test_the_draft_only_repair_without_a_key_is_called_as_before(night, monkeypatch):
