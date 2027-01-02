@@ -347,11 +347,10 @@ def _all_excluded_evidence(recipe: Recipe, docs: list[Doc]) -> tuple[str | None,
     groups = _label_groups(recipe)
     seen_headings: set[str] = set()
     if groups:
-        for d in html_docs:
+        for d in docs:
             for row in extract_rows(recipe, d):
-                if row.el is None:
-                    continue
-                heads = _table_headings(row.el)
+                # PDF の表の行は、見出し名 → 値 を持っている（"0"・"1"… の列番号は見出しに数えない）
+                heads = _table_headings(row.el) if row.el is not None else {_norm_label(k) for k in row.cells or {} if not k.isdigit()}
                 seen_headings |= heads
                 hit = sum(1 for g in groups if any(lb in h for lb in g for h in heads))
                 if hit * 2 >= len(groups):
