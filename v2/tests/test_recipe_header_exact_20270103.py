@@ -19,3 +19,8 @@ CELLS = {"0": "12月23日", "保護/目撃日": "12月23日", "1": "目撃情報
 def test_the_column_with_the_same_heading_comes_first(header: str, value: str | None) -> None:
     row = Row(doc=Doc(url="https://example.invalid/x.pdf"), cells=dict(CELLS))
     assert field_value({"header": header}, row) == value
+
+
+def test_an_empty_cell_of_that_column_stays_empty() -> None:
+    row = Row(doc=Doc(url="https://example.invalid/x.pdf"), cells={**CELLS, "保護/目撃": ""})
+    assert not field_value({"header": "保護/目撃"}, row)   # 左の「保護/目撃日」の日付で埋めない

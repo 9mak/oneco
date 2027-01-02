@@ -38,7 +38,7 @@ def test_a_finished_row_is_not_listed_again_by_its_number() -> None:
     assert res.animals == [] and [d.reason for d in res.dropped] == ["写真も管理番号も収容日も個体ページも無い"]
 
 
-@pytest.mark.parametrize(("no", "kept"), [("9-3-5", True), ("3", True), ("9-3-", False), ("R4-", False), ("c-1", False), ("n--1", False)])
+@pytest.mark.parametrize(("no", "kept"), [("9-3-5", True), ("3", True), ("9-3-", False), ("R4-", False), ("R4", False), ("c-1", False), ("n--1", False)])
 def test_html_rows_follow_the_same_rule(no: str, kept: bool) -> None:
     """0 頭の雛形には、番号の頭（9-3-・R4-）や「c-1」「n--1」と前の子の項目が残る（山口県・秋田市・福島県）。数字とハイフンだけで数字で終わる番号だけを認める。"""
     cells = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in (("番号", no), ("保護日", ""), ("品種", "雑種"), ("毛色", "茶"), ("場所", "試験市")))
