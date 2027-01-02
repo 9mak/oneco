@@ -666,6 +666,11 @@ def link_site(a: dict[str, Any] | None) -> str:
     return str((a or {}).get("_link_site") or "自治体のページ")
 
 
+def pdf_mark(url: str) -> str:
+    """掲載元へのリンクの文の後ろに足す印。押すと PDF が開く URL なら「（PDF）」、ほかは空（POLICY.md 方針 63。2026-12-29 の決定）。"""
+    return "（PDF）" if re.search(r"\.pdf(?:[?#]|$)", url, re.I) else ""
+
+
 def source_link_word(s: dict[str, Any]) -> str:
     """情報源の一覧のリンクの語。台帳の link_label があればそれ、無ければ「（link_site）へ」、link_site も無ければ「自治体のページ」。"""
     if s.get("link_label"):
@@ -681,7 +686,7 @@ def placeholder(a: dict[str, Any] | None = None, *, small: bool = False, button_
     shown = "写真は自治体の<br>ページでご確認<br>ください" if small else esc(msg)
     if button_url:   # ボタン（リンク）を含むので role="img" にしない
         return (f'<div class="ph">{PH_DOTS}<span>{shown}</span><a class="ph-btn" href="{esc(button_url)}" rel="noopener" '
-                f'target="_blank">{esc(link_site(a))}で写真を見る ↗</a></div>')
+                f'target="_blank">{esc(link_site(a))}で写真を見る{pdf_mark(button_url)} ↗</a></div>')
     return f'<div class="ph" role="img" aria-label="{msg}">{PH_DOTS}<span>{shown}</span></div>'
 
 
@@ -723,7 +728,7 @@ def photo_credit(data: dict[str, Any], a: dict[str, Any]) -> str:
         return ""
     label, uri, name = lic
     src = safe_url(a.get("source_url"))
-    who = f'<a href="{esc(src)}" rel="noopener" target="_blank">{esc(name)}</a>' if src else esc(name)
+    who = f'<a href="{esc(src)}" rel="noopener" target="_blank">{esc(name)}{pdf_mark(src)}</a>' if src else esc(name)
     link = f'<a href="{esc(uri)}" rel="license noopener" target="_blank">{esc(label)}</a>'
     return f'<p class="photo-credit">{PHOTO_CREDIT_TEMPLATE.format(who=who, license=link)}</p>\n'
 
@@ -963,7 +968,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
     # 迷子情報の子は今のまま（POLICY.md 方針 63。2026-12-06）
     adoption = kind == "adoption"
     if adoption and src:
-        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a))} ↗</a>'
+        link = f'<a class="action-link" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a))}{pdf_mark(src)} ↗</a>'
         actions.append(f'<p class="action-note">{ADOPTION_NOTE_TEMPLATE.format(link=link)}</p>')
     if tel:
         actions.append(f'<a class="btn-primary" href="{esc(tel)}">{"問い合わせ先 " if operator else ""}{esc(phone)} に電話する</a>')
@@ -973,7 +978,7 @@ def build_animal(cfg: dict[str, Any], data: dict[str, Any], a: dict[str, Any]) -
         )
     elif not adoption:
         actions.append(
-            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a)) if a.get("_link_site") else "自治体の公式ページ"}を見る ↗</a>'
+            f'<a class="btn-secondary" href="{esc(src)}" rel="noopener" target="_blank">{esc(link_site(a)) if a.get("_link_site") else "自治体の公式ページ"}を見る{pdf_mark(src)} ↗</a>'
         )
     # 「迎える準備」枠（広告）は里親募集の子だけ。保護中・迷子・探してます の子は飼い主の元に帰るかもしれない（T506）
     # 自治体が広告を断った掲載元（台帳の no_ads）の子には出さない（2026-12-28）
@@ -1057,7 +1062,7 @@ def build_sources(cfg: dict[str, Any], data: dict[str, Any]) -> str:
         for s in by_pref[p]:
             status = str(s.get("status") or "")
             url = safe_url(s.get("url"))
-            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(source_link_word(s))}</a>' if url else ""
+            link = f'<a href="{esc(url)}" rel="noopener" target="_blank">{esc(source_link_word(s))}{pdf_mark(url)}</a>' if url else ""
             kind = KINDS.get(str(s.get("kind")), "")
             sp = source_species(s)
             if status == "ok":
