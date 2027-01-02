@@ -1,17 +1,23 @@
-# 熊本県動愛 センター譲渡猫（保健所・センター収容猫の譲渡情報）。
-# 2026-10-04: 保健所の名前（kept_at）を label から selector に変更。label 方式は値（水俣保健所）に「保健所」を含むと隣の値を捨てる仕様で、各保健所の行が空になっていた。
-# 一覧 ul.list-4col li = 1 頭。個別 detail ページもあるが、一覧の dl に
-# 収容日・種類・性別・個体管理ナンバー・保健所・電話番号が全て揃うため follow 不要。33 件で 2 ページ（paginate 必須）。
+# 熊本県動愛 センター譲渡猫（保健所・センター収容猫の譲渡情報）。1 頭ずつのページまで読む（2027-01-03 T715。読み方は譲渡犬の -1 と同じ）。
+# 20 件ずつのページ送りがある（2027-01-03 は 55 件で 3 ページ）。
+# 備考を載せる（預かりボランティアの家にいる子は、ここに書いてある）。個人の携帯番号が書かれた子もいるが、共通の処理（mask_contacts）で伏せる。
 steps:
   - paginate: ".paging .next a@href"
-rows: "ul.list-4col li"
-image: "img@src"
+  - follow_all: "ul.list-4col li a@href"
+    skip_errors: true   # 一覧を読んだあとに消えた子のページ（404・410）だけ飛ばす
+rows: "dl.animal-detail"
+image: "img.sp-image@src"
+id_by_management_no: ["DC", "AM", "AR", "AS", "HY", "KK", "MF", "MN", "UK", "YM", "YT"]
 fields:
-  shelter_date: {label: "収容日", regex: "(\\d{4}年\\d{1,2}月\\d{1,2}日)"}
+  name: {label: "備考", regex: "(?:愛称|呼称|名前)\\s*[:：]\\s*([^\\s。、]{1,15})(?=[\\s。、]|$)"}
+  management_no: {label: "ナンバー"}
   breed: {label: "種類"}
+  color: {label: "毛色"}
   sex: {label: "性別"}
-  management_no: {label: "個体管理ナンバー"}
-  kept_at: {selector: "dt:-soup-contains('保健所') + dd"}
-  phone: {label: "電話番号", regex: "(0\\d{1,4}-\\d{1,4}-\\d{3,4})"}   # 子ごとの収容先（保健所）の電話。2026-11-13 まで備考に出していた
-  detail: {selector: "a", attr: "href"}
+  age: {label: "年齢"}
+  location: {label: "捕獲場所"}
+  shelter_date: {label: "保護した日"}
+  kept_at: {label: "連絡先"}
+  phone: {label: "電話番号", regex: "(0\\d{1,4}-\\d{1,4}-\\d{3,4})"}   # 子ごとの保健所・センターの電話
+  note: {label: "備考"}
 empty_text: ["0件中 0～0件目を表示"]

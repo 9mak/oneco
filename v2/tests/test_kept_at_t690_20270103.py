@@ -120,8 +120,9 @@ def test_the_site_shows_it_under_its_own_name() -> None:
 
 @pytest.mark.parametrize("slug", [f"kumamoto_doubutuaigo-{i}" for i in (1, 2, 7, 8, 9, 10)])
 def test_kumamoto(slug: str) -> None:
-    html = ('<ul class="list-4col"><li><a href="/animals/detail/1"><img src="/a.jpg"></a><dl><dt>収容日</dt><dd>2026年10月30日</dd><dt>種類</dt><dd>雑種</dd>'
-            "<dt>性別</dt><dd>オス</dd><dt>個体管理ナンバー</dt><dd>AM00199</dd><dt>保健所</dt><dd>天草保健所</dd><dt>電話番号</dt><dd>0969-23-0299</dd></dl></li></ul>")
+    # 2027-01-03 から 1 頭ずつのページを読む（T715）。施設の名前は、一覧の「保健所」がそのページでは「連絡先」
+    html = ('<dl class="animal-detail"><dt>ナンバー</dt><dd>AM00199</dd><dt>写真</dt><dd><img class="sp-image" src="/a.jpg"></dd><dt>種類</dt><dd>雑種</dd>'
+            "<dt>性別</dt><dd>オス</dd><dt>保護した日</dt><dd>2026年10月30日</dd><dt>連絡先</dt><dd>天草保健所</dd><dt>電話番号</dt><dd>0969-23-0299</dd></dl>")
     (a,) = _read(slug, html)
     assert (a["location"], a["kept_at"], a["phone"]) == (None, "天草保健所", "0969-23-0299")
 

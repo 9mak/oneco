@@ -3,9 +3,12 @@
 type_id:3 は「迷子でも譲渡対象でもないが、保健所・センターで保護されている犬猫」。既存の 8 ページ（type_id:1 迷子・type_id:2 譲渡）と同じテンプレートで、
 一覧 ul.list-4col li に収容日・種類・性別・個体管理ナンバー・保健所・電話番号が揃う。区分は sheltered（保護中）。
 0 頭の日は「0件中 0～0件目を表示」（Wayback 猫 2025-09・犬 2025-04）。子のいる日（Wayback 2026-02・今日）には出ない。
+
+2027-01-03: 1 頭ずつのページまで読む形に変えた（T715）。控えは一覧だけなので、1 頭ずつのページは一覧の値から組み立てて渡す（_with_details）。
 """
 
 from pathlib import Path
+from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 from collector.extract import empty_hits
@@ -27,8 +30,21 @@ def _fx(name: str) -> str:
     return (FIX / name).read_text(encoding="utf-8")
 
 
+def _with_details(pages: dict[str, str]) -> dict[str, str]:
+    """一覧の控えに、そこに並ぶ子の 1 頭ずつのページを足す。値は一覧のもので、項目の名前だけを 1 頭ずつのページのものに替える。"""
+    names = {"収容日": "保護した日", "個体管理ナンバー": "ナンバー", "保健所": "連絡先"}
+    out = dict(pages)
+    for url, html in pages.items():
+        for li in BeautifulSoup(html, "lxml").select("ul.list-4col li"):
+            items = {dt.get_text(strip=True): dt.find_next_sibling("dd").get_text(strip=True) for dt in li.select("dt")}
+            rest = "".join(f"<dt>{names.get(k, k)}</dt><dd>{v}</dd>" for k, v in items.items())
+            photo = f'<dt>写真</dt><dd><img class="sp-image" src="{li.img["src"]}"></dd>'
+            out[urljoin(url, li.a["href"])] = f'<html><body><dl class="animal-detail">{photo}{rest}</dl></body></html>'
+    return out
+
+
 def _run(slug: str, pages: dict[str, str]) -> Collected:
-    return collect_one(SOURCES[slug], FakeFetcher(pages))
+    return collect_one(SOURCES[slug], FakeFetcher(_with_details(pages)))
 
 
 def _hits(slug: str, html: str):
