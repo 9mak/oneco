@@ -72,14 +72,16 @@ class FixNight(Night):
         super().__init__(tmp_path, monkeypatch, *sources)
         self.drafts: list[Any] = []
         self.wrote: list[str] = []   # その晩に、直す AI へ渡した文
+        self.efforts: list[str] = []   # その晩に、直す AI へ頼んだ考える深さ
         self.again: Any = None       # その晩に 2 回目を聞かれたときの答え（無ければ 1 回目と同じ）
         monkeypatch.setattr(night_fix, "AI_FIX", True)
         monkeypatch.setattr(night_fix, "default_fix", lambda: self._fix)
         monkeypatch.setattr(night_fix, "load_sources", lambda: self.sources)
 
-    def _fix(self, system: str, user: str, label: str) -> dict:
+    def _fix(self, system: str, user: str, label: str, effort: str) -> dict:
         assert system == night_fix.system()
         self.wrote.append(user)
+        self.efforts.append(effort)
         a = self.drafts.pop(0)
         if isinstance(a, Exception):
             raise a
@@ -95,6 +97,7 @@ class FixNight(Night):
 
     def run(self, date: str, pages: Any, answer: Any = None, *drafts: Any, again: Any = None, **kw: Any) -> dict[str, dict]:
         self.wrote.clear()
+        self.efforts.clear()
         self.drafts, self.again = list(drafts), again
         out = super().run(date, pages, answer, **kw)
         assert self.drafts == []   # 頼んだ回数だけ書いた
@@ -235,7 +238,7 @@ def test_why_the_saved_draft_did_not_work_is_kept(night):
     """載っていた子が消えた理由を、後から調べられるようにする。"""
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
-    night.run("2026-12-03", _cards("26-0102").replace("'cards'", "'boxes'"), _found("26-0102"), GIVE_UP)
+    night.run("2026-12-03", _cards("26-0102").replace("'cards'", "'boxes'"), _found("26-0102"), GIVE_UP, GIVE_UP)
     rec = yaml.safe_load(next((night.data / "repair_attempts" / "2026-12-03").glob("w1-fix-*.yaml")).read_text(encoding="utf-8"))
     assert rec["kept"] == {"day": "2026-12-02", "recipe": rec["kept"]["recipe"], "bad": ["今夜のページから子が 1 頭も読めない"]}
     assert "ul.cards li" in rec["kept"]["recipe"] and "直せないと答えた" in rec["why"]
@@ -421,7 +424,7 @@ def test_an_animal_that_another_source_shows_is_not_shown_twice(tmp_path, monkey
     assert sorted((a["management_no"], a["source"]) for a in night.animals("2026-12-02")) == [("26-0102", "w1"), ("26-0103", "w2"), ("26-0104", "w2")]
     assert "ほかの掲載元（w2市）が今夜載せている子なので、こちらには載せていない: 番号=26-0103" in night.message("2026-12-02") and night.row("2026-12-02")["ai_fixed"]["count"] == 1
     # 半分を超えるなら、隣の節を読んだ案。写真の無い子は番号で見る
-    night.run("2026-12-03", {URL: _page(_li("26-0104"), ul="cards"), b.url: adopt}, _found("26-0104", photo=""), GIVE_UP)
+    night.run("2026-12-03", {URL: _page(_li("26-0104"), ul="cards"), b.url: adopt}, _found("26-0104", photo=""), GIVE_UP, GIVE_UP)
     assert "ほかの掲載元（w2市）が今夜載せている子を読んだ: 番号=26-0104" in night.wrote[0] and night.numbers("2026-12-03") == ["26-0103", "26-0104"]
 
 
@@ -778,15 +781,15 @@ def test_a_long_reason_does_not_push_out_the_cost(night):
     """理由には子の値やページの文がそのまま並ぶ。通知は 1 件 500 字で切れるので、額と「もう直させない」が後ろで消えないようにする。"""
     night.run("2026-12-01", ANIMALS)
     for day in ("02", "03", "04"):
-        night.run(f"2026-12-{day}", _cards("26-0102"), _found("26-0102"), {**GIVE_UP, "reason": "一覧が画像だけで読めない。" * 60})
-        assert "一覧が画像だけ" in night.message(f"2026-12-{day}") and "（$0.39・今月 $5.00）" in night.message(f"2026-12-{day}")
+        night.run(f"2026-12-{day}", _cards("26-0102"), _found("26-0102"), *[{**GIVE_UP, "reason": "一覧が画像だけで読めない。" * 60}] * 2)
+        assert "一覧が画像だけ" in night.message(f"2026-12-{day}") and "（$0.69・今月 $5.00）" in night.message(f"2026-12-{day}")
     assert run_mod.FIX_STOPPED in night.message("2026-12-04")
 
 
 def test_a_source_read_as_zero_that_cannot_be_repaired_is_told_and_left_after_three_nights(night):
     night.run("2026-12-01", ANIMALS)
     for day in ("02", "03", "04"):
-        night.run(f"2026-12-{day}", _cards("26-0102", text=f"{OLD}（12月{day}日 更新）"), _found("26-0102"), GIVE_UP)   # 毎晩変わるページでも、数える
+        night.run(f"2026-12-{day}", _cards("26-0102", text=f"{OLD}（12月{day}日 更新）"), _found("26-0102"), GIVE_UP, GIVE_UP)   # 毎晩変わるページでも、数える
         assert "子を見つけた自治体 1 件" in night.message(f"2026-12-{day}") and "直せないと答えた" in night.message(f"2026-12-{day}")
     assert re.search(r"AI 修復を隔離した自治体 1 件（.+）\n- w1市: 0 頭と読んだが、AI が子を見つけた", night.message("2026-12-04"))
     night.run("2026-12-05", _cards("26-0102", text=OLD), _found("26-0102"))
@@ -797,7 +800,7 @@ def test_a_source_read_as_zero_that_cannot_be_repaired_is_told_and_left_after_th
 def test_a_source_where_the_ai_saw_animals_is_not_told_as_readable_again(night):
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", ZERO, _answer("unclear"))
-    night.run("2026-12-03", _cards("26-0102", text=OLD), _found("26-0102"), GIVE_UP)
+    night.run("2026-12-03", _cards("26-0102", text=OLD), _found("26-0102"), GIVE_UP, GIVE_UP)
     assert "子を見つけた自治体 1 件" in night.message("2026-12-03") and "読めるようになった" not in night.message("2026-12-03")
 
 
@@ -847,11 +850,11 @@ def test_a_night_with_a_useless_draft_is_counted_however_it_ended(night, monkeyp
 def test_the_two_repairs_are_counted_apart(night):
     """一覧が途中までの晩は、前からの修復（下書きだけ）が動く。その記録が、直せなかった晩の数を消さない。"""
     night.run("2026-12-01", ANIMALS)
-    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), GIVE_UP)
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), GIVE_UP, GIVE_UP)
     night.run("2026-12-03", _cards("26-0102"), _found("26-0102", need=("/p2.html",)))
     assert [slug for slug, _ in night.repaired] == ["w1"] and night.state()["repair"]["date"] == "2026-12-03"
-    night.run("2026-12-04", _cards("26-0102"), _found("26-0102"), GIVE_UP)
-    night.run("2026-12-05", _cards("26-0102"), _found("26-0102"), GIVE_UP)
+    night.run("2026-12-04", _cards("26-0102"), _found("26-0102"), GIVE_UP, GIVE_UP)
+    night.run("2026-12-05", _cards("26-0102"), _found("26-0102"), GIVE_UP, GIVE_UP)
     assert run_mod.FIX_STOPPED in night.refused("2026-12-05") and night.state()["repair"]["date"] == "2026-12-03"
     night.run("2026-12-06", ANIMALS)   # レシピで読めたら、どちらも忘れる
     assert not {"fix", "repair"} & set(night.state())
@@ -889,7 +892,7 @@ def test_a_saved_draft_works_even_when_there_is_no_time_or_the_source_is_quarant
     night.run("2026-12-01", ANIMALS)
     night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), _draft())
     for day in ("03", "04", "05"):
-        night.run(f"2026-12-{day}", other, _found("26-0102"), GIVE_UP)
+        night.run(f"2026-12-{day}", other, _found("26-0102"), GIVE_UP, GIVE_UP)
     assert night.state()["fix"]["quarantined"] is True
     night.run("2026-12-06", _cards("26-0102"), _found("26-0102"))
     assert night.numbers("2026-12-06") == ["26-0102"]
@@ -900,7 +903,7 @@ def test_a_saved_draft_works_even_when_there_is_no_time_or_the_source_is_quarant
 
 def test_the_words_of_the_ai_are_cleaned_before_the_notice(night):
     night.run("2026-12-01", ANIMALS)
-    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), {**GIVE_UP, "reason": "@everyone 090-1234-5678 に電話する [申込](https://form.example.net/a)"})
+    night.run("2026-12-02", _cards("26-0102"), _found("26-0102"), *[{**GIVE_UP, "reason": "@everyone 090-1234-5678 に電話する [申込](https://form.example.net/a)"}] * 2)
     msg = night.message("2026-12-02")
     assert "＠everyone" in msg and "@everyone" not in msg and "1234" not in msg
     assert "form.example.net/a" in msg and "https://form" not in msg and "](" not in msg   # 押せるリンクにしない

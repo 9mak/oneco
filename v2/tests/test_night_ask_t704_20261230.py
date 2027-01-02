@@ -709,7 +709,7 @@ def test_the_question_uses_its_own_schema_and_the_same_model_and_effort(tmp_path
     out = claude_fallback.ask("S", "U", label="w1", key="k", client_factory=factory, usage_file=tmp_path / "u.json",
                               now=datetime(2026, 12, 31), schema=night_ask.SCHEMA, done="読んだ")
     assert out["_usage_note"] == "Claude API（claude-opus-5-5）で読んだ（$0.08・今月 $0.08）"
-    assert calls[0]["output_config"] == {"effort": "max", "format": {"type": "json_schema", "schema": night_ask.SCHEMA}}
+    assert calls[0]["output_config"] == {"effort": "high", "format": {"type": "json_schema", "schema": night_ask.SCHEMA}}
     assert calls[0]["model"] == "claude-opus-5-5"
 
 

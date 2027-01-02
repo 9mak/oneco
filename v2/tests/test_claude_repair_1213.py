@@ -4,7 +4,7 @@
   12/11 の切り替えの環境変数（ONECO_CLAUDE_FALLBACK）は無くし、ONECO_AI_REPAIR=1 なら Claude API。
 - repair() は、claude_ask を渡されたら Claude API だけを使う（agy を探さない・呼ばない）。渡されなければ agy
   （手で流す `collector repair` を --claude なしで使うときだけ）。
-- モデル・使用額の記録は 12/11 のまま、effort は 12/13 夜に max、月の上限は 12/13 夜に無くした（test_claude_fallback_1211.py・test_claude_nocap_1213.py）。
+- モデル・使用額の記録は 12/11 のまま、月の上限は 12/13 夜に無くした（test_claude_fallback_1211.py・test_claude_nocap_1213.py）。effort は test_effort_t712_20270102.py。
 - 試験は本物の Claude API に届かない（conftest が default_ask と Keychain の鍵を外す）。
 """
 
