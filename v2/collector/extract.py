@@ -346,15 +346,23 @@ def _all_excluded_evidence(recipe: Recipe, docs: list[Doc]) -> tuple[str | None,
     html_docs = [d for d in docs if getattr(d, "soup", None) is not None]
     groups = _label_groups(recipe)
     seen_headings: set[str] = set()
+
+    def known(heads: set[str]) -> bool:
+        return sum(1 for g in groups if any(lb in h for lb in g for h in heads)) * 2 >= len(groups)
+
+    def headed(table: list[list[str]]) -> bool:
+        return any(known({_norm_label(c) for c in row if c}) for row in table[:5])   # 見出しの上に別の行が付く表もある（_pdf_rows と同じ範囲）
+
     if groups:
         for d in docs:
             for row in extract_rows(recipe, d):
                 # PDF の表の行は、見出し名 → 値 を持っている（"0"・"1"… の列番号は見出しに数えない）
                 heads = _table_headings(row.el) if row.el is not None else {_norm_label(k) for k in row.cells or {} if not k.isdigit()}
                 seen_headings |= heads
-                hit = sum(1 for g in groups if any(lb in h for lb in g for h in heads))
-                if hit * 2 >= len(groups):
-                    return "all_excluded+headings", ""
+                if known(heads):
+                    if all(headed(t) for x in docs for t in x.pdf_tables or []):
+                        return "all_excluded+headings", ""
+                    return None, "全行除外だが、見出しの行が無い表がある（次のページへ続く表なら、1 行目の子が見出しとして消えている）"
     exp = "・".join(sorted(expected_labels(recipe))) or "なし"
     act = "・".join(sorted(seen_headings)) or "なし"
     reasons = [f"全行除外だが見出しの項目名が一致しない（期待 {exp}・実際 {act}）"]

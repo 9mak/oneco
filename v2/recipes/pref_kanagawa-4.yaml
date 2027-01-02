@@ -10,6 +10,7 @@ pdf:
   header_row: 0
 row_filter:
   field_lacks: {sighting: ["目撃"]}   # 見かけただけの「目撃情報」の行は載せない
+  field_required: {sighting: ["保護"]}   # 「保護」と読めない行は載せない（列の名前が変わると、左の「保護/目撃日」の日付を読んで目撃情報まで載る）
 fields:
   sighting: {header: "保護/目撃"}   # 「保護」か「目撃情報」。row_filter 用で出力しない
   management_no: {header: "受付番号"}

@@ -22,8 +22,13 @@ def row(no: str, kind: str, note: str = "") -> list[str]:
 
 
 def read(slug: str, *rows: list[str], head: list[str] = HEAD) -> Any:
+    return read_pages(slug, [head, *rows])
+
+
+def read_pages(slug: str, *pages: list[list[str]]) -> Any:
+    """ページごとに 1 つの表がある PDF。"""
     src = SOURCES[slug]
-    return build(src, Recipe.load(ROOT / src.recipe), [Doc(url="https://example.invalid/x.pdf", pdf_text="x", pdf_tables=[[head, *rows]])])
+    return build(src, Recipe.load(ROOT / src.recipe), [Doc(url="https://example.invalid/x.pdf", pdf_text="x", pdf_tables=list(pages))])
 
 
 @pytest.mark.parametrize("slug", SLUGS)
@@ -44,6 +49,31 @@ def test_a_new_column_does_not_bring_the_sightings_back(slug: str) -> None:
 def test_a_day_with_only_sightings_is_zero(slug: str) -> None:
     res = read(slug, row("120", "目撃情報"), row("119", "目撃情報"))
     assert res.animals == [] and res.empty_confirmed and res.empty_evidence == "all_excluded+headings" and not res.ambiguous_empty
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_every_page_must_show_its_headings_to_be_zero(slug: str) -> None:
+    """2 ページ目の表に見出しの行が無いと、その 1 行目の子が見出しとして消える。1 ページ目が全部目撃情報でも、0 頭とは決めない。"""
+    first = [HEAD, row("120", "目撃情報")]
+    res = read_pages(slug, first, [HEAD, row("119", "目撃情報")])
+    assert res.animals == [] and res.empty_confirmed
+    res = read_pages(slug, first, [row("4", "保護")])
+    assert res.animals == [] and not res.empty_confirmed and res.ambiguous_empty and "見出しの行が無い表" in (res.ambiguous_reason or "")
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+@pytest.mark.parametrize("name", ["区分", "保護・目撃", ""])
+def test_when_the_column_is_renamed_or_gone_nothing_is_listed_and_it_is_not_zero(slug: str, name: str) -> None:
+    """「保護/目撃」の列の名前が変わった日と消えた日。部分一致で左の「保護/目撃日」の日付を読み、目撃情報も保護中として載せてしまわない。"""
+    res = read(slug, row("3", "保護"), row("120", "目撃情報"), head=[name if h == "保護/目撃" else h for h in HEAD])
+    assert res.animals == [] and not res.empty_confirmed
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+@pytest.mark.parametrize("cell", ["", "―", "目 撃 情 報"])
+def test_a_row_whose_kind_cannot_be_read_is_not_listed(slug: str, cell: str) -> None:
+    res = read(slug, row("3", "保護"), row("120", cell))
+    assert [a["management_no"] for a in res.animals] == ["3"]
 
 
 OTHER = ["番号", "日付1", "日付2", "区分", "所", "種", "色", "大きさ", "雌雄", "首輪", "備考"]
