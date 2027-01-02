@@ -11185,6 +11185,42 @@ sources:
   link_site: 香川県公式ホームページ
   photo: ok
   note: '要確認の棚卸しで追加（2026-11-17 W006 T640 2 回目）。西讃保健所で保護している迷い犬・迷い猫の情報一覧（HTML）。収容動物の PDF（pref_kagawa_pdf-3。公開期間は収容日の翌日から 7 日間の最新の収容動物）とは別の一覧で、公開期間を過ぎても保護が続いている子が載る。2026-11-17 の PDF は 2640152〜2640165 で、HTML の 2640145・2640144（11/5・11/4 収容）は 7 日たって PDF から外れた子なので、PDF の読み落としではなく足す。2026-11-17 時点で 5 頭（猫 1・犬 4）。「現在、掲載情報はありません」は 0 頭の日にも子のいる日にも出るので根拠にせず、枠はあるが個体管理番号も写真も無い日を 0 頭にする（Wayback 2025-09・2026-03 の 0 頭の日で確認）。 2026-12-02 香川県 健康福祉部 生活衛生課から、11/24 のお伺いに「今回提示いただいた使用方法であれば、転載等していただいて問題ない」と返事（リンクを張ったことの県への連絡は今回のメールで把握できたので、重ねての手続きは不要。T630・T655）。示した使用方法は、写真は oneco に保存せず県のサーバー上の画像をそのまま参照して表示（切り抜き・加工なし）、各ページに出典として県のページへのリンク、電話番号と所在地は県のページの記載だけを転記。写真を出す。 2026-12-25 県のホームページの作り替えで URL が移った（301）ので、url・verified_phone_url・verified_address_url を移転先にした。電話と所在地が移転先のページに載っていることを確かめた。'
+- slug: pref_kagawa_html-1
+  name: 香川県東讃保健福祉事務所（迷い犬・迷い猫の情報）
+  municipality: 香川県東讃保健福祉事務所
+  prefecture: 香川県
+  phone: 0879-29-8272
+  address: さぬき市津田町津田930番地2 大川合同庁舎3階（東讃保健福祉事務所）
+  url: https://www.pref.kagawa.lg.jp/kenko/eisei/1022076/1004103/1004104.html
+  verified_at: '2027-01-03'
+  verified_phone_url: "https://www.pref.kagawa.lg.jp/kenko/eisei/1022076/1004103/1004104.html"
+  verified_address_url: "https://www.pref.kagawa.lg.jp/kenko/eisei/1022076/1004103/1004104.html"
+  kind: stray
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_kagawa_html-1.yaml
+  enabled: true
+  link_site: 香川県公式ホームページ
+  photo: pending
+  note: '2027-01-03 に追加（W006 T716）。東讃保健所で保護している迷い犬・迷い猫の情報一覧（HTML）。収容動物の PDF（pref_kagawa_pdf-1）とは別の一覧で、公開期間（収容日の翌日から 7 日間）を過ぎても保護が続いている子が載る（中讃 pref_kagawa_html-2・西讃 pref_kagawa_html-3 と同じ関係。この一覧だけ台帳から漏れていた）。2027-01-03 時点は「現在、情報はありません。」で 0 頭。子のいる日の作りはまだ見ていないので、中讃と西讃の両方の書き方を読むレシピを pref_kagawa_html-1・-4 の 2 行で使い、違う作りの日は failed で通知される。電話と所在地はこのページに載っている値。写真は pending: 2026-12-02 の県の了承は 11/24 のお伺いで示した 7 ページについてのもので、このページは入っていない（確かめるまで文字の情報だけを出す）。'
+- slug: pref_kagawa_html-4
+  name: 香川県小豆保健所（迷い犬・迷い猫の情報）
+  municipality: 香川県小豆保健所
+  prefecture: 香川県
+  phone: 0879-62-1374
+  address: 小豆郡土庄町渕崎甲2079-5（小豆保健所）
+  url: https://www.pref.kagawa.lg.jp/kenko/hokenfukushi/1004225/1004239/1004241.html
+  verified_at: '2027-01-03'
+  verified_phone_url: "https://www.pref.kagawa.lg.jp/kenko/hokenfukushi/1004225/1004239/1004241.html"
+  verified_address_url: "https://www.pref.kagawa.lg.jp/kenko/hokenfukushi/1004225/1004239/1004241.html"
+  kind: stray
+  species: mixed
+  mode: recipe
+  recipe: recipes/pref_kagawa_html-1.yaml
+  enabled: true
+  link_site: 香川県公式ホームページ
+  photo: pending
+  note: '2027-01-03 に追加（W006 T716）。小豆保健所で保護している迷い犬・迷い猫の情報一覧（HTML）。収容動物の PDF（pref_kagawa_pdf-4）とは別の一覧で、公開期間（収容日の翌日から 7 日間）を過ぎても保護が続いている子が載る（中讃 pref_kagawa_html-2・西讃 pref_kagawa_html-3 と同じ関係。この一覧だけ台帳から漏れていた）。2027-01-03 時点は「現在、情報はありません。」で 0 頭。子のいる日の作りはまだ見ていないので、中讃と西讃の両方の書き方を読むレシピを pref_kagawa_html-1・-4 の 2 行で使い、違う作りの日は failed で通知される。電話と所在地はこのページに載っている値。写真は pending: 2026-12-02 の県の了承は 11/24 のお伺いで示した 7 ページについてのもので、このページは入っていない（確かめるまで文字の情報だけを出す）。'
 - slug: city_machida-5
   name: 町田市（収容動物のお知らせ）
   municipality: 町田市
