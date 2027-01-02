@@ -1347,7 +1347,7 @@ p{margin:.4em 0}
 .attr{display:inline-flex;align-items:center;font-size:12px;color:#334155;background:#f1f5f9;border-radius:5px;padding:1px 7px;line-height:1.45;overflow-wrap:anywhere}
 .card-muni{display:flex;align-items:flex-start;gap:5px;line-height:1.4;font-size:.8rem;color:var(--mute);margin:0}
 .ico{width:14px;height:14px;flex:none;margin-top:2px;color:var(--mute)}
-.card-note{font-size:.8rem;color:var(--mute);background:#f8fafc;border-radius:6px;padding:4px 8px;margin:2px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.card-note{font-size:.8rem;color:var(--mute);background:#f8fafc;border-radius:6px;border:solid transparent;border-width:4px 8px;margin:2px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* カード: 2 列（スマホ 2 列・600px 以上 3 列。写真が上） */
 .animal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media (min-width:600px){.animal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
