@@ -5,8 +5,8 @@
   運営者の決定で上限は無くした（MONTHLY_CAP_USD = None）。クレジットが尽きると API が断るだけで、自動では課金されない（自動チャージは
   オフ。公式の API credits for Max, Ultra, and Team plans）。断られた日は「クレジットが足りない」と出し、翌月のクレジットまで呼べない。
   Console で自動チャージを入れるときは、先に MONTHLY_CAP_USD に上限の額を戻す（上限が無いまま入れると、使った分だけ課金され続ける）。
-- モデルは MODEL に固定し、effort も EFFORT に固定する。安全の判定で断られたときだけ、API 側で FALLBACK_MODEL が
-  やり直す（server-side fallback。どちらのモデルが答えたかは記録に残す）。
+- モデルは MODEL に固定する。effort はふだん EFFORT で、直せなかったあとの次の回だけ EFFORT_AGAIN にする（2027-01-02 の運営者の決定）。
+  安全の判定で断られたときだけ、API 側で FALLBACK_MODEL がやり直す（server-side fallback。どちらのモデルが答えたかは記録に残す）。
 - 使った額は data/claude_usage.json に月ごとに残す。呼ぶ前に「この 1 回の最悪の額」を予約として書き込み（書けなければ呼ばない）、
   答えが返ったら実際の額に置き換える。途中で切れた回・記録を直せなかった回は、最悪の額のまま残す（多めに数える側）。
   読み・書きは flock で 1 つずつ（夜の収集と手で流した repair が重なっても足し算が消えない）。
@@ -57,7 +57,8 @@ class PaidRepairError(RepairError):
 
 MODEL = "claude-opus-5-5"
 FALLBACK_MODEL = "claude-opus-4-8"
-EFFORT = "max"   # 2026-12-13 夜の運営者の決定（12/11 は high）。max は考える量に上限が無い
+EFFORT = "high"   # 2027-01-02 の運営者の決定（12/13 夜から 1/2 までは max）。過去の失敗 15 件は high で全部正しく直り、額は 3 分の 1 ほどだった
+EFFORT_AGAIN = "max"   # 直せなかったあとの、次の回。考える量に上限が無い（1/2 の晩は、上限の 64,000 トークンで切れた）
 MAX_TOKENS = 64_000   # 考える分も出力に数えるので、答えの分と合わせた余裕を取る（公式の目安 64K。12/11 は 32,000）
 TIMEOUT_S = 900   # 1 回の上限。出力の上限まで使った修復は約 10 分かかる（2026-12 の本番）
 MAX_RETRIES = 0  # SDK の自動の再試行は、課金されうる呼び出しを増やすので使わない（翌日の収集でまた試す）
@@ -82,7 +83,7 @@ SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-Ask = Callable[[str, str, str], dict]
+Ask = Callable[..., dict]   # (system, user, label[, effort])。effort を渡さなければ EFFORT
 
 
 def keychain_key() -> str | None:
@@ -101,8 +102,8 @@ def keychain_key() -> str | None:
 def make_ask(schema: dict[str, Any] = SCHEMA, done: str = "書いた", timeout_s: float = TIMEOUT_S) -> Ask:
     """本物の Claude API に問い合わせる関数（鍵は呼ぶたびに Keychain から読む）。schema は答えの形、done は額の 1 行の動詞。"""
 
-    def _ask(system: str, user: str, label: str) -> dict:
-        return ask(system, user, label=label, key=keychain_key(), schema=schema, done=done, timeout_s=timeout_s)
+    def _ask(system: str, user: str, label: str, effort: str = EFFORT) -> dict:
+        return ask(system, user, label=label, key=keychain_key(), schema=schema, done=done, timeout_s=timeout_s, effort=effort)
 
     return _ask
 
@@ -298,7 +299,7 @@ def _within(seconds: float, fn: Callable[[], Any]) -> Any:
 def ask(system: str, user: str, *, label: str, key: str | None,
         client_factory: Callable[..., Any] | None = None, usage_file: Path | None = None,
         now: datetime | None = None, schema: dict[str, Any] = SCHEMA, done: str = "書いた",
-        timeout_s: float = TIMEOUT_S) -> dict:
+        timeout_s: float = TIMEOUT_S, effort: str = EFFORT) -> dict:
     """Claude API に 1 回だけ聞き、schema の形の答え（既定はレシピ案 {"recipe_yaml", "note"}）に "_usage_note" と "_model" を足して返す。
     _usage_note は通知と PR に出す 1 行（モデル・その回の額・今月の合計。上限を置いたときは上限も）、_model は答えたモデル。"""
     if not key:
@@ -310,7 +311,7 @@ def ask(system: str, user: str, *, label: str, key: str | None,
     worst = worst_case_usd(system, user)
     at = now.isoformat(timespec="seconds")
     # 1. 最悪の額を予約（上限を超える・記録を書けないなら、ここで止まって呼ばない）
-    reserved = _reserve(path, month, {"id": rid, "at": at, "label": label, "model": MODEL, "stop": "reserved", "usd": worst,
+    reserved = _reserve(path, month, {"id": rid, "at": at, "label": label, "model": MODEL, "effort": effort, "stop": "reserved", "usd": worst,
                                       "reserved": True})
 
     import anthropic
@@ -323,7 +324,7 @@ def ask(system: str, user: str, *, label: str, key: str | None,
             max_tokens=MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": user}],
-            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
+            output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
             betas=[FALLBACK_BETA],
             fallbacks=[{"model": FALLBACK_MODEL}],
         ) as stream:

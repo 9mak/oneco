@@ -1,8 +1,8 @@
 """Claude API でレシピ案を書かせる（2026-12-11 の決定。W006）。12/11 は agy が答えられなかったときだけの予備だった。
 2026-12-13 の決定で、夜の AI 修復は Claude API だけになった（agy は呼ばない。test_claude_repair_1213.py）。
 
-- モデルは claude-opus-5-5 に固定し、effort も固定する（12/11 は high。2026-12-13 夜の運営者の決定で max にし、考える分が入るよう
-  出力の上限を 64,000 トークンにした）。安全の判定で断られたときだけ、API 側で claude-opus-4-8 がやり直す。
+- モデルは claude-opus-5-5 に固定する。effort はふだん high で、直せなかったあとだけ max（2027-01-02 の運営者の決定。12/11 は high、
+  12/13 夜から 1/2 までは max。出力の上限は、考える分が入るよう 12/13 に 64,000 トークンにした。test_effort_t712_20270102.py）。安全の判定で断られたときだけ、API 側で claude-opus-4-8 がやり直す。
 - 使った額は data/claude_usage.json に月ごとに記録する。12/11 は月 $50 の上限を置いたが、2026-12-13 の運営者の決定で上限は無くした
   （Max プランの API クレジットが尽きたら API が断る。自動では課金されない。test_claude_nocap_1213.py）。
 - 本番（collect.env の ONECO_AI_REPAIR=1 と Keychain の鍵）でだけ動く。試験は本物の API を呼ばない（client を差し替える）。
@@ -128,7 +128,7 @@ def test_ask_pins_model_effort_schema_and_fallback(tmp_path):
     (kw,) = client.calls
     assert kw["model"] == "claude-opus-5-5" == claude_fallback.MODEL
     assert kw["max_tokens"] == 64_000   # max は考える量に上限が無いので、考える分と答えの分の余裕を取る（公式の目安 64K）
-    assert kw["output_config"]["effort"] == "max"   # 2026-12-13 夜の運営者の決定（12/11 は high）
+    assert kw["output_config"]["effort"] == "high"   # 2027-01-02 の運営者の決定（12/13 夜から 1/2 までは max）
     fmt = kw["output_config"]["format"]
     assert fmt["type"] == "json_schema"
     assert fmt["schema"]["required"] == ["recipe_yaml", "note"] and fmt["schema"]["additionalProperties"] is False

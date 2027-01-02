@@ -1,6 +1,7 @@
 """AI が「子がいる」と読んだ掲載元のレシピを AI に直させ、読めた子をその晩の公開データに入れる（W006 T704。2026-12-30 運営者の決定）。
 
-案を 1 つ書くたびに、今夜のページ・前に子がいた日のページ・0 頭の日のページに当てて確かめ、通らなければ理由と結果を返して、3 回まで直させる。
+案を 1 つ書くたびに、今夜のページ・前に子がいた日のページ・0 頭の日のページに当てて確かめ、通らなければ理由と結果を返して、3 回まで直させる
+（2 回目からは、深く考えさせる。claude_fallback.EFFORT_AGAIN）。
 公開するのは、いつも直したレシピの読み。AI の一覧は、その読みが正しいかを見る物差しにだけ使う（fix_match.py）。
 一覧を作ったときに無かったページを案が開いたら、そのページも AI に見せて一覧を作り直す（個別ページにだけ「決まりました」と書く掲載元がある）。
 レシピの正本（recipes/）は変えない。使えた案は data/ai_fix/ に残し、次の晩は AI を呼ばずに先に当てる。
@@ -583,19 +584,21 @@ def _fix(out: dict[str, Any], case: Case, error: str, ask: claude_fallback.Ask |
             return
         todo = [f"## 頼むこと\n\n上の結果を見て、直した案の全文を書く。書けるのは、あと {MAX_CALLS + 1 - n} 回。"] if said else []
         out["asked"] = True
+        effort = claude_fallback.EFFORT_AGAIN if n > 1 else claude_fallback.EFFORT
         try:
-            a = ask(system(), "\n\n".join([case.material(error), *said, *todo]), case.source.slug)
+            a = ask(system(), "\n\n".join([case.material(error), *said, *todo]), case.source.slug, effort)
         except claude_fallback.RepairError as e:
             case.costs.append(getattr(e, "usage_note", ""))
-            out.update(why=str(e), counted=isinstance(e, claude_fallback.PaidRepairError))   # 払ったのに、答えが届かなかった
+            out.update(why=str(e), counted=isinstance(e, claude_fallback.PaidRepairError))   # 払ったのに、答えが届かなかった。深くすると、もっと切れやすい
             return
         case.costs.append(str(a.get("_usage_note", "")))
         text = extract_yaml(str(a["recipe_yaml"]))
+        out["tries"].append({"effort": effort, "answer": a, "result": ""})
         if a["answer"] != "recipe":
-            out["tries"].append({"answer": a, "result": ""})
             out["why"] = f"AI は直せないと答えた: {a['reason']}"
-            return
-        out["tries"].append({"answer": a, "result": ""})
+            if n > 1:
+                return
+            continue   # 深く考えさせて、もう 1 回だけ頼む
         v = case.judge(text)
         if not v.bad:
             _use(out, v, date)
